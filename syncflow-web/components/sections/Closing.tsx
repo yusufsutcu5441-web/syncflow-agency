@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { MaskText } from '@/components/ui/MaskText';
 import type { AppLocale } from '@/i18n/routing';
-import { HAS_CONTACT } from '@/lib/contact';
+import { auditHref, HAS_CONTACT } from '@/lib/contact';
 import { BRIEFING_ENABLED } from '@/lib/flags';
 import { withLocale } from '@/lib/i18n-paths';
 import { CONTACT_EMAIL, SECTION_IDS, SOCIAL } from '@/lib/site';
@@ -14,7 +14,9 @@ import { CopyEmail } from './CopyEmail';
  * and WhatsApp appear only when an address has been configured (lib/site.ts SOCIAL): none are invented.
  */
 export async function Closing() {
-  const [t, locale] = await Promise.all([getTranslations('Closing'), getLocale() as Promise<AppLocale>]);
+  const [t, locale, contact] = await Promise.all([getTranslations('Closing'), getLocale() as Promise<AppLocale>, getTranslations('Contact')]);
+  // The one action of the page: WhatsApp when an address is configured (the fastest way for a buyer or an agent), otherwise the audit mail.
+  const auditLink = SOCIAL.whatsapp || auditHref();
 
   const links = [
     ...(BRIEFING_ENABLED ? [{ id: 'briefing', label: t('briefing'), href: withLocale(`/#${SECTION_IDS.briefing}`, locale), external: false }] : []),
@@ -24,7 +26,7 @@ export async function Closing() {
   ];
 
   return (
-    <section className="section cv cv-closing pb-24 md:pb-32" aria-labelledby="closing-title">
+    <section id={SECTION_IDS.contact} className="section cv cv-closing pb-24 md:pb-32" aria-labelledby="closing-title">
       <div className="container-x">
         <p id="closing-title" className="text-headline max-w-5xl" data-reveal="words">
           <MaskText>{`${t('manifesto1')} ${t('manifesto2')}`}</MaskText>
@@ -37,6 +39,15 @@ export async function Closing() {
           <h2 className="text-title" data-reveal="block">
             {t('contactTitle')}
           </h2>
+          {auditLink ? (
+            <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <a href={auditLink} {...(SOCIAL.whatsapp ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className="btn btn-primary">
+                {contact('auditCta')}
+                <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden="true" className="icon-dir" />
+              </a>
+              <span className="text-sm text-faint">{t('auditNote')}</span>
+            </div>
+          ) : null}
           {HAS_CONTACT ? (
             <>
               <p className="label mt-8">{t('emailLabel')}</p>

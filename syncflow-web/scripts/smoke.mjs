@@ -1015,13 +1015,16 @@ for (const locale of OPEN) {
   const ok =
     page.includes('id="studio"') && page.includes('id="how-we-built-it"') && (page.match(/<details class="note"/g) ?? []).length === 3 &&
     (ENTERPRISE_ON ? page.includes('data-sim="queue"') && page.includes('data-sim="security"') : !page.includes('data-sim=')) && (page.match(/data-breakdown-link/g) ?? []).length === SLUGS.length && (page.match(/data-card-hit/g) ?? []).length === SLUGS.length &&
-    nav.includes('#studio') && (page.match(/data-flag=/g) ?? []).length >= OPEN.length + 1 && !/[\u{1F1E6}-\u{1F1FF}]/u.test(page) &&
+    // The header's four words are now the buyer's (27.11.2026, docs/adr/0038 §24): the technical reading is reached through
+    // #technical, and #studio keeps its own anchor and its footer link. Both are asserted, so this is stricter than the old line.
+    nav.includes('#technical') && nav.includes('#process') && nav.includes('#contact') && /href="[^"]*#studio"/.test(page) &&
+    (page.match(/data-flag=/g) ?? []).length >= OPEN.length + 1 && !/[\u{1F1E6}-\u{1F1FF}]/u.test(page) &&
     // Lazy stills: one per sector card of this build plus the architecture monolith (docs/adr/0038 section 12: four cards with the switch on, three on the shipped site).
     !/\sposter="/.test(page) && (page.match(/<img[^>]+media\/clips[^>]+loading="lazy"/g) ?? []).length >= SLUGS.length + 1 &&
     !FORBIDDEN_IN_BREAKDOWN.test(normalise(stripTags(page)));
   if (!ok) homeFailures.push(locale);
 }
-check(`the home page, in every language: Studio with its three notes, ${ENTERPRISE_ON ? 'both simulators drawn idle' : 'no simulator at all (docs/adr/0038)'}, ${SLUGS.length} breakdown pills (the only links) + ${SLUGS.length} card hit areas (plain elements, no empty link), SVG flags (no emoji), a fourth nav link, lazy stills and no video poster attribute`, homeFailures.length === 0, `failing: ${homeFailures.join(', ')}`);
+check(`the home page, in every language: Studio with its three notes, ${ENTERPRISE_ON ? 'both simulators drawn idle' : 'no simulator at all (docs/adr/0038)'}, ${SLUGS.length} breakdown pills (the only links) + ${SLUGS.length} card hit areas (plain elements, no empty link), SVG flags (no emoji), the four buyer nav links (work, process, contact, technical) with #studio still linked on the page, lazy stills and no video poster attribute`, homeFailures.length === 0, `failing: ${homeFailures.join(', ')}`);
 const enHome = normalise(stripTags((await pageAs('/?m=us')).page));
 check('the Studio text states zero defects as a method, never as a guarantee, and promises no NDA and no answer time (docs/adr/0035)', /Zero defects, as a method/.test(enHome) && /never a promise we could sign/.test(enHome) && !/\bNDA\b/.test(enHome) && !/within 24 hours/i.test(enHome) && !/guarantee/i.test(enHome.slice(enHome.indexOf('Exact by habit'), enHome.indexOf('Exact by habit') + 6000)));
 check('the Studio engineering notes state the real tolerances (pixel ratio 1.25, 24 ms, 1.2 s, 88 px, 16.7 ms)', ['1.25', '24 ms', '1.2 s', '88 px', '16.7 ms'].every((t) => enHome.includes(t)));

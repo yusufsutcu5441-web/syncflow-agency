@@ -18,9 +18,12 @@
   },
   "Nav": {
     "architecture": "Mimari",
-    "showcase": "Vitrin",
+    "showcase": "Çalışmalar",
     "briefing": "Briefing",
-    "studio": "Stüdyo"
+    "studio": "Stüdyo",
+    "process": "Süreç",
+    "contact": "İletişim",
+    "technical": "Teknik"
   },
   "Header": {
     "cta": "Briefing Başlat"
@@ -30,6 +33,8 @@
     "title1": "Hızı mühendislikle kurulmuş",
     "title2": "lüks web siteleri.",
     "subtitle": "SyncFlow, lüks ve yüksek performanslı web siteleri tasarlayan bir stüdyo. Elle kodlanır, sıradan görünmeyi göze alamayan markalar için yapılır.",
+    "focus": "Odağımız: gayrimenkul firmaları. Hızlı, çok dilli emlak siteleri.",
+    "analysisCta": "Ücretsiz site analizi isteyin",
     "ctaPrimary": "Stratejik Briefing",
     "ctaSecondary": "Çalışmaları gör",
     "pilotLabel": "Outbound pilotu",
@@ -150,6 +155,27 @@
     "breakdownLoading": "İnceleme yükleniyor…",
     "breakdownError": "İnceleme yüklenemedi.",
     "breakdownOpenPage": "Sayfa olarak aç"
+  },
+  "Process": {
+    "label": "Süreç",
+    "title": "Üç adım. Sizden tek istenen, karar vermek.",
+    "subtitle": "Teknik ayrıntıyı biz taşırız; siz yalnızca taslağa bakıp onaylarsınız.",
+    "s1Title": "Analiz",
+    "s1Text": "Mevcut siteniz ve sektörünüzdeki rakipler incelenir. Neyin işe yaramadığı size yazılı olarak, sade bir dille sunulur.",
+    "s2Title": "Taslak",
+    "s2Text": "Sektörünüze özel bir taslak çalışma hazırlanır. Siz onaylamadan hiçbir şey yayına çıkmaz.",
+    "s3Title": "Yayın",
+    "s3Text": "Onayladığınız site yayına alınır; hızı ve erişilebilirliği ölçülerek, ölçüm sonuçlarıyla birlikte teslim edilir."
+  },
+  "Speed": {
+    "label": "Hız kanıtı",
+    "title": "Bu sitenin kendisi, ölçülmüş bir örnek.",
+    "subtitle": "Aşağıdaki rakamlar bu siteden alındı; herkes aynı aracla kendisi tekrarlayabilir.",
+    "perfDesktop": "Performans, masaüstü",
+    "perfMobile": "Performans, mobil",
+    "lcp": "İlk büyük içerik (LCP)",
+    "cls": "Düzen kayması (CLS)",
+    "note": "{tool} ile canlı sitede (syncflow.agency) ölçüldü, {date}. Masaüstü {desktop} koşunun, mobil {mobile} koşunun medyanı; tek makine, laboratuvar verisi."
   },
   "Briefing": {
     "label": "04 — Stratejik briefing",
@@ -273,7 +299,12 @@
     "briefing": "Stratejik Briefing",
     "linkedin": "LinkedIn",
     "instagram": "Instagram",
-    "whatsapp": "WhatsApp"
+    "whatsapp": "WhatsApp",
+    "auditNote": "Mevcut sitenizin yazılı analizi. Ücretsiz, bağlayıcı değil."
+  },
+  "Technical": {
+    "label": "Teknik ayrıntılar",
+    "lead": "Sayfanın kalanı mühendisler ve geliştiriciler için yazıldı: site nasıl kuruldu ve üzerinde ne ölçüldü."
   },
   "Footer": {
     "studio": "Stüdyo",

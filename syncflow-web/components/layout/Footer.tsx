@@ -18,10 +18,11 @@ import { CONTACT_EMAIL, SECTION_IDS } from '@/lib/site';
  * public (i18n/launch.ts), as plain crawlable links.
  */
 export async function Footer() {
-  const [t, a11y, contact, locale, now] = await Promise.all([
+  const [t, a11y, contact, nav, locale, now] = await Promise.all([
     getTranslations('Footer'),
     getTranslations('A11y'),
     getTranslations('Contact'),
+    getTranslations('Nav'),
     getLocale() as Promise<AppLocale>,
     getNow(),
   ]);
@@ -52,6 +53,13 @@ export async function Footer() {
               <li>
                 <Link href={here('how-we-built-it')} prefetch={false} className={linkClass}>
                   {t('how')}
+                </Link>
+              </li>
+              {/* The studio block's own anchor. The header carried it until the nav became the buyer's four words
+                  (27.11.2026, docs/adr/0038 §24), so the page keeps the link here, under the label the nav used. */}
+              <li>
+                <Link href={here(SECTION_IDS.studio)} prefetch={false} className={linkClass}>
+                  {nav('studio')}
                 </Link>
               </li>
               {/* The page behind the cold e-mail's offer (docs/adr/0037-pilot-page.md); off unless SHOW_ENTERPRISE is on (docs/adr/0038). */}

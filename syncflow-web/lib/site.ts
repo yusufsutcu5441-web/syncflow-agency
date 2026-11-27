@@ -27,10 +27,17 @@ export const SOCIAL = {
 /** When the legal texts (privacy notice, legal notice) were last edited. An edit date, never a claim that the text has been reviewed by a lawyer. */
 export const LEGAL_UPDATED = '2026-10-22';
 
-/** Section anchors used by the header, footer and sticky bar. */
+/**
+ * Section anchors used by the header, footer and sticky bar. The last three joined the registry when the page was put in the
+ * buyer's order (27.11.2026, docs/adr/0038 §24): they are the header's targets, and `architecture` and `studio` keep working
+ * exactly as before for the footer and for every link already in the wild.
+ */
 export const SECTION_IDS = {
   architecture: 'architecture',
   showcase: 'showcase',
   studio: 'studio',
   briefing: 'briefing',
+  process: 'process',
+  contact: 'contact',
+  technical: 'technical',
 } as const;

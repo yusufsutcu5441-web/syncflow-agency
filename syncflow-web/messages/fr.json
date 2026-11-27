@@ -18,9 +18,12 @@
   },
   "Nav": {
     "architecture": "Architecture",
-    "showcase": "Vitrine",
+    "showcase": "Réalisations",
     "briefing": "Briefing",
-    "studio": "Studio"
+    "studio": "Studio",
+    "process": "Méthode",
+    "contact": "Contact",
+    "technical": "Technique"
   },
   "Header": {
     "cta": "Lancer un briefing"
@@ -30,8 +33,13 @@
     "title1": "Des sites web de luxe,",
     "title2": "conçus pour la vitesse.",
     "subtitle": "SyncFlow est un studio de sites web de luxe et de haute performance. Codés à la main, construits pour des marques qui ne peuvent pas se permettre de paraître ordinaires.",
+    "focus": "Notre spécialité : les agences immobilières. Des sites immobiliers rapides et multilingues.",
+    "analysisCta": "Demander une analyse gratuite du site",
     "ctaPrimary": "Briefing stratégique",
     "ctaSecondary": "Voir les réalisations",
+    "pilotLabel": "Pilote outbound",
+    "pilotText": "Vous cherchez de l’outbound ? Un pilote de 30 jours sans rien payer d’avance, payé uniquement s’il génère des conversations. Les conditions et le prix tiennent sur une page.",
+    "pilotCta": "Voir les conditions du pilote",
     "scroll": "Défiler",
     "pending": "à mesurer",
     "measured": "Mesuré le {date} · {tool} · {profile}"
@@ -56,6 +64,7 @@
     "label": "01 — Architecture",
     "title": "De l’ingénierie, pas de la décoration.",
     "intro": "Chaque pixel est une tolérance, chaque image un engagement. Les écosystèmes numériques à fort ROI se construisent ici en deux couches : un front-end qui paraît calibré, et pas seulement rapide, et une automatisation d’entreprise conçue pour résister aux pannes.",
+    "introFront": "Chaque pixel est une tolérance, chaque image un engagement. Voici le front end du studio : une vidéo que l’appareil décode lui-même, un budget d’images mesuré et quatre scores Lighthouse que vous pouvez vérifier.",
     "c1Index": "I",
     "c1Title": "Votre travail se voit dès la première seconde.",
     "c1Text": "Un visiteur comprend votre métier avant d’avoir lu un mot, et la page s’ouvre aussi calmement sur un téléphone que sur un ordinateur. Le film est préparé une fois, au studio ; l’appareil n’a plus qu’à le lire.",
@@ -82,6 +91,7 @@
     "c3Seo": "SEO",
     "c3Detail": "Bureau : CLS {cls}, LCP {lcp}, TBT {tbt}. Mobile (4G lente simulée, processeur ralenti 4×) : performance {mobile}.",
     "c3Caption": "{tool}, {profile}, {date}.",
+    "c3Link": "Voir comment ce score est mesuré",
     "c4Index": "IV",
     "c4Name": "Automatisation d’entreprise tolérante aux pannes",
     "c4Title": "Construite pour le jour où quelque chose cède.",
@@ -145,6 +155,27 @@
     "breakdownLoading": "Chargement de l’analyse…",
     "breakdownError": "L’analyse n’a pas pu être chargée.",
     "breakdownOpenPage": "L’ouvrir comme page"
+  },
+  "Process": {
+    "label": "Processus",
+    "title": "Trois étapes. On ne vous demande qu’une décision.",
+    "subtitle": "Nous portons le détail technique ; vous n’avez qu’à regarder la maquette et la valider.",
+    "s1Title": "Analyse",
+    "s1Text": "Nous examinons votre site actuel et les concurrents de votre secteur. Ce qui ne fonctionne pas vous est présenté par écrit, en termes simples.",
+    "s2Title": "Maquette",
+    "s2Text": "Nous préparons une maquette conceptuelle propre à votre secteur. Rien n’est mis en ligne sans votre accord.",
+    "s3Title": "Mise en ligne",
+    "s3Text": "Le site validé est mis en ligne et livré avec ses mesures de vitesse et d’accessibilité."
+  },
+  "Speed": {
+    "label": "Preuve de vitesse",
+    "title": "Ce site est lui-même un exemple mesuré.",
+    "subtitle": "Les chiffres ci-dessous proviennent de ce site ; chacun peut les reproduire avec le même outil.",
+    "perfDesktop": "Performance, ordinateur",
+    "perfMobile": "Performance, mobile",
+    "lcp": "Plus grand contenu affiché (LCP)",
+    "cls": "Décalage de mise en page (CLS)",
+    "note": "Mesuré avec {tool} sur le site en ligne (syncflow.agency), {date}. Ordinateur : médiane de {desktop} mesures ; mobile : médiane de {mobile} mesures ; une seule machine, données de laboratoire."
   },
   "Briefing": {
     "label": "04 — Briefing stratégique",
@@ -268,7 +299,12 @@
     "briefing": "Briefing stratégique",
     "linkedin": "LinkedIn",
     "instagram": "Instagram",
-    "whatsapp": "WhatsApp"
+    "whatsapp": "WhatsApp",
+    "auditNote": "Une analyse écrite de votre site actuel. Gratuite et sans engagement."
+  },
+  "Technical": {
+    "label": "Détails techniques",
+    "lead": "La suite de cette page s’adresse aux ingénieurs et aux développeurs : comment le site est construit, et ce qui y a été mesuré."
   },
   "Footer": {
     "studio": "Studio",
@@ -288,7 +324,8 @@
     "measured": "Mesuré, non promis.",
     "top": "Haut de page",
     "draft": "Cette langue est une traduction provisoire et n’est pas encore publique.",
-    "how": "Comment nous l’avons construit"
+    "how": "Comment nous l’avons construit",
+    "pilot": "Pilote outbound"
   },
   "Switcher": {
     "label": "Langue",
@@ -305,6 +342,31 @@
     "body": "Une erreur inattendue est survenue. Vous pouvez réessayer.",
     "retry": "Réessayer",
     "home": "Retour à l’accueil"
+  },
+  "Contact": {
+    "auditCta": "Demander un audit gratuit du site",
+    "ctaTitle": "Écrivez au studio.",
+    "ctaText": "Envoyez-nous un court message sur ce que vous construisez."
+  },
+  "Notice": {
+    "back": "Retour à l’accueil",
+    "updated": "Dernière mise à jour : {date}",
+    "imprintTitle": "Mentions légales",
+    "imprintLead": "SyncFlow est un studio indépendant d’ingénierie numérique, en phase de création.",
+    "contactLabel": "Contact",
+    "registration": "Les informations d’immatriculation seront publiées une fois complètes.",
+    "privacyTitle": "Avis de confidentialité",
+    "privacyLead": "Ce que ce site fait des données, en termes simples.",
+    "hostingTitle": "Hébergement et données techniques",
+    "hosting": "Le site est hébergé chez Vercel. Lorsque vous ouvrez une page, l’hébergeur reçoit les données techniques que porte chaque requête web, comme votre adresse IP, l’adresse demandée, le type de navigateur et l’heure. L’hébergeur les traite pour servir et protéger le site.",
+    "limitTitle": "Protection contre les abus",
+    "limit": "Pour bloquer le trafic abusif, le serveur compte les requêtes par adresse IP dans sa mémoire pendant environ une minute.",
+    "cookiesTitle": "Cookies et mesure d’audience",
+    "cookies": "Ce site ne dépose aucun cookie et n’utilise aucune mesure d’audience. Il ne charge ni script, ni police, ni image, ni vidéo provenant de tiers. Votre choix de langue et de région reste dans l’adresse de la page.",
+    "emailTitle": "E-mail",
+    "email": "Si vous nous écrivez par e-mail, nous utilisons votre message et votre adresse uniquement pour vous répondre.",
+    "requestTitle": "Questions et suppression",
+    "request": "Pour savoir ce que nous détenons sur vous, ou pour le faire supprimer, écrivez à {email}."
   },
   "Legal": {
     "back": "Retour à l’accueil",
@@ -396,6 +458,7 @@
     "n3Tolerances": "Durée 1,2 s · courbe cubic-bezier(0.16, 1, 0.3, 1) · décalage d’en-tête 88 px · pointeur fin uniquement · coupé en mouvement réduit",
     "manifestoLabel": "Manifeste",
     "manifestoTitle": "Cinq lignes qui guident notre travail.",
+    "manifestoTitleFour": "Quatre lignes qui guident notre travail.",
     "manifestoLead": "Pas des slogans : chaque ligne est un fait de cette page, que vous pouvez vérifier vous-même.",
     "m1Title": "Dessiner avant de construire.",
     "m1Text": "Les données, les modes de défaillance et les tolérances sont écrits et validés avant la moindre ligne de code. Ce qui ne peut pas être dessiné n’est pas commencé.",
@@ -414,9 +477,11 @@
     "f1Text": "Le flux de sécurité d’entreprise de cette page signe et scelle un message avec le Web Crypto de votre navigateur : mêmes primitives et mêmes tests que notre architecture de référence.",
     "f2Name": "Aucun cookie · aucune analyse",
     "f2Text": "Ouvrez l’onglet Réseau : rien n’est stocké sur votre appareil et rien n’est chargé chez un tiers, hormis le contrôle anti-robot de Cloudflare dans le formulaire de briefing.",
+    "f2TextNoForm": "Ouvrez l’onglet Réseau : rien n’est stocké sur votre appareil et rien n’est chargé depuis un tiers.",
     "f3Name": "Content-Security-Policy appliquée",
     "f3Text": "Chaque script porte un nonce à usage unique et le navigateur bloque le reste. Une recherche de violations fait partie de nos contrôles de publication.",
     "drawingLabel": "Plan 01",
+    "referenceLabel": "Architecture de référence",
     "drawingTitle": "Le chemin de votre briefing, dessiné d’abord.",
     "drawingLead": "La première règle ci-dessus, appliquée au formulaire de cette page. Chaque case est du code de notre dépôt, et les chiffres sont ceux de ce code.",
     "drawingAlt": "Flux du formulaire de briefing. Le navigateur envoie les réponses avec un jeton Turnstile à une seule route, qui vérifie l’origine et la limite de débit, valide le schéma, exécute les contrôles anti-robot, nettoie le texte et fixe une classe de priorité, puis livre par webhook signé ou par SMTP sur TLS à la boîte du studio. Toute étape en échec refuse la demande et propose au visiteur un brouillon d’e-mail.",
@@ -484,6 +549,8 @@
       "outRejected": "Rejeté au contrôle Zero Trust. Le message n’a jamais atteint le système métier.",
       "outDuplicate": "Accusé de réception, non traité deux fois : la clé d’idempotence avait déjà été vue.",
       "outUnavailable": "Web Crypto n’est pas disponible dans ce contexte de navigateur, le calcul en direct ne peut donc pas s’exécuter.",
+      "outInsecure": "Cette page a été ouverte via une connexion non sécurisée (http://) ; le navigateur retient donc Web Crypto et le calcul en direct ne peut pas s’exécuter. Ouvrez la page en https:// et il fonctionnera.",
+      "outNoCrypto": "Ce navigateur, ou la visionneuse intégrée à l’application dans laquelle il s’exécute, ne fournit pas Web Crypto ; le calcul en direct ne peut donc pas s’exécuter. Ouvrez la page dans une version récente de Chrome, Edge, Firefox ou Safari.",
       "caption": "S’exécute dans votre navigateur avec des clés jetables ; rien ne quitte cette page. Il montre le schéma ; il ne décrit, ne mesure ni ne certifie aucun système de production, et aucun partenariat avec les produits cités n’est sous-entendu. L’étape de signature est le même schéma que celui que ce site utilise pour livrer ses propres briefings."
     },
     "integration": {
@@ -626,6 +693,7 @@
     "metaTitle": "{title} | Spécimen architectural de R&D",
     "studioSite": {
       "tag": "Référence : ce site",
+      "tagReference": "Architecture de référence : ce site",
       "title": "Pipeline de briefing zero-trust, tenu à un budget de performance mesuré",
       "card": "La porte du studio lui-même : un pipeline sans cookies qui refuse ce qu’il ne peut pas vérifier, et les budgets auxquels il est tenu.",
       "metaDescription": "Spécimen 01 : l’ingénierie de syncflow.agency comme référence. Un pipeline de briefing zero-trust, sans cookies, tenu à des budgets mesurés de Lighthouse, de décalage de mise en page et de cadence d’images. Recherche et développement, pas du travail de client.",

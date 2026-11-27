@@ -18,9 +18,12 @@
   },
   "Nav": {
     "architecture": "Architecture",
-    "showcase": "Showcase",
+    "showcase": "Work",
     "briefing": "Briefing",
-    "studio": "Studio"
+    "studio": "Studio",
+    "process": "Process",
+    "contact": "Contact",
+    "technical": "Technical"
   },
   "Header": {
     "cta": "Start a Briefing"
@@ -30,6 +33,8 @@
     "title1": "Luxury websites,",
     "title2": "engineered for speed.",
     "subtitle": "SyncFlow is a studio for luxury, high-performance websites. Hand-coded, built for brands that cannot afford to look ordinary.",
+    "focus": "Focus: real estate firms. Fast, multilingual property websites.",
+    "analysisCta": "Request a free site analysis",
     "ctaPrimary": "Strategic Briefing",
     "ctaSecondary": "See the work",
     "pilotLabel": "Outbound pilot",
@@ -150,6 +155,27 @@
     "breakdownLoading": "Loading the breakdown…",
     "breakdownError": "The breakdown could not be loaded.",
     "breakdownOpenPage": "Open it as a page"
+  },
+  "Process": {
+    "label": "Process",
+    "title": "Three steps. All we ask of you is a decision.",
+    "subtitle": "We carry the technical detail; you only look at the draft and approve it.",
+    "s1Title": "Analysis",
+    "s1Text": "We review your current site and the competitors in your sector. What is not working is written down for you in plain language.",
+    "s2Title": "Draft",
+    "s2Text": "We prepare a concept draft for your sector. Nothing goes live until you approve it.",
+    "s3Title": "Launch",
+    "s3Text": "The approved site goes live and is delivered with its measured speed and accessibility results."
+  },
+  "Speed": {
+    "label": "Proof of speed",
+    "title": "This site itself is a measured example.",
+    "subtitle": "The figures below were taken from this site; anyone can repeat them with the same tool.",
+    "perfDesktop": "Performance, desktop",
+    "perfMobile": "Performance, mobile",
+    "lcp": "Largest contentful paint (LCP)",
+    "cls": "Layout shift (CLS)",
+    "note": "Measured with {tool} on the live site (syncflow.agency), {date}. Desktop is the median of {desktop} runs, mobile of {mobile} runs; one machine, lab data."
   },
   "Briefing": {
     "label": "04 — Strategic briefing",
@@ -273,7 +299,12 @@
     "briefing": "Strategic Briefing",
     "linkedin": "LinkedIn",
     "instagram": "Instagram",
-    "whatsapp": "WhatsApp"
+    "whatsapp": "WhatsApp",
+    "auditNote": "A written analysis of your current site. Free, no obligation."
+  },
+  "Technical": {
+    "label": "Technical details",
+    "lead": "The rest of this page is written for engineers and developers: how the site is built, and what was measured on it."
   },
   "Footer": {
     "studio": "Studio",

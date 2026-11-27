@@ -644,18 +644,14 @@ html[lang='ar'] ::after {
     transition: background-color 0.4s ease;
   }
   .site-header[data-scrolled='true'] {
-    background: rgb(28 25 21 /0.8);
+    background: rgb(28 25 21 /0.95);
   }
-  /* The blur is for desktops only: a fixed backdrop-filter repaints on every scroll frame on phones. Without it 80 % cover let
-     the page's text ghost through the logo, so on phones the scrolled bar is near-opaque instead (27.11.2026, docs/adr/0038 §23);
-     ink over this ground keeps its AA pair. */
-  @media (max-width: 47.99rem) {
-    .site-header[data-scrolled='true'] {
-      background: rgb(28 25 21 /0.95);
-    }
-  }
+  /* Near-opaque is the base, and the blur is the desktop-only exception: a fixed backdrop-filter repaints on every scroll frame
+     on phones, and without it 80 % cover let the page's text ghost through the logo (27.11.2026, docs/adr/0038 §23 and §24).
+     Ink over either ground keeps its AA pair; a wide screen without hover (a tablet) therefore gets the opaque bar, not the blur. */
   @media (min-width: 48rem) and (hover: hover) {
     .site-header[data-scrolled='true'] {
+      background: rgb(28 25 21 /0.8);
       -webkit-backdrop-filter: blur(20px);
       backdrop-filter: blur(20px);
     }
@@ -1959,7 +1955,7 @@ html.lenis body {
     z-index: 0;
     inset-inline-end: -4vw;
     inset-block-start: 46%;
-    width: min(96vh, 66vw);
+    width: min(78vh, 56vw);
     translate: 0 -50%;
     color: var(--color-ink);
     /* Platin at --emblem-rest, lighting up by --emblem-lift as the copy leaves, then dissolving into the film in the last 15 % of the hero. */
@@ -1990,7 +1986,7 @@ html.lenis body {
   }
   @media (min-width: 64rem) and (min-height: 40rem) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     .hero {
-      height: 160svh;
+      height: 130svh;
     }
     .hero-stage {
       position: sticky;

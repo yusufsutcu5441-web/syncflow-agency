@@ -199,7 +199,9 @@ if (want('anchors')) {
   group('Links to a section land on it, with sections below the film skipped until near (docs/adr/0021 §1)');
   const profiles = QUICK ? [['desktop', DESKTOP]] : [['desktop', DESKTOP], ['phone', PHONE]];
   for (const [label, viewport] of profiles) {
-    for (const target of QUICK ? ['studio', 'briefing'] : ['architecture', 'showcase', 'studio', 'briefing']) {
+    // The two newcomers are the header's own targets since the page was put in the buyer's order (docs/adr/0038 §24); the four
+    // older ones keep the same landing proof they always had, so this list only grew.
+    for (const target of QUICK ? ['studio', 'briefing'] : ['architecture', 'showcase', 'studio', 'process', 'contact', 'briefing']) {
       const { page } = await open('/?m=us', { viewport });
       // Any link to the section, wherever it is (the header on a desktop, the footer or the call to action on a phone): it is scrolled to first, which
       // draws a skipped section, then clicked in the page (a click event, which is what the handlers listen for).

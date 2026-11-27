@@ -58,7 +58,9 @@ const FRAME_SOURCE = 'requestAnimationFrame sampler, docs/perf/faz4.md (Faz 4 bu
 // noise) and no contrast ratio below AA (the audit computes every token over every surface on each run), so the numbers these seals measure
 // are not touched by it; per the rule above the live deployment is re-measured right after this ships, and this file is only ever updated
 // from a real measurement.
-const LIVE_NOV = 'Lighthouse 13.5 (npm run perf) against https://syncflow.agency, docs/perf/live-2026-11-24.md';
+/** The tool behind the live seals, named once: the sentences on the page read it from here, never from their own copy. */
+export const LIVE_TOOL = 'Lighthouse 13.5';
+const LIVE_NOV = `${LIVE_TOOL} (npm run perf) against https://syncflow.agency, docs/perf/live-2026-11-24.md`;
 const LIVE_DESKTOP_NOV = 'desktop preset, live production (syncflow.agency), median of 5 runs, all five 100';
 const LIVE_MOBILE_NOV = 'mobile preset (412×823), simulated slow 4G, 4x CPU slowdown, live production (syncflow.agency), median of 9 runs on two pages in one session on a quiet machine, every run 99 or 100';
 

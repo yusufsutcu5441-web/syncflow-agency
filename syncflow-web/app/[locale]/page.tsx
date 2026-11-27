@@ -6,8 +6,11 @@ import { BriefingSection } from '@/components/sections/BriefingSection';
 import { Closing } from '@/components/sections/Closing';
 import { Film } from '@/components/sections/Film';
 import { Hero } from '@/components/sections/Hero';
+import { Process } from '@/components/sections/Process';
 import { Showcase } from '@/components/sections/Showcase';
+import { Speed } from '@/components/sections/Speed';
 import { Studio } from '@/components/sections/Studio';
+import { TechnicalIntro } from '@/components/sections/TechnicalIntro';
 import { isOpenLocale } from '@/i18n/launch';
 import { BRIEFING_ENABLED } from '@/lib/flags';
 import { buildJsonLd, jsonLdString } from '@/lib/jsonld';
@@ -32,14 +35,19 @@ export default async function HomePage({ params }: Props) {
       <AnchorPrime />
 
       <main id="main">
+        {/* The buyer's order (owner's brief, 27.11.2026, docs/adr/0038 §24): the work, then how it is done, then the proof, then the
+            way to reach us. Architecture and Studio keep every word they had; they are now the technical reading at the end. */}
         <Hero />
         <Film />
-        <Architecture />
         <Showcase />
-        <Studio />
+        <Process />
+        <Speed />
         {/* The briefing form is a release switch (lib/flags.ts, docs/adr/0035): off, the section does not exist and nothing links to it. */}
         {BRIEFING_ENABLED ? <BriefingSection /> : null}
         <Closing />
+        <TechnicalIntro />
+        <Architecture />
+        <Studio />
       </main>
 
       {/* Structured data (Organization, WebSite, ProfessionalService). "<" is escaped inside the JSON. */}

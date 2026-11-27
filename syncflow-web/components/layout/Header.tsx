@@ -9,8 +9,14 @@ import { withLocale } from '@/lib/i18n-paths';
 import { SECTION_IDS } from '@/lib/site';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
-/** The briefing link exists only while the form is offered (lib/flags.ts); the three section links are always there. */
-const NAV: readonly (keyof typeof SECTION_IDS)[] = BRIEFING_ENABLED ? ['architecture', 'showcase', 'studio', 'briefing'] : ['architecture', 'showcase', 'studio'];
+/**
+ * The buyer's four words, in the order the page now reads (27.11.2026, docs/adr/0038 §24): the work, how it is made, how to
+ * reach us, and the technical part for those who want it. The briefing link exists only while the form is offered (lib/flags.ts).
+ * `architecture` and `studio` are no longer in this bar but both anchors still resolve, and the footer still links them.
+ */
+const NAV: readonly (keyof typeof SECTION_IDS)[] = BRIEFING_ENABLED
+  ? ['showcase', 'process', 'contact', 'technical', 'briefing']
+  : ['showcase', 'process', 'contact', 'technical'];
 
 /**
  * Blueprint navigation: the B1 logo lockup left, the section links in the middle, language selector and the contact pill on the right. The pill

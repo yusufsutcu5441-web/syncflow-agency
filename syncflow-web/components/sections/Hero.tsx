@@ -4,7 +4,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { Logo } from '@/components/ui/Logo';
 import { MaskLines } from '@/components/ui/MaskText';
 import type { AppLocale } from '@/i18n/routing';
-import { writeHref } from '@/lib/contact';
+import { auditHref, writeHref } from '@/lib/contact';
 import { BRIEFING_ENABLED, SHOW_ENTERPRISE } from '@/lib/flags';
 import { withLocale } from '@/lib/i18n-paths';
 import { isPilotLocale, PILOT_PATH } from '@/lib/pilot';
@@ -24,11 +24,13 @@ import { CONTACT_EMAIL, SECTION_IDS } from '@/lib/site';
  * brightens, so scrolling feels like moving through the space. On phones and without JavaScript it is the plain one-screen hero.
  */
 export async function Hero() {
-  const [t, locale, closing] = await Promise.all([getTranslations('Hero'), getLocale() as Promise<AppLocale>, getTranslations('Closing')]);
+  const [t, locale] = await Promise.all([getTranslations('Hero'), getLocale() as Promise<AppLocale>]);
   // The actions (owner's brief, 22.11.2026, docs/adr/0038 §10): the work first. While the form is off, the primary action scrolls to the showcase and the
-  // quiet second one is the plain contact mail (lib/contact.ts, no subject); the free site audit request stays in the footer and the phone bar. While the
-  // form is on, the briefing is the primary action and the showcase the second, as before.
+  // quiet second one is the free site audit (27.11.2026, §24); the plain contact mail stays as its fallback, and the audit request also stays in the footer
+  // and the phone bar. While the form is on, the briefing is the primary action and the showcase the second, as before.
   const write = writeHref();
+  // The quiet second action is the free site audit (the studio's one offer to a firm that has a site already), as a mail with the subject and prompts filled in.
+  const audit = auditHref() ?? write;
 
   return (
     <section id="top" className="hero" data-hero="" aria-labelledby="hero-title">
@@ -56,6 +58,7 @@ export async function Hero() {
           </h1>
 
           <p className="lead mt-9 max-w-2xl">{t('subtitle')}</p>
+          <p className="mt-5 max-w-2xl text-sm text-faint">{t('focus')}</p>
 
           <div id="hero-cta" data-sticky-guard="" className="mt-10 flex flex-col gap-3.5 sm:flex-row sm:items-center">
             {BRIEFING_ENABLED ? (
@@ -74,9 +77,9 @@ export async function Hero() {
                 <Play size={14} strokeWidth={1.75} aria-hidden="true" className="icon-dir" />
                 <span>{t('ctaSecondary')}</span>
               </Link>
-            ) : write ? (
-              <a href={write} className="btn btn-ghost w-full sm:w-auto">
-                <span>{closing('emailLabel')}</span>
+            ) : audit ? (
+              <a href={audit} className="btn btn-ghost w-full sm:w-auto">
+                <span>{t('analysisCta')}</span>
               </a>
             ) : null}
           </div>
