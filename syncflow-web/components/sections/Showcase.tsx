@@ -7,7 +7,7 @@ import { SectionHead } from '@/components/ui/SectionHead';
 import type { AppLocale } from '@/i18n/routing';
 import { breakdownPath, isBreakdownSlug } from '@/lib/breakdown';
 import { writeHref } from '@/lib/contact';
-import { BRIEFING_ENABLED } from '@/lib/flags';
+import { BRIEFING_ENABLED, SHOW_ENTERPRISE } from '@/lib/flags';
 import { withLocale } from '@/lib/i18n-paths';
 import { SECTION_IDS } from '@/lib/site';
 import { BreakdownHost } from './BreakdownHost';
@@ -38,7 +38,7 @@ export async function Showcase() {
   const cards = CARDS.filter(({ key }) => isBreakdownSlug(key));
 
   return (
-    <section id={SECTION_IDS.showcase} className="section cv cv-showcase" aria-labelledby="showcase-title">
+    <section id={SECTION_IDS.showcase} className="section cv cv-showcase" data-lean={SHOW_ENTERPRISE ? undefined : ''} aria-labelledby="showcase-title">
       <div className="container-x">
         <SectionHead id="showcase-title" label={t('label')} title={cards.length === CARDS.length ? t('title') : t('titleThree')} subtitle={t('subtitle')} />
       </div>

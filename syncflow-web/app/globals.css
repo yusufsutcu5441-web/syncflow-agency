@@ -353,23 +353,23 @@ html[lang='ar'] ::after {
     --cv-pad: 10rem;
   }
   .cv-architecture {
-    --cv: 7240px;
+    --cv: 7512px;
   }
   .cv-showcase {
-    --cv: 1220px;
+    --cv: 1256px;
   }
   .cv-studio {
-    --cv: 7625px;
+    --cv: 7820px;
   }
   .cv-briefing {
-    --cv: 1752px;
+    --cv: 1643px;
   }
   .cv-closing {
-    --cv: 730px;
+    --cv: 839px;
   }
   .cv-footer {
-    /* 27.11.2026 (§23): the phone footer went from one stacked link column (1510 px) to two columns; re-measured at 375×812. */
-    --cv: 880px;
+    /* 27.11.2026 (§23): the phone footer went from one stacked link column to two; 29.11.2026 (§24): re-measured at 412 / 820 / 1440 on both builds. */
+    --cv: 1235px;
   }
   @media (min-width: 48rem) {
     .cv-closing {
@@ -379,67 +379,98 @@ html[lang='ar'] ::after {
       --cv-pad: 7rem;
     }
     .cv-architecture {
-      --cv: 5605px;
+      --cv: 5683px;
     }
     .cv-showcase {
-      --cv: 1260px;
+      --cv: 1248px;
     }
     .cv-studio {
-      --cv: 6567px;
+      --cv: 6710px;
     }
     .cv-briefing {
-      --cv: 1494px;
+      --cv: 1426px;
     }
     .cv-closing {
-      --cv: 820px;
+      --cv: 874px;
     }
     .cv-footer {
-      --cv: 910px;
+      --cv: 1059px;
     }
   }
   @media (min-width: 64rem) {
     .cv-architecture {
-      --cv: 5560px;
+      --cv: 5681px;
     }
     .cv-showcase {
-      --cv: 1590px;
+      --cv: 1557px;
     }
     .cv-studio {
-      --cv: 4807px;
+      --cv: 4959px;
     }
     .cv-briefing {
-      --cv: 1700px;
+      --cv: 1631px;
     }
     .cv-closing {
-      --cv: 1020px;
+      --cv: 1048px;
     }
     .cv-footer {
-      --cv: 750px;
+      --cv: 769px;
     }
   }
   /* The studio-only site (docs/adr/0038) draws shorter Architecture and Studio sections (no simulator cards, no Drawing 01, no specimen cards): components/sections/Architecture.tsx and Studio.tsx set
      data-lean on them while SHOW_ENTERPRISE is off, and their placeholders are the heights measured on that page (English, content-visibility off, 412 / 820 / 1440 px wide), so the page does not change
-     length when they are drawn. The values above stay for the build with the enterprise layer on. (An attribute, not a class: faz2-denetim.mjs reads the literal `cv cv-<name>` class string.) */
+     length when they are drawn. The values above stay for the build with the enterprise layer on. (An attribute, not a class: faz2-denetim.mjs reads the literal `cv cv-<name>` class string.)
+     29.11.2026 (docs/adr/0038 §24): every value above and below was re-measured the same way on both builds after the page went into the buyer's order. Until then
+     #architecture was the first skipped section and nothing sat above it; now three placeholders do, and a stale one moves where its link lands (the anchor
+     check allows 3 px). Showcase, Closing and the footer differ between the two builds as well (card count, the briefing link, the language list), so they
+     carry data-lean and their own values here too. */
   .cv-architecture[data-lean] {
-    --cv: 2687px;
+    --cv: 2834px;
   }
   .cv-studio[data-lean] {
-    --cv: 5082px;
+    --cv: 5271px;
+  }
+  .cv-showcase[data-lean] {
+    --cv: 1204px;
+  }
+  .cv-closing[data-lean] {
+    --cv: 755px;
+  }
+  .cv-footer[data-lean] {
+    --cv: 927px;
   }
   @media (min-width: 48rem) {
     .cv-architecture[data-lean] {
-      --cv: 2302px;
+      --cv: 2352px;
     }
     .cv-studio[data-lean] {
-      --cv: 4036px;
+      --cv: 4205px;
+    }
+    .cv-showcase[data-lean] {
+      --cv: 1220px;
+    }
+    .cv-closing[data-lean] {
+      --cv: 808px;
+    }
+    .cv-footer[data-lean] {
+      --cv: 787px;
     }
   }
   @media (min-width: 64rem) {
     .cv-architecture[data-lean] {
-      --cv: 2179px;
+      --cv: 2275px;
     }
     .cv-studio[data-lean] {
-      --cv: 3260px;
+      --cv: 3413px;
+    }
+    .cv-showcase[data-lean] {
+      --cv: 1557px;
+    }
+    .cv-closing[data-lean] {
+      --cv: 983px;
+    }
+    .cv-footer[data-lean] {
+      --cv: 694px;
     }
   }
   /* A jump to an anchor needs the real height of everything above its target. lib/cv.ts sets data-cv-prime on those sections for the length

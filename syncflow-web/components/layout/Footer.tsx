@@ -32,7 +32,7 @@ export async function Footer() {
   const here = (id: string) => withLocale(`/#${id}`, locale);
 
   return (
-    <footer className="cv cv-footer relative overflow-hidden pt-20 max-md:pb-20 md:pt-28">
+    <footer className="cv cv-footer relative overflow-hidden pt-20 max-md:pb-20 md:pt-28" data-lean={SHOW_ENTERPRISE ? undefined : ''}>
       <div className="container-x">
         {/* Two columns from the smallest width (27.11.2026, docs/adr/0038 §23): one stacked column of 44 px touch rows made the
             phone footer ~1.5 screens tall; paired up it reads in one. */}

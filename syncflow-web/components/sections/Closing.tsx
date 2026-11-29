@@ -4,7 +4,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { MaskText } from '@/components/ui/MaskText';
 import type { AppLocale } from '@/i18n/routing';
 import { auditHref, HAS_CONTACT } from '@/lib/contact';
-import { BRIEFING_ENABLED } from '@/lib/flags';
+import { BRIEFING_ENABLED, SHOW_ENTERPRISE } from '@/lib/flags';
 import { withLocale } from '@/lib/i18n-paths';
 import { CONTACT_EMAIL, SECTION_IDS, SOCIAL } from '@/lib/site';
 import { CopyEmail } from './CopyEmail';
@@ -26,7 +26,7 @@ export async function Closing() {
   ];
 
   return (
-    <section id={SECTION_IDS.contact} className="section cv cv-closing pb-24 md:pb-32" aria-labelledby="closing-title">
+    <section id={SECTION_IDS.contact} className="section cv cv-closing pb-24 md:pb-32" data-lean={SHOW_ENTERPRISE ? undefined : ''} aria-labelledby="closing-title">
       <div className="container-x">
         <p id="closing-title" className="text-headline max-w-5xl" data-reveal="words">
           <MaskText>{`${t('manifesto1')} ${t('manifesto2')}`}</MaskText>
