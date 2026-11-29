@@ -772,8 +772,8 @@
     }
   },
   "Metrics": {
-    "profileDesktop": "Desktop-Voreinstellung, Live-Produktion (syncflow.agency), Median aus {runs} Läufen, jeder Lauf 100",
-    "profileMobile": "Mobil-Voreinstellung (412×823), simuliertes langsames 4G, 4-fache CPU-Drosselung, Live-Produktion (syncflow.agency), Median aus {runs} Läufen auf ruhiger Maschine, jeder Lauf 99 oder 100",
+    "profileDesktop": "Desktop-Voreinstellung, Live-Produktion (syncflow.agency), Median aus {runs} Läufen",
+    "profileMobile": "Mobil-Voreinstellung (412×823), simuliertes langsames 4G, 4-fache CPU-Drosselung, Live-Produktion (syncflow.agency), Median aus {runs} Läufen auf zwei Seiten in einer Sitzung",
     "profileFrame": "1280×800, Headless-Chrome, 60 Hz, ohne CPU-Drosselung"
   }
 }

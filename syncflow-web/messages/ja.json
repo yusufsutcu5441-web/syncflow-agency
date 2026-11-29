@@ -183,8 +183,8 @@
     "home": "ホームへ戻る"
   },
   "Metrics": {
-    "profileDesktop": "デスクトップ・プリセット、本番環境（syncflow.agency）、{runs} 回の計測の中央値、すべて 100",
-    "profileMobile": "モバイル・プリセット（412×823）、低速 4G シミュレーション、CPU 4× スローダウン、本番環境（syncflow.agency）、静かなマシンでの {runs} 回の計測の中央値、すべて 99 または 100",
+    "profileDesktop": "デスクトップ・プリセット、本番環境（syncflow.agency）、{runs} 回の計測の中央値",
+    "profileMobile": "モバイル・プリセット（412×823）、低速 4G シミュレーション、CPU 4× スローダウン、本番環境（syncflow.agency）、同一セッションで 2 ページにわたる {runs} 回の計測の中央値",
     "profileFrame": "1280×800、ヘッドレス Chrome、60 Hz、CPU スロットリングなし"
   },
   "Specimen": {

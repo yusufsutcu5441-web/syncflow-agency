@@ -772,8 +772,8 @@
     }
   },
   "Metrics": {
-    "profileDesktop": "desktop preset, live production (syncflow.agency), median of {runs} runs, every run 100",
-    "profileMobile": "mobile preset (412×823), simulated slow 4G, 4× CPU slowdown, live production (syncflow.agency), median of {runs} runs on a quiet machine, every run 99 or 100",
+    "profileDesktop": "desktop preset, live production (syncflow.agency), median of {runs} runs",
+    "profileMobile": "mobile preset (412×823), simulated slow 4G, 4× CPU slowdown, live production (syncflow.agency), median of {runs} runs on two pages in one session",
     "profileFrame": "1280×800, headless Chrome, 60 Hz, no CPU throttling"
   }
 }

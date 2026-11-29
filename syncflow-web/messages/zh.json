@@ -772,8 +772,8 @@
     }
   },
   "Metrics": {
-    "profileDesktop": "桌面预设，线上生产环境（syncflow.agency），{runs} 次运行的中位数，每次均为 100",
-    "profileMobile": "移动预设（412×823），模拟慢速 4G，4× CPU 降速，线上生产环境（syncflow.agency），安静机器上 {runs} 次运行的中位数，每次均为 99 或 100",
+    "profileDesktop": "桌面预设，线上生产环境（syncflow.agency），{runs} 次运行的中位数",
+    "profileMobile": "移动预设（412×823），模拟慢速 4G，4× CPU 降速，线上生产环境（syncflow.agency），同一会话中两个页面共 {runs} 次运行的中位数",
     "profileFrame": "1280×800，无头 Chrome，60 Hz，无 CPU 降速"
   }
 }

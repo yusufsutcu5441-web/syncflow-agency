@@ -772,8 +772,8 @@
     }
   },
   "Metrics": {
-    "profileDesktop": "preajuste de escritorio, producción en vivo (syncflow.agency), mediana de {runs} ejecuciones, todas en 100",
-    "profileMobile": "preajuste móvil (412×823), 4G lenta simulada, ralentización de CPU 4×, producción en vivo (syncflow.agency), mediana de {runs} ejecuciones en una máquina en reposo, todas en 99 o 100",
+    "profileDesktop": "preajuste de escritorio, producción en vivo (syncflow.agency), mediana de {runs} ejecuciones",
+    "profileMobile": "preajuste móvil (412×823), 4G lenta simulada, ralentización de CPU 4×, producción en vivo (syncflow.agency), mediana de {runs} ejecuciones en dos páginas en una sesión",
     "profileFrame": "1280×800, Chrome sin interfaz, 60 Hz, sin ralentización de CPU"
   }
 }

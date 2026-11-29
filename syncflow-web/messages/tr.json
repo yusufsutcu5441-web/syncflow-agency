@@ -772,8 +772,8 @@
     }
   },
   "Metrics": {
-    "profileDesktop": "masaüstü ön ayarı, canlı üretim (syncflow.agency), {runs} koşunun medyanı, her koşu 100",
-    "profileMobile": "mobil ön ayarı (412×823), simüle yavaş 4G, 4× CPU yavaşlatma, canlı üretim (syncflow.agency), sakin makinede {runs} koşunun medyanı, her koşu 99 ya da 100",
+    "profileDesktop": "masaüstü ön ayarı, canlı üretim (syncflow.agency), {runs} koşunun medyanı",
+    "profileMobile": "mobil ön ayarı (412×823), simüle yavaş 4G, 4× CPU yavaşlatma, canlı üretim (syncflow.agency), iki sayfada tek oturumda {runs} koşunun medyanı",
     "profileFrame": "1280×800, başsız Chrome, 60 Hz, CPU yavaşlatma yok"
   }
 }

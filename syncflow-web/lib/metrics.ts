@@ -58,11 +58,21 @@ const FRAME_SOURCE = 'requestAnimationFrame sampler, docs/perf/faz4.md (Faz 4 bu
 // noise) and no contrast ratio below AA (the audit computes every token over every surface on each run), so the numbers these seals measure
 // are not touched by it; per the rule above the live deployment is re-measured right after this ships, and this file is only ever updated
 // from a real measurement.
+// 30.11.2026 (docs/adr/0038 §24): measured again against the live deployment of 08d12a9 (the buyer's order, the v3 films, the placeholder,
+// fallback-face and title fixes), on mains power, the same tool and presets. Desktop, four runs of "/" (a fifth died in Lighthouse's own trace
+// recorder, NO_NAVSTART): performance 100, 100, 99, 100, LCP 391, 387, 370, 390 ms (median 388), TBT 2, 0, 0, 0 ms, CLS 0 in every run;
+// accessibility, best practices and SEO 100 in every run. Mobile, five runs each of "/" and "/tr": 93, 100, 99, 100, 100 and 99, 100, 99, 99,
+// 99 (median of the ten: 99; the 93 was the first run of the session, TBT 321 ms, the other nine 44-106 ms), LCP 1.47-1.56 s, CLS 0 in every
+// run. The host was NOT quiet: two desktop applications stayed open and Lighthouse's benchmarkIndex ran 1452-2790 per run (this machine's
+// quiet value is about 3400; on battery about 680, which is the invalid case) - recorded per run in docs/perf/live-2026-11-30.md, and the
+// medians are the same numbers the 24.11 seal carried. A first session the same night was discarded whole: started from Git Bash, its "/"
+// path became "C:/Program Files/Git/" and the mobile "/" runs never loaded the page. The per-run wording left the page templates (Metrics.*)
+// at the same time: a sentence like "every run 99 or 100" is a second place where a measurement lives, and it had gone false.
 /** The tool behind the live seals, named once: the sentences on the page read it from here, never from their own copy. */
 export const LIVE_TOOL = 'Lighthouse 13.5';
-const LIVE_NOV = `${LIVE_TOOL} (npm run perf) against https://syncflow.agency, docs/perf/live-2026-11-24.md`;
-const LIVE_DESKTOP_NOV = 'desktop preset, live production (syncflow.agency), median of 5 runs, all five 100';
-const LIVE_MOBILE_NOV = 'mobile preset (412×823), simulated slow 4G, 4x CPU slowdown, live production (syncflow.agency), median of 9 runs on two pages in one session on a quiet machine, every run 99 or 100';
+const LIVE_NOV = `${LIVE_TOOL} (npm run perf) against https://syncflow.agency, docs/perf/live-2026-11-30.md`;
+const LIVE_DESKTOP_NOV = 'desktop preset, live production (syncflow.agency), median of 4 runs (a fifth died in the tool\u2019s trace recorder), 100 / 100 / 99 / 100';
+const LIVE_MOBILE_NOV = 'mobile preset (412×823), simulated slow 4G, 4x CPU slowdown, live production (syncflow.agency), median of 10 runs on two pages in one session, 93-100 (the 93 was the first run of the session; the other nine 99 or 100); host benchmarkIndex 1452-2790 with two desktop applications open';
 
 /**
  * The run counts behind the two live seals, as structured facts (same measurement as the profile sentences above).
@@ -70,17 +80,17 @@ const LIVE_MOBILE_NOV = 'mobile preset (412×823), simulated slow 4G, 4x CPU slo
  * Turkish page no longer prints the English profile prose; the English `profile`/`source` fields above stay the
  * canonical measurement record (the audit requires every metric to keep them).
  */
-export const LIVE_RUNS = { desktop: 5, mobile: 9 } as const;
+export const LIVE_RUNS = { desktop: 4, mobile: 10 } as const;
 
 export const METRICS = {
-  lighthousePerformance: { value: 100, unit: 'score', measuredAt: '2026-11-24', profile: LIVE_DESKTOP_NOV, source: LIVE_NOV },
-  lighthouseAccessibility: { value: 100, unit: 'score', measuredAt: '2026-11-24', profile: LIVE_DESKTOP_NOV, source: LIVE_NOV },
-  lighthouseBestPractices: { value: 100, unit: 'score', measuredAt: '2026-11-24', profile: LIVE_DESKTOP_NOV, source: LIVE_NOV },
-  lighthouseSeo: { value: 100, unit: 'score', measuredAt: '2026-11-24', profile: LIVE_DESKTOP_NOV, source: LIVE_NOV },
-  lighthousePerformanceMobile: { value: 99, unit: 'score', measuredAt: '2026-11-24', profile: LIVE_MOBILE_NOV, source: LIVE_NOV },
-  cls: { value: 0, unit: 'cls', measuredAt: '2026-11-24', profile: LIVE_DESKTOP_NOV, source: LIVE_NOV },
-  lcpDesktop: { value: 388, unit: 'ms', measuredAt: '2026-11-24', profile: LIVE_DESKTOP_NOV, source: LIVE_NOV },
-  tbtDesktop: { value: 0, unit: 'ms', measuredAt: '2026-11-24', profile: LIVE_DESKTOP_NOV, source: LIVE_NOV },
+  lighthousePerformance: { value: 100, unit: 'score', measuredAt: '2026-11-30', profile: LIVE_DESKTOP_NOV, source: LIVE_NOV },
+  lighthouseAccessibility: { value: 100, unit: 'score', measuredAt: '2026-11-30', profile: LIVE_DESKTOP_NOV, source: LIVE_NOV },
+  lighthouseBestPractices: { value: 100, unit: 'score', measuredAt: '2026-11-30', profile: LIVE_DESKTOP_NOV, source: LIVE_NOV },
+  lighthouseSeo: { value: 100, unit: 'score', measuredAt: '2026-11-30', profile: LIVE_DESKTOP_NOV, source: LIVE_NOV },
+  lighthousePerformanceMobile: { value: 99, unit: 'score', measuredAt: '2026-11-30', profile: LIVE_MOBILE_NOV, source: LIVE_NOV },
+  cls: { value: 0, unit: 'cls', measuredAt: '2026-11-30', profile: LIVE_DESKTOP_NOV, source: LIVE_NOV },
+  lcpDesktop: { value: 388, unit: 'ms', measuredAt: '2026-11-30', profile: LIVE_DESKTOP_NOV, source: LIVE_NOV },
+  tbtDesktop: { value: 0, unit: 'ms', measuredAt: '2026-11-30', profile: LIVE_DESKTOP_NOV, source: LIVE_NOV },
   frameMedian: { value: 16.7, unit: 'ms', measuredAt: '2026-10-08', profile: FRAME_PROFILE, source: FRAME_SOURCE },
   frameP99: { value: 16.9, unit: 'ms', measuredAt: '2026-10-08', profile: FRAME_PROFILE, source: FRAME_SOURCE },
 } as const satisfies Record<string, Metric>;

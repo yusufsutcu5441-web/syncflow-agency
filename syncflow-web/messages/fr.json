@@ -772,8 +772,8 @@
     }
   },
   "Metrics": {
-    "profileDesktop": "préréglage bureau, production en ligne (syncflow.agency), médiane de {runs} mesures, chacune à 100",
-    "profileMobile": "préréglage mobile (412×823), 4G lente simulée, ralentissement CPU 4×, production en ligne (syncflow.agency), médiane de {runs} mesures sur machine au repos, chacune à 99 ou 100",
+    "profileDesktop": "préréglage bureau, production en ligne (syncflow.agency), médiane de {runs} mesures",
+    "profileMobile": "préréglage mobile (412×823), 4G lente simulée, ralentissement CPU 4×, production en ligne (syncflow.agency), médiane de {runs} mesures sur deux pages en une session",
     "profileFrame": "1280×800, Chrome sans interface, 60 Hz, sans ralentissement CPU"
   }
 }
