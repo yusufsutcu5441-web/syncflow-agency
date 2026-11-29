@@ -37,13 +37,39 @@
   src: url('/fonts/inter-display-turkish-v1.woff2') format('woff2');
   unicode-range: U+011E-011F, U+0130, U+015E-015F, U+0178;
 }
+/* 30.11.2026 (docs/adr/0038 §24): one Arial face cannot match three weights. Measured in Chromium against the real font, the single
+   98.04 % face drew weight 300 3.8 % too WIDE and weight 500 1.3 % too narrow (a lead paragraph or a light title could take one line more
+   or less than it would in Inter Display, which is a layout shift when the face arrives after the first paint). Arial has one weight, so
+   the fallback is now three faces picked by font-weight, each with its own size-adjust from the measured width ratio; the vertical
+   overrides are rescaled by the same factor so the line boxes stay identical (ratios after: width 0.9997 / 0.9996 / 1.0002, height 1.0000).
+   What no metric can promise is a line that sits within a pixel of its wrap edge (the estate breakdown title at 1440 px: 672.1 px of text
+   in a 672 px column) - that one is handled where it is measured (scripts/browser-flow.mjs). */
 @font-face {
   font-family: 'Inter Display Fallback';
+  font-weight: 300;
   src: local('Arial');
-  ascent-override: 98.81%;
-  descent-override: 24.6%;
+  ascent-override: 102.7%;
+  descent-override: 25.57%;
   line-gap-override: 0%;
-  size-adjust: 98.04%;
+  size-adjust: 94.33%;
+}
+@font-face {
+  font-family: 'Inter Display Fallback';
+  font-weight: 400;
+  src: local('Arial');
+  ascent-override: 99.65%;
+  descent-override: 24.81%;
+  line-gap-override: 0%;
+  size-adjust: 97.21%;
+}
+@font-face {
+  font-family: 'Inter Display Fallback';
+  font-weight: 500;
+  src: local('Arial');
+  ascent-override: 97.59%;
+  descent-override: 24.3%;
+  line-gap-override: 0%;
+  size-adjust: 99.27%;
 }
 @font-face {
   font-family: 'Syne';
