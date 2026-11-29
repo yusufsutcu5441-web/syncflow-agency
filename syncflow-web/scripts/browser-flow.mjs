@@ -1138,6 +1138,23 @@ if (want('chapters')) {
       // write returned STALE opacities under emulated reduced motion (measured 27.11.2026, §23 — the CDP reader and the real
       // scroll path saw the fresh values all along). Pacing each step with requestAnimationFrame reads what a visitor sees.
       const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+      const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      // 29.11.2026 (§24): on a loaded machine (host CPU 40-70 %, on battery) the Arabic desktop pass read 0 at all four centres,
+      // which no value of --p can produce (every p is within 0.47 of some centre): the two-frame pacing was not enough there.
+      // So: (1) a readiness probe before the sweep - the stage must answer a --p write with the expected opacity, polled for up
+      // to 5 s; (2) a centre that reads below the bar is read once more after a longer wait. Same assertion, fresher reading.
+      const read = (el) => Number(getComputedStyle(el).opacity);
+      const ready = async () => {
+        for (let t = 0; t < 50; t++) {
+          film.style.setProperty('--p', '0.1250');
+          await frame();
+          await frame();
+          if (read(chapters[0]) >= 0.9) return true;
+          await pause(100);
+        }
+        return false;
+      };
+      const armed = await ready();
       const offenders = [];
       const centres = [];
       for (let i = 0; i <= 100; i++) {
@@ -1151,15 +1168,21 @@ if (want('chapters')) {
         film.style.setProperty('--p', ((n + 0.5) / chapters.length).toFixed(4));
         await frame();
         await frame();
-        centres.push(Number(getComputedStyle(chapters[n]).opacity));
+        let o = read(chapters[n]);
+        if (o < 0.9) {
+          await pause(250);
+          await frame();
+          o = read(chapters[n]);
+        }
+        centres.push(o);
       }
       film.style.removeProperty('--p'); // hand the variable back to the scroll driver
-      return { count: chapters.length, offenders, centres };
+      return { count: chapters.length, offenders, centres, armed };
     });
     check(
       `${lang} ${label}: at every --p (0.01 steps) at most one chapter is readable (opacity > 0.10), and each of the ${sweep?.count ?? 0} centres draws its own chapter fully`,
       sweep !== null && sweep.count === 4 && sweep.offenders.length === 0 && sweep.centres.every((o) => o >= 0.9),
-      sweep === null ? 'no [data-film] on this page' : `${sweep.offenders.length} overlapping steps: ${sweep.offenders.slice(0, 4).join(' | ')}; centres ${sweep.centres.join(', ')}`,
+      sweep === null ? 'no [data-film] on this page' : `${sweep.offenders.length} overlapping steps: ${sweep.offenders.slice(0, 4).join(' | ')}; centres ${sweep.centres.join(', ')}${sweep.armed ? '' : '; the stage never answered the readiness probe'}`,
     );
     check(`${lang} ${label}: no page or console errors during the sweep`, errors.length === 0, errors.slice(0, 2).join(' | '));
     await page.close();
