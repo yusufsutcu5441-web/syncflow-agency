@@ -1872,7 +1872,8 @@ html.lenis body {
     font-weight: 800;
   }
   .chapter-line {
-    max-width: 22ch;
+    /* Same unit rule as .bd-title (30.11.2026): a box that must not change size with the face that is drawn is sized in em, not ch. */
+    max-width: 13.1em;
     margin: 0;
     font-family: var(--font-display);
     font-size: calc(clamp(1.75rem, 3.5vw + 0.25rem, 3.6rem) * var(--display-fit));
@@ -2932,9 +2933,18 @@ html.lenis body {
     gap: 1.5rem;
   }
   .bd-title {
-    max-width: 22ch;
+    /* 30.11.2026 (docs/adr/0038 §24, ADR 0022 note): the measure used to be 22ch. `ch` is the width of "0" in the face that is drawn at
+       that moment: 0.5942em in Inter Display 300, 0.5246em in the metric-matched fallback, so the same 22ch was 703 px in the real face
+       and 620 px while the fallback stood in, and a one-line title ("Not a property. A stage for living.", 672 px at 1440) wrapped to two
+       lines until the font arrived - a layout shift of 0.013 on a slow load. 22 × 0.5942 = 13.07em is the same box in Inter Display and
+       the same box in the fallback. 13.3em rather than 13.07: the studio-site title sat 2-4 px short of a two-line fit in one face and
+       just past it in the other, and the owner's rule (item d, 30.11.2026) wants every title at least 8 px clear of a wrap edge in BOTH
+       faces at 412 / 820 / 1440. An em box scales with the size, so a smaller size alone buys no room; 14em is wider than the column at
+       all three widths, the column governs, and the 3 % smaller size (below) is what gives the two-line studio-site title its room:
+       its first line had 0.8 / 4.0 / 6.3 px to the break in Inter Display, measured after as 12 / 17 / 28 px. */
+    max-width: 14em;
     font-family: var(--font-display);
-    font-size: calc(clamp(2.2rem, 4vw + 0.6rem, 4.5rem) * var(--display-fit));
+    font-size: calc(clamp(2.2rem, 4vw + 0.6rem, 4.5rem) * var(--display-fit) * 0.97);
     font-weight: var(--display-weight);
     line-height: 1.06;
     letter-spacing: var(--tracking-display);

@@ -108,3 +108,7 @@ npm run smoke -- http://localhost:3100
 npm run qa:browser -- http://localhost:3100            # --only=type | casestudy | cinema | parity
 npm run perf -- --runs=5 --desktop=5 --paths=/ new=http://localhost:3100 old=http://localhost:3101
 ```
+
+## Not (30.11.2026, docs/adr/0038 §24): yedek yüz ağırlığa göre üç yüz oldu; `ch` ile ölçülen başlık kutuları `em`'e geçti
+
+§2'nin "swap + ölçüsü eşlenmiş yedek yüz değişimi kaydırmaz" iddiası iki yerde ölçümle düzeltildi; karar (swap, `optional` değil) aynen durur. (1) Tek Arial yüzü üç ağırlığı birden karşılıyordu: ölçüm 300'de %3,8 geniş, 500'de %1,3 dar. Yedek yüz artık `font-weight` ile seçilen üç yüzdür (size-adjust 94,33 / 97,21 / 99,27 %, dikey override'lar aynı çarpanla), genişlik oranları 0,9997 / 0,9996 / 1,0002, yükseklik 1,0000. (2) `.bd-title` ve `.chapter-line` genişliği `22ch` idi; `ch` çizilen yüzün "0" genişliğidir (Inter Display 300'de 0,5942em, yedek yüzde 0,5246em), yani aynı `22ch` gerçek yüzde 703 px, yedek yüz dururken 620 px'ti ve tek satırlık bir başlık ("Not a property. A stage for living.") font gelene dek iki satır sarıyordu: yavaş yüklemede 0,013 kayma. Kutu yazı tipinden bağımsız `em`'e alındı (14em, kapsayıcı sınırlar) ve kırılım başlığı %3 küçüldü ki her başlık iki yüzde de sarma sınırına ≥ 8 px uzak dursun (ölçülen en dar pay 12 px, 412'de). Doğrulama: font 2 sn geciktirilerek altı sayfada CLS 0,0000.
