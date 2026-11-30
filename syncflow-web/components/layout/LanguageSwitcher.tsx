@@ -128,6 +128,15 @@ export function LanguageSwitcher() {
     settle();
   }, []);
 
+  // Interest shown BEFORE this component existed: the handlers above attach at hydration, and a pointer that is already resting on the
+  // pill (or a focus already on it) fires no new pointerenter / focus afterwards. Read that state once on mount so the first hover
+  // builds the menu whether it happened before or after the framework booted.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    if (root.matches(':hover') || root.contains(document.activeElement)) setBuilt(true);
+  }, []);
+
   const items = () => Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('button') ?? []);
 
   const openMenu = (focus: 'current' | 'first' | 'last' = 'current') => {
