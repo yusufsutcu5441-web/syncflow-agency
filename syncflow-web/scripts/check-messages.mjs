@@ -9,7 +9,6 @@
  *   - a straight apostrophe ('): ICU treats it as an escape character in some positions, use ’ instead
  * Warnings:
  *   - a value identical to English (possibly untranslated), except brand names and technical terms
- *   - [BRACKETED] launch placeholders still present (legal pages). --strict turns these into errors.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -17,7 +16,6 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dir = join(root, 'messages');
-const strict = process.argv.includes('--strict');
 
 const SOURCE = 'en';
 const files = readdirSync(dir).filter((f) => f.endsWith('.json'));
@@ -39,7 +37,6 @@ const PUBLIC = locales.filter((locale) => !DRAFT.has(locale));
 const SAME_OK = new Set([
   'syncflow.agency',
   'SEO',
-  'Briefing',
   'Studio',
   'Türkiye',
   'Performance',
@@ -79,7 +76,6 @@ const SAME_OK = new Set([
   'mobile',
   'Showcase',
   '02 — Showcase',
-  'Strategic Briefing',
   'Architecture',
   '01 — Architecture',
   'Istanbul',
@@ -90,13 +86,10 @@ const SAME_OK = new Set([
   'Contact',
 ]);
 
-const verbose = process.argv.includes('--verbose');
 const errors = [];
 const warnings = [];
 /** Keys a dormant draft language does not carry yet (they fall back to English), per language. */
 const lagging = new Map();
-/** Launch placeholders are expected until the legal pages are filled in: counted, not listed one by one. */
-const placeholderKeys = new Map();
 
 function load(locale) {
   try {
@@ -134,7 +127,6 @@ for (const locale of locales) {
   const flat = flatten(data);
 
   for (const key of Object.keys(enFlat)) {
-    if (DRAFT.has(locale) && key.startsWith('Legal.')) continue;
     if (!(key in flat)) {
       if (DRAFT.has(locale)) lagging.set(locale, (lagging.get(locale) ?? 0) + 1);
       else errors.push(`${locale}: missing key ${key}`);
@@ -163,12 +155,6 @@ for (const locale of locales) {
       }
     }
 
-    const brackets = value.match(/\[[^\]]+\]/g);
-    if (brackets && key.startsWith('Legal.')) {
-      const message = `${locale}: ${key} still has launch placeholders ${brackets.join(' ')}`;
-      if (strict) errors.push(message);
-      else placeholderKeys.set(message, locale);
-    }
   }
 }
 
@@ -176,13 +162,10 @@ const total = Object.keys(enFlat).length;
 console.log(`messages: ${locales.length} locales (${locales.join(', ')}), ${total} keys in each public language (${PUBLIC.join(', ')})`);
 if (lagging.size) console.log(`  draft languages lag behind English (fall back to it, not public): ${[...lagging].map(([l, n]) => `${l} ${n}`).join(', ')} keys`);
 for (const w of warnings) console.log(`  warn  ${w}`);
-if (verbose) for (const m of placeholderKeys.keys()) console.log(`  todo  ${m}`);
 for (const e of errors) console.log(`  ERROR ${e}`);
 
 if (errors.length) {
   console.log(`\n${errors.length} error(s), ${warnings.length} warning(s)`);
   process.exit(1);
 }
-const todo = placeholderKeys.size;
 console.log(`\nOK: key trees of the public languages (${PUBLIC.join(', ')}) match English, drafts add no keys, placeholders and tags match everywhere. ${warnings.length} warning(s).`);
-if (todo) console.log(`TODO before the briefing form is switched on: ${todo} strings of the long legal draft still contain [BRACKETED] placeholders. The draft is shown only while the form is on (docs/adr/0035); the short notices that ship by default have none (list them with --verbose; --strict fails on them).`);

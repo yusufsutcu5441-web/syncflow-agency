@@ -714,7 +714,7 @@ const G11 = "11. Vaka incelemeleri, Stüdyo, simülatörler ve bayraklar";
     const cards = [...code("components/sections/Showcase.tsx").matchAll(/key:\s*'(\w+)',\s*id:/g)].map((m) => m[1]);
     JSON.stringify(slugs) === JSON.stringify(SLUGS) && JSON.stringify(cards) === JSON.stringify(SLUGS) ? add(G11, "PASS", "vaka incelemeleri vitrinin kilitli üçlüsüyle birebir aynı: estate, clinic, law") : add(G11, "FAIL", `inceleme sektörleri (${slugs.join(",")}) vitrin kartlarıyla (${cards.join(",")}) ya da kilitli üçlüyle uyuşmuyor`);
     const KEYS = ["scenario", "c1", "c2", "c3", "s1", "s2", "s3", "i1", "i2", "i3", "m1", "m2", "m3", "note"];
-    const COMMON = ["kicker", "specimen", "briefLabel", "navLabel", "challengeTitle", "challengeLead", "solutionTitle", "solutionLead", "integrationTitle", "integrationLead", "integrationNote", "impactTitle", "impactLead", "measuredTitle", "measuredLead", "tilePerformance", "tileLcp", "tileCls", "tileAudit", "metricCaption", "roiTitle", "roiText", "roi1Title", "roi1", "roi2Title", "roi2", "roi3Title", "roi3", "baselineLabel", "howTitle", "howText", "howLink", "ctaTitle", "ctaText", "back", "metaTitle", "metaDescription"];
+    const COMMON = ["kicker", "specimen", "briefLabel", "navLabel", "challengeTitle", "challengeLead", "solutionTitle", "solutionLead", "integrationTitle", "integrationLead", "integrationNote", "impactTitle", "impactLead", "measuredTitle", "measuredLead", "tilePerformance", "tileLcp", "tileCls", "tileAudit", "metricCaption", "roiTitle", "roiText", "roi1Title", "roi1", "roi2Title", "roi2", "roi3Title", "roi3", "baselineLabel", "howTitle", "howText", "howLink", "back", "metaTitle", "metaDescription"];
     const missing = [];
     for (const l of PUBLIC_LOCALES) { const b = readJSON(`messages/${l}.json`).Breakdown ?? {}; for (const slug of SLUGS) for (const k of KEYS) if (!b[slug]?.[k]) missing.push(`${l}:${slug}.${k}`); for (const k of COMMON) if (!b[k]) missing.push(`${l}:${k}`); }
     missing.length ? add(G11, "FAIL", `inceleme metni eksik (${missing.length}): ${missing.slice(0, 4).join(", ")}`) : add(G11, "PASS", `üç sektör × ${KEYS.length} metin ve ${COMMON.length} ortak metin, yedi dilde de var`);
@@ -735,7 +735,7 @@ const G11 = "11. Vaka incelemeleri, Stüdyo, simülatörler ve bayraklar";
     const FORBIDDEN = /zero[- ]latency|sıfır gecikme|photo-?real|fotogerçek|SOC ?2|ISO ?27001|certified partner|sertifikalı ortak|\bSLA\s*(?:of|:)\s*\d|\buptime\s*(?:of|:)\s*\d|\d\s?%\s*(?:uptime|ROI|faster|daha hızlı)|GDPR[- ](?:compliant|certified)|compliant with (?:the )?GDPR|DSGVO[- ]konform|conforme (?:au |al |con el )?(?:RGPD|GDPR)|符合\s?GDPR|GDPR\s?合规|\b99[.,]9\d?\s?%/i;
     const claims = [];
     // 27.11.2026 (docs/adr/0038 bölüm 24): üç yeni ad alanı (Process, Speed, Technical) da taranır — sayfadaki hiçbir metin bu taramanın dışında kalmaz.
-    for (const l of PUBLIC_LOCALES) for (const [k, v] of Object.entries(flatten(readJSON(`messages/${l}.json`)))) if (/^(Breakdown|Sim|Studio|Briefing|Closing|Hero|Showcase|Architecture|Process|Speed|Technical|Meta)\./.test(k) && typeof v === "string" && FORBIDDEN.test(v)) claims.push(`${l}:${k}`);
+    for (const l of PUBLIC_LOCALES) for (const [k, v] of Object.entries(flatten(readJSON(`messages/${l}.json`)))) if (/^(Breakdown|Studio|Closing|Hero|Showcase|Architecture|Process|Speed|Technical|Meta)\./.test(k) && typeof v === "string" && FORBIDDEN.test(v)) claims.push(`${l}:${k}`);
     claims.length ? add(G11, "FAIL", `yasak iddia (zero latency, fotogerçekçi, SLA, sertifika, GDPR uyumlu, çalışma süresi, yüzde ROI): ${claims.slice(0, 4).join(", ")}`) : add(G11, "PASS", "herkese açık bölümlerin metinlerinde 'zero latency', 'photorealistic', SLA, SOC 2 / ISO 27001, 'GDPR compliant', %99,9 çalışma süresi ya da yüzde ROI iddiası yok (docs/adr/0025)");
     // 24.11.2026 (docs/adr/0038 bölüm 12): estate filmi fotoğraf tabanlıdır ve gösterdiği yer İstanbul ya da Boğaz değildir; kart "Boğaz üstünde" derdi, artık "denize bakan" der.
     //     Vitrin kartı ve estate incelemesi yedi dilde hiçbir şehir, boğaz ya da semt adı anmaz (Arapça, Çince ve Japonca yazımlar da listede).
@@ -952,13 +952,11 @@ const G13 = "13. Satışa hazır sürüm (ADR 0035)";
     for (const l of ["en", "tr"]) {
       for (const [k, v] of Object.entries(flat(readJSON(`messages/${l}.json`)))) {
         if (typeof v !== "string") continue;
-        // Formun iki çipi (anahtarlar silinmedi) ve eski uzun taslak (yalnızca form açıkken) bu kuralın dışındadır; geri kalan her metin sayfada görünebilir.
-        if (/^Briefing\.chip(Nda|Person)$/.test(k) || k.startsWith("Legal.")) continue;
         if (promise.test(v)) bad.push(`${l}:${k}`);
         if (/^(Notice|Contact)\./.test(k) && /\[[^\]]*\]|\bDraft\b|\blawyer\b|\bTODO\b|lorem/i.test(v)) bad.push(`${l}:${k} (yer tutucu ya da taslak izi)`);
       }
     }
-    bad.length === 0 ? add(G13, "PASS", "EN ve TR'de NDA, 24 saat ve faturalı sözü yok (formun iki çipi ve eski uzun taslak hariç; onlar gösterilmez ya da yalnızca form açıkken görünür); kısa bildirimlerde yer tutucu yok")
+    bad.length === 0 ? add(G13, "PASS", "EN ve TR'de hiçbir metinde NDA, 24 saat ve faturalı sözü yok (formun çipleri ve uzun taslak 30.11.2026'da silindi, ADR 0039); kısa bildirimlerde yer tutucu yok")
       : add(G13, "FAIL", `tutamayacağımız söz ya da taslak izi: ${bad.slice(0, 5).join(", ")}`);
     // 5b) Getiri sözü yok: EN ve TR metinlerinde "High-ROI", ROI, "Return on investment", "yatırım getirisi", "yüksek getirili" geçmez (ölçülmemiş getiri sözü; ADR 0035 düzeltme turu).
     const returnPromise = /high-ROI|\bROI\b|return on investment|yatırım getirisi|yüksek getirili|conversion (?:rate|increase|lift|uplift)|dönüşüm (?:oranı|artışı)/i;

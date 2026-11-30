@@ -14,17 +14,12 @@
   },
   "Nav": {
     "architecture": "アーキテクチャ",
-    "showcase": "ショーケース",
-    "briefing": "ブリーフィング"
-  },
-  "Header": {
-    "cta": "ブリーフィングを始める"
+    "showcase": "ショーケース"
   },
   "Hero": {
     "eyebrow": "デジタルアーキテクチャ・スタジオ — 2026年設立",
     "title1": "闇の中で築く。",
     "title2": "液体のように動く。",
-    "ctaPrimary": "ストラテジック・ブリーフィング",
     "ctaSecondary": "ショーケース",
     "scroll": "スクロール",
     "pending": "計測予定",
@@ -79,7 +74,6 @@
     "stripLabel": "業界別ショーケース、横にスクロール",
     "prev": "前のプロジェクト",
     "next": "次のプロジェクト",
-    "cta": "ブリーフィングを始める",
     "play": "動画を再生",
     "pause": "動画を一時停止",
     "estate": {
@@ -100,44 +94,6 @@
       "videoLabel": "架空の法律事務所のコンセプトサイト。デスクトップ画面とスマートフォンでのスクロール記録"
     }
   },
-  "Briefing": {
-    "label": "04 — ストラテジック・ブリーフィング",
-    "title": "フォームではなく。\n意図のある対話を。",
-    "panelLabel": "ストラテジック・ブリーフィング、4ステップ",
-    "stepOf": "ステップ {current} / {total}",
-    "progressLabel": "進捗",
-    "back": "戻る",
-    "next": "次へ",
-    "submit": "ブリーフィングを送信",
-    "sending": "送信中…",
-    "choose": "続けるには、ひとつ選択してください。",
-    "noscript": "ブリーフィングにはJavaScriptが必要です。{email} まで直接ご連絡いただくこともできます。",
-    "errorFix": "ハイライトされた項目をご確認ください。",
-    "errorRate": "試行回数が多すぎます。数分待ってからもう一度お試しください。",
-    "errorVerification": "セキュリティチェックを通過できませんでした。もう一度お試しください。",
-    "errorUnavailable": "ブリーフィングフォームは一時的にご利用いただけません。",
-    "errorGeneric": "問題が発生しました。少し待ってからもう一度お試しください。",
-    "fallbackIntro": "直接メールをお送りいただくこともできます：",
-    "fallbackLink": "回答を入れたメールの下書きを開く",
-    "fieldRequired": "この項目は必須です。",
-    "fieldEmail": "有効なメールアドレスを入力してください。",
-    "fieldShort": "もう少し詳しくご記入ください。",
-    "fieldLong": "長すぎます。",
-    "fieldConsent": "続けるには、確認にチェックを入れてください。",
-    "fieldInvalid": "対応していない文字を削除してください。",
-    "successTitle": "ブリーフィングを受け付けました。",
-    "successBody": "創業チームがご依頼を確認しています。24時間以内に、{email} から個別にご連絡します。",
-    "devOnly": "開発モード：Webhookが設定されていないため、メールは送信されていません。",
-    "mailSubject": "ストラテジック・ブリーフィング",
-    "mailProject": "プロジェクト",
-    "mailBudget": "投資",
-    "mailTiming": "時期",
-    "mailRole": "お立場",
-    "mailName": "お名前",
-    "mailCompany": "会社",
-    "mailEmail": "メール",
-    "mailMessage": "プロジェクトについて"
-  },
   "Closing": {
     "manifesto3": "それ以外は、ノイズです。",
     "contactTitle": "次の一手は、あなたの番です。",
@@ -145,7 +101,6 @@
     "copy": "コピー",
     "copied": "コピーしました ✓",
     "copyLabel": "メールアドレスをコピー",
-    "briefing": "ストラテジック・ブリーフィング",
     "linkedin": "LinkedIn",
     "instagram": "Instagram",
     "whatsapp": "WhatsApp"
@@ -154,7 +109,6 @@
     "studio": "スタジオ",
     "architecture": "アーキテクチャ",
     "performance": "パフォーマンス",
-    "briefing": "ブリーフィング",
     "showcase": "ショーケース",
     "clinics": "プライベートクリニック",
     "languages": "言語",
@@ -192,11 +146,6 @@
       "m1": "Lighthouse 13.5 · 本番環境",
       "m2": "412×823 · 低速 4G · 4× CPU",
       "m3": "1280×800 · 60 Hz · フレームサンプラー"
-    },
-    "failSafeQueue": {
-      "m1": "TypeScript · 依存関係なし",
-      "m2": "仮想クロック · シード付きジェネレーター",
-      "m3": "Node · ブラウザ"
     }
   }
 }
