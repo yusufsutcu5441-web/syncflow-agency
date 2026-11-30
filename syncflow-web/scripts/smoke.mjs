@@ -199,10 +199,10 @@ check(ENTERPRISE_ON ? 'the architecture section carries the two enterprise colum
 // 22.11.2026 (docs/adr/0038 §10): the hero names the studio's three sectors instead of "enterprise scale / secure workflow automation"; with the enterprise switch off those two
 // phrases may appear nowhere on the home page (with it on, "enterprise scale" is still in Architecture card IV).
 check(ENTERPRISE_ON ? 'the hero carries the owner\u2019s phrases (luxury, high-performance websites; cannot afford to look ordinary) and promises no return (no "high-ROI", no ROI)' : 'the hero carries the owner\u2019s phrases (luxury, high-performance websites; cannot afford to look ordinary), the retired "enterprise scale" and "workflow automation" are gone, and the page promises no return (no "high-ROI", no ROI)', /luxury, high-performance websites/i.test(pageText) && /cannot afford to look ordinary/i.test(pageText) && (ENTERPRISE_ON || !/enterprise scale|workflow automation/i.test(pageText)) && !/high-ROI|\bROI\b|return on investment/i.test(pageText));
-// The owner's word list for the hero (22.11.2026): enterprise, workflow automation, audit, pilot may not appear in the hero section. With the enterprise switch on the pilot band is part of the hero by design.
+// The owner's word list for the hero (22.11.2026): enterprise, workflow automation, audit, pilot may not appear in the hero section (the pilot band is deleted, docs/adr/0039).
 const heroMarkup = /<section[^>]*id="top"[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
 const heroText = heroMarkup.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ');
-check(ENTERPRISE_ON ? 'the hero names no audit and no workflow automation (the pilot band is part of it while the enterprise switch is on)' : 'the hero carries none of the retired words: enterprise, workflow automation, audit, pilot', ENTERPRISE_ON ? !/workflow automation|\baudit\b/i.test(heroText) : !/enterprise|workflow automation|\baudit\b|\bpilot\b/i.test(heroText), heroText.match(/enterprise|workflow automation|\baudit\b|\bpilot\b/i)?.[0] ?? '');
+check('the hero carries none of the retired words: enterprise, workflow automation, audit, pilot', !/enterprise|workflow automation|\baudit\b|\bpilot\b/i.test(heroText), heroText.match(/enterprise|workflow automation|\baudit\b|\bpilot\b/i)?.[0] ?? '');
 // 24.11.2026 (docs/adr/0038 section 12): the estate film is a camera move over photographs of a bright living room and a harbour at golden hour, and the place it shows is
 // neither Istanbul nor the Bosphorus. The card used to open with "A residence above the Bosphorus"; it now says "above the water", and no city, strait or district name
 // may appear anywhere in the page (seven languages, so the Arabic, Chinese and Japanese spellings are in the list too).
@@ -497,52 +497,44 @@ const breakdownPath = (locale, slug) => (locale === 'en' ? `/showcase/${slug}` :
 // The architectural R&D specimens (docs/adr/0032): two pages per language, each in the sitemap with its own alternates.
 const SPEC_SLUGS = ['studio-site', 'fail-safe-queue'];
 const specimenPath = (locale, slug) => (locale === 'en' ? `/specimens/${slug}` : `/${locale}/specimens/${slug}`);
-// Plus one: the English-only /outbound page (docs/adr/0036), a single entry with no alternates.
-// Plus the pilot page (docs/adr/0037): one entry per public pilot language (English and Turkish only), each carrying the hreflang pair.
-const PILOT_OPEN = OPEN.filter((l) => l === 'en' || l === 'tr');
-const pilotPath = (locale) => (locale === 'en' ? '/pilot' : `/${locale}/pilot`);
-// Since docs/adr/0038 the enterprise layer is a release switch: ON the sitemap lists both specimens, /outbound and /pilot as before; OFF it lists only the studio-site specimen (the Lighthouse evidence).
+// Since docs/adr/0038 the enterprise layer is a release switch: ON the sitemap lists both specimens; OFF it lists only the studio-site specimen (the Lighthouse evidence).
+// /outbound and /pilot are deleted pages (docs/adr/0039) and are listed in no build.
 const SPEC_LISTED = ENTERPRISE_ON ? SPEC_SLUGS : ['studio-site'];
-const EXTRA_LISTED = ENTERPRISE_ON ? 1 + PILOT_OPEN.length : 0;
-check(`sitemap lists ${OPEN.length} locale URLs, ${OPEN.length * SLUGS.length} breakdown URLs, ${OPEN.length * SPEC_LISTED.length} R&D specimen URLs with alternates (and no closed language)${ENTERPRISE_ON ? `, the one /outbound URL and ${PILOT_OPEN.length} /pilot URL(s)` : ', and neither /outbound nor /pilot'}`, (sitemap.match(/<loc>/g) ?? []).length === OPEN.length * (1 + SLUGS.length + SPEC_LISTED.length) + EXTRA_LISTED && /hreflang="x-default"/.test(sitemap) && !CLOSED.some((l) => new RegExp(`hreflang="${l}"`).test(sitemap)), `${(sitemap.match(/<loc>/g) ?? []).length} entries`);
-if (ENTERPRISE_ON) {
-  check('every public pilot language has its /pilot URL in the sitemap', PILOT_OPEN.every((l) => sitemap.includes(`${pilotPath(l)}</loc>`)));
-  check('/outbound is in the sitemap exactly once, with no other language of it', (sitemap.match(/\/outbound<\/loc>/g) ?? []).length === 1 && !/\/[a-z]{2}\/outbound/.test(sitemap));
-} else {
-  check('the sitemap lists neither /pilot, /outbound nor the fail-safe-queue specimen', !/\/pilot<\/loc>|\/outbound<\/loc>|fail-safe-queue<\/loc>/.test(sitemap));
+check(`sitemap lists ${OPEN.length} locale URLs, ${OPEN.length * SLUGS.length} breakdown URLs, ${OPEN.length * SPEC_LISTED.length} R&D specimen URLs with alternates (and no closed language), and neither /outbound nor /pilot`, (sitemap.match(/<loc>/g) ?? []).length === OPEN.length * (1 + SLUGS.length + SPEC_LISTED.length) && /hreflang="x-default"/.test(sitemap) && !CLOSED.some((l) => new RegExp(`hreflang="${l}"`).test(sitemap)), `${(sitemap.match(/<loc>/g) ?? []).length} entries`);
+check('the sitemap lists neither /pilot nor /outbound', !/\/pilot<\/loc>|\/outbound<\/loc>/.test(sitemap));
+if (!ENTERPRISE_ON) {
+  check('the sitemap lists no fail-safe-queue specimen while the switch is off', !/fail-safe-queue<\/loc>/.test(sitemap));
   check('the studio-site specimen stays in the sitemap in every public language (the Lighthouse evidence is not redirected)', OPEN.every((l) => sitemap.includes(`${specimenPath(l, 'studio-site')}</loc>`)));
 }
-// The old outbound identity is not deleted: while the switch is off its pages answer a 301 (not the 308 of `permanent: true`) to the home page of their own language, query string dropped by the destination.
-if (!ENTERPRISE_ON) {
-  const moved = [['/pilot', '/'], ['/outbound', '/'], ['/specimens/fail-safe-queue', '/'], ['/showcase/logistics', '/#showcase'], ...(OPEN.includes('tr') ? [['/tr/pilot', '/tr'], ['/tr/outbound', '/tr'], ['/tr/specimens/fail-safe-queue', '/tr'], ['/tr/showcase/logistics', '/tr#showcase']] : [])];
+// The old outbound identity's pages are deleted (docs/adr/0039); their addresses answer a fixed 301 (not the 308 of `permanent: true`) to the home page of their own language, in
+// every build, query string dropped by the destination. Other languages never had the pages and keep their 404.
+{
+  const moved = [['/pilot', '/'], ['/outbound', '/'], ...(OPEN.includes('tr') ? [['/tr/pilot', '/tr'], ['/tr/outbound', '/tr']] : [])];
   const answers = await Promise.all(moved.map(async ([from, to]) => {
     const res = await get(from);
     const location = (res.headers.get('location') ?? '').replace(ORIGIN, '');
     return { from, to, status: res.status, location, ok: res.status === 301 && location === to };
   }));
-  check('docs/adr/0038: /pilot, /outbound, /specimens/fail-safe-queue and (section 12) /showcase/logistics, with the Turkish ones, answer 301 to the home page, or its showcase, of their language', answers.every((a) => a.ok), answers.filter((a) => !a.ok).map((a) => `${a.from} -> ${a.status} ${a.location} (wanted ${a.to})`).join(' | '));
-  const kept = await get('/specimens/studio-site');
-  check('docs/adr/0038: /specimens/studio-site is NOT redirected: it answers 200 (the Lighthouse evidence of the performance claim)', kept.status === 200);
+  check('docs/adr/0039: /pilot and /outbound, with the Turkish ones, answer 301 to the home page of their language in every build', answers.every((a) => a.ok), answers.filter((a) => !a.ok).map((a) => `${a.from} -> ${a.status} ${a.location} (wanted ${a.to})`).join('; '));
   const noMoreHtml = await Promise.all(['/pilot', '/outbound'].map(async (p) => (await (await get(p)).text()).includes('data-bare-page')));
   check('the redirected pages serve no page of their own (no bare outbound / pilot page behind the 301)', noMoreHtml.every((x) => !x));
   for (const l of CLOSED) check(`/${l}/pilot is still not public (404, never redirected)`, (await get(`/${l}/pilot`)).status === 404);
   check('the home page has no "Outbound pilot" band, no data-pilot-note and no link to /pilot or /outbound (hero, footer, anywhere)', !/data-pilot-note/.test(html) && !/href="\/(pilot|outbound)\b/.test(html) && !/Outbound pilot/i.test(pageText));
+}
+// The rest of the enterprise layer is not deleted: while the switch is off its pages answer a 301 to the home page, or its showcase, of their own language.
+if (!ENTERPRISE_ON) {
+  const moved = [['/specimens/fail-safe-queue', '/'], ['/showcase/logistics', '/#showcase'], ...(OPEN.includes('tr') ? [['/tr/specimens/fail-safe-queue', '/tr'], ['/tr/showcase/logistics', '/tr#showcase']] : [])];
+  const answers = await Promise.all(moved.map(async ([from, to]) => {
+    const res = await get(from);
+    const location = (res.headers.get('location') ?? '').replace(ORIGIN, '');
+    return { from, to, status: res.status, location, ok: res.status === 301 && location === to };
+  }));
+  check('docs/adr/0038: /specimens/fail-safe-queue and (section 12) /showcase/logistics, with the Turkish ones, answer 301 to the home page, or its showcase, of their language', answers.every((a) => a.ok), answers.filter((a) => !a.ok).map((a) => `${a.from} -> ${a.status} ${a.location} (wanted ${a.to})`).join('; '));
+  const kept = await get('/specimens/studio-site');
+  check('docs/adr/0038: /specimens/studio-site is NOT redirected: it answers 200 (the Lighthouse evidence of the performance claim)', kept.status === 200);
   check('docs/adr/0038 section 12: the logistics breakdown is not served while the switch is off: /api/breakdown?slug=logistics is 404 and the sitemap has no /showcase/logistics', (await get('/api/breakdown?slug=logistics&locale=en')).status === 404 && !/\/showcase\/logistics<\/loc>/.test(sitemap));
 }
-// The pilot page (docs/adr/0037): the offer of the cold e-mail, in the e-mail's own terms, with no invented proof; linked from the home page and the footer.
 if (ENTERPRISE_ON) {
-  const pilot = await get('/pilot');
-  const pilotHtml = await pilot.text();
-  check('/pilot answers 200 and states the offer of the e-mail: 30 days, nothing upfront, 3 qualified conversations, the setup fee and the monthly fee', pilot.status === 200 && /30-day outbound pilot/.test(pilotHtml) && /nothing to pay upfront/i.test(pilotHtml) && /3 qualified conversations/.test(pilotHtml) && /\$2,500/.test(pilotHtml) && /\$500/.test(pilotHtml));
-  check('/pilot carries no invented proof: no testimonial, "trusted by", guarantee or risk-free wording, and it says there are no client results yet', !/testimonial|trusted by|guarantee|risk[- ]free/i.test(pilotHtml) && /no client results to show yet/.test(pilotHtml));
-  check('/pilot hides the studio header, footer and cinema layer and has its own mail link and the address as text', /data-bare-page/.test(pilotHtml) && /href="mailto:[^"]+subject=pilot/.test(pilotHtml));
-  if (OPEN.includes('tr')) {
-    const tr = await get('/tr/pilot');
-    const trHtml = await tr.text();
-    check('/tr/pilot answers 200 in Turkish and links to the English page', tr.status === 200 && /outbound pilotu/.test(trHtml) && /href="\/pilot"/.test(trHtml));
-  }
-  for (const l of CLOSED) check(`/${l}/pilot is not public (404)`, (await get(`/${l}/pilot`)).status === 404);
-  check('the home page links to /pilot from the hero and from the footer', (html.match(/href="\/pilot"/g) ?? []).length >= 2);
   check('docs/adr/0038 section 12: while the switch is on the logistics breakdown is public: /showcase/logistics answers 200, /api/breakdown?slug=logistics answers JSON and the sitemap lists it', (await get('/showcase/logistics')).status === 200 && (await get('/api/breakdown?slug=logistics&locale=en')).status === 200 && /\/showcase\/logistics<\/loc>/.test(sitemap));
 }
 // Two small honesty checks on the home page (docs/adr/0037): no placeholder timecode in the markup, and no link without any text or name (a reader view prints those as "[](...)").

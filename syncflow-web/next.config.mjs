@@ -30,22 +30,27 @@ if (process.argv.includes('build') && !/^[^\s@<>"',;:\\]+@[^\s@<>"',;:\\]+\.[^\s
 }
 
 // The studio-only site (docs/adr/0038-studio-only-site.md): while NEXT_PUBLIC_SHOW_ENTERPRISE is off (the default; same rule as lib/flags.ts, only "true" or "1" turns it on) the pages of the
-// old outbound identity are not deleted but answer a 301 to the home page of their own language: /pilot, /outbound and the fail-safe-queue specimen. `statusCode: 301` on purpose: `permanent: true`
+// enterprise layer that still exists answer a 301 to the home page of their own language: the fail-safe-queue specimen (and the logistics breakdown, below). `statusCode: 301` on purpose: `permanent: true`
 // would send a 308. The studio-site specimen is NOT redirected: it is the Lighthouse evidence of the performance claim. The language list is the routed one (i18n/routing.ts); a redirect
 // runs before the proxy, so it carries no CSP nonce and needs none. Browsers keep a 301 for a long time: turning the switch back on does not bring the pages back for a browser that has seen it.
 // Since docs/adr/0038 section 12 (24.11.2026) the logistics breakdown is part of the same layer: off, /showcase/logistics goes to the showcase of its language (the home page's
 // showcase section; there is no /showcase index page), and lib/breakdown.ts leaves the slug out of the cards, the API and the sitemap.
 const showEnterprise = ['true', '1'].includes(process.env.NEXT_PUBLIC_SHOW_ENTERPRISE ?? '');
 const otherLocales = 'tr|ar|de|fr|es|zh|ja';
+// The pages of the old outbound identity are DELETED (docs/adr/0039-root-cut.md, 30.11.2026): /pilot and /outbound, in English and Turkish (the two languages they
+// existed in), answer a fixed 301 to the home page of their language, bound to no switch, so a link in an old e-mail still lands somewhere. Other languages never had
+// them and keep their 404.
+const retiredRedirects = [
+  { source: '/pilot', destination: '/', statusCode: 301 },
+  { source: '/outbound', destination: '/', statusCode: 301 },
+  { source: '/:locale(tr)/pilot', destination: '/:locale', statusCode: 301 },
+  { source: '/:locale(tr)/outbound', destination: '/:locale', statusCode: 301 },
+];
 const enterpriseRedirects = showEnterprise
   ? []
   : [
-      { source: '/pilot', destination: '/', statusCode: 301 },
-      { source: '/outbound', destination: '/', statusCode: 301 },
       { source: '/specimens/fail-safe-queue', destination: '/', statusCode: 301 },
       { source: '/showcase/logistics', destination: '/#showcase', statusCode: 301 },
-      { source: '/:locale(tr)/pilot', destination: '/:locale', statusCode: 301 },
-      { source: '/:locale(tr)/outbound', destination: '/:locale', statusCode: 301 },
       { source: `/:locale(${otherLocales})/specimens/fail-safe-queue`, destination: '/:locale', statusCode: 301 },
       { source: `/:locale(${otherLocales})/showcase/logistics`, destination: '/:locale#showcase', statusCode: 301 },
     ];
@@ -80,7 +85,7 @@ const nextConfig = {
   // the DNS record is `CNAME www cname.vercel-dns.com` at the registrar (docs/vercel-next-site.md section 10): this rule is what happens
   // once a visitor arrives, so adding the domain in Vercel as a plain domain is enough, no redirect has to be set in the dashboard.
   async redirects() {
-    return [{ source: '/:path*', has: [{ type: 'host', value: 'www.syncflow.agency' }], destination: 'https://syncflow.agency/:path*', permanent: true }, ...enterpriseRedirects];
+    return [{ source: '/:path*', has: [{ type: 'host', value: 'www.syncflow.agency' }], destination: 'https://syncflow.agency/:path*', permanent: true }, ...retiredRedirects, ...enterpriseRedirects];
   },
   async headers() {
     return [

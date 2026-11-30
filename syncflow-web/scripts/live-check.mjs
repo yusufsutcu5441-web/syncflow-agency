@@ -174,11 +174,10 @@ for (const code of OPEN) {
 }
 for (const p of ['/privacy', '/imprint', '/robots.txt', '/sitemap.xml', '/.well-known/security.txt']) await expect(p, p, 200);
 for (const code of CLOSED) await expect(`${code} is not public`, `/${code}`, 404);
-// One home page, four architectural breakdowns (docs/adr/0020) and two architectural R&D specimens (docs/adr/0032) per public language: 1 + 4 + 2 each; plus the one English-only /outbound page (docs/adr/0036).
-// Since docs/adr/0037 the pilot page too: one entry per public pilot language (English and Turkish only).
-const PILOT_OPEN = OPEN.filter((l) => l === 'en' || l === 'tr');
-// Since docs/adr/0038 the enterprise layer is a release switch. ON: everything above as before. OFF (the studio-only site): one specimen page per language (studio-site, the Lighthouse evidence), no /outbound,
-// no /pilot, and those pages, with the fail-safe-queue specimen, answer a 301 to the home page of their language.
+// One home page, four architectural breakdowns (docs/adr/0020) and two architectural R&D specimens (docs/adr/0032) per public language: 1 + 4 + 2 each.
+// /outbound and /pilot are deleted pages (docs/adr/0039): their addresses answer a fixed 301 to the home page of their language in every build.
+// Since docs/adr/0038 the enterprise layer is a release switch. ON: everything above as before. OFF (the studio-only site): one specimen page per language (studio-site, the Lighthouse evidence),
+// and the fail-safe-queue specimen answers a 301 to the home page of its language.
 // Since docs/adr/0038 section 12 the logistics breakdown is part of that layer too: four breakdowns with the switch on, three (estate, clinic, law) on the shipped site, where
 // /showcase/logistics answers a 301 to the showcase of its language.
 const SPEC_LIVE = ENTERPRISE_ON ? ['studio-site', 'fail-safe-queue'] : ['studio-site'];
@@ -189,19 +188,28 @@ const CLIP_FILE = { estate: 'estate-5', clinic: 'clinic-5', law: 'law-5', logist
 // 24.11.2026 (docs/adr/0038 section 12): the estate film shows neither Istanbul nor the Bosphorus, so the card says "above the water" and no city, strait or district
 // name may appear on the home pages or the estate breakdown pages (the Arabic, Chinese and Japanese spellings are in the list for the seven-language build).
 const PLACE_WORDS = /Bosph|Bospor|Boğaz|Bogaz|Bósforo|Bosforo|البوسفور|博斯普鲁斯|ボスポラス|Istanbul|İstanbul|Estambul|إسطنبول|伊斯坦布尔|イスタンブール/i;
-await expect(`sitemap lists the ${OPEN.length} languages, the ${OPEN.length * SLUGS_LIVE.length} breakdowns, the ${OPEN.length * SPEC_LIVE.length} R&D specimen page(s)${ENTERPRISE_ON ? `, /outbound and ${PILOT_OPEN.length} /pilot page(s)` : ' and neither /outbound nor /pilot'}`, '/sitemap.xml', 200, async (r) => { const n = ((await r.text()).match(/<loc>/g) ?? []).length; return { ok: n === OPEN.length * (1 + SLUGS_LIVE.length + SPEC_LIVE.length) + (ENTERPRISE_ON ? 1 + PILOT_OPEN.length : 0), detail: `${n} URLs` }; });
-if (ENTERPRISE_ON) for (const l of PILOT_OPEN) await expect(`/pilot in ${l}`, l === 'en' ? '/pilot' : `/${l}/pilot`, 200);
-else {
+await expect(`sitemap lists the ${OPEN.length} languages, the ${OPEN.length * SLUGS_LIVE.length} breakdowns, the ${OPEN.length * SPEC_LIVE.length} R&D specimen page(s) and neither /outbound nor /pilot`, '/sitemap.xml', 200, async (r) => { const n = ((await r.text()).match(/<loc>/g) ?? []).length; return { ok: n === OPEN.length * (1 + SLUGS_LIVE.length + SPEC_LIVE.length), detail: `${n} URLs` }; });
+{
   const sitemapText = await (await get('/sitemap.xml')).text();
-  say(!/\/pilot<\/loc>|\/outbound<\/loc>|fail-safe-queue<\/loc>|\/showcase\/logistics<\/loc>/.test(sitemapText) ? 'PASS' : 'FAIL', 'the sitemap lists neither /pilot, /outbound, the fail-safe-queue specimen nor /showcase/logistics (docs/adr/0038 section 12)');
-  const moved = [['/pilot', '/'], ['/outbound', '/'], ['/specimens/fail-safe-queue', '/'], ['/showcase/logistics', '/#showcase'], ...(OPEN.includes('tr') ? [['/tr/pilot', '/tr'], ['/tr/outbound', '/tr'], ['/tr/specimens/fail-safe-queue', '/tr'], ['/tr/showcase/logistics', '/tr#showcase']] : [])];
+  say(!/\/pilot<\/loc>|\/outbound<\/loc>/.test(sitemapText) ? 'PASS' : 'FAIL', 'the sitemap lists neither /pilot nor /outbound (deleted pages, docs/adr/0039)');
+  const moved = [['/pilot', '/'], ['/outbound', '/'], ...(OPEN.includes('tr') ? [['/tr/pilot', '/tr'], ['/tr/outbound', '/tr']] : [])];
+  for (const [from, to] of moved) {
+    const res = await get(from);
+    const location = (res.headers.get('location') ?? '').replace(ORIGIN, '');
+    say(res.status === 301 && location === to ? 'PASS' : 'FAIL', `${from} answers 301 to ${to}`, `-> ${res.status || res.error} ${location}`);
+  }
+  for (const l of CLOSED) await expect(`/${l}/pilot is still not public`, `/${l}/pilot`, 404);
+}
+if (!ENTERPRISE_ON) {
+  const sitemapText = await (await get('/sitemap.xml')).text();
+  say(!/fail-safe-queue<\/loc>|\/showcase\/logistics<\/loc>/.test(sitemapText) ? 'PASS' : 'FAIL', 'the sitemap lists neither the fail-safe-queue specimen nor /showcase/logistics (docs/adr/0038 section 12)');
+  const moved = [['/specimens/fail-safe-queue', '/'], ['/showcase/logistics', '/#showcase'], ...(OPEN.includes('tr') ? [['/tr/specimens/fail-safe-queue', '/tr'], ['/tr/showcase/logistics', '/tr#showcase']] : [])];
   for (const [from, to] of moved) {
     const res = await get(from);
     const location = (res.headers.get('location') ?? '').replace(ORIGIN, '');
     say(res.status === 301 && location === to ? 'PASS' : 'FAIL', `${from} answers 301 to ${to}`, `-> ${res.status || res.error} ${location}`);
   }
   await expect('/api/breakdown?slug=logistics is 404 while the switch is off (docs/adr/0038 section 12)', '/api/breakdown?slug=logistics&locale=en', 404);
-  for (const l of CLOSED) await expect(`/${l}/pilot is still not public`, `/${l}/pilot`, 404);
 }
 // What a visitor reads on the host (docs/adr/0035): the mail links go to the one configured mailbox, the legal pages carry no placeholder or draft banner
 // while the form is off (the long KVKK / GDPR draft belongs to the form), and no amount shows while prices are hidden.
@@ -256,7 +264,7 @@ else {
   }
   const enterpriseColumns = /Fail-Safe Enterprise Automation/.test(text) && /Deep Enterprise Integrations/.test(text);
   say(enterpriseColumns === ENTERPRISE_ON && (ENTERPRISE_ON || !/Salesforce|HubSpot|Oracle|\bSAP\b|Zero-Trust Security Flow/.test(text)) ? 'PASS' : 'FAIL', ENTERPRISE_ON ? 'the architecture section carries the two enterprise columns' : 'the architecture section is the front end only: no enterprise column, no vendor names, no zero-trust card (docs/adr/0038)');
-  if (!ENTERPRISE_ON) say(!/data-pilot-note/.test(html) && !/href="\/(pilot|outbound)\b/.test(html) && !/Outbound pilot/i.test(text) ? 'PASS' : 'FAIL', 'the home page has no "Outbound pilot" band and no link to /pilot or /outbound');
+  say(!/data-pilot-note/.test(html) && !/href="\/(pilot|outbound)\b/.test(html) && !/Outbound pilot/i.test(text) ? 'PASS' : 'FAIL', 'the home page has no "Outbound pilot" band and no link to /pilot or /outbound (deleted, docs/adr/0039)');
   for (const [ext, type] of [['mp4', 'video/mp4'], ['webm', 'video/webm'], ['webp', 'image/webp']]) {
     const clip = await get(`/media/clips/logistics-2.${ext}`, { headers: { range: 'bytes=0-0' } });
     say([200, 206].includes(clip.status) && (clip.headers.get('content-type') ?? '').startsWith(type) ? 'PASS' : 'FAIL', `/media/clips/logistics-2.${ext} is served as ${type} (the warm regrade, docs/adr/0038 section 22)`, `-> ${clip.status || clip.error} ${clip.headers.get('content-type') ?? ''}`);
