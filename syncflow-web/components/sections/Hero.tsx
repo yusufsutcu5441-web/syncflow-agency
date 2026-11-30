@@ -1,11 +1,10 @@
-import { ArrowRight, Play } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { Logo } from '@/components/ui/Logo';
 import { MaskLines } from '@/components/ui/MaskText';
 import type { AppLocale } from '@/i18n/routing';
 import { auditHref, writeHref } from '@/lib/contact';
-import { BRIEFING_ENABLED } from '@/lib/flags';
 import { withLocale } from '@/lib/i18n-paths';
 import { CONTACT_EMAIL, SECTION_IDS } from '@/lib/site';
 
@@ -24,9 +23,9 @@ import { CONTACT_EMAIL, SECTION_IDS } from '@/lib/site';
  */
 export async function Hero() {
   const [t, locale] = await Promise.all([getTranslations('Hero'), getLocale() as Promise<AppLocale>]);
-  // The actions (owner's brief, 22.11.2026, docs/adr/0038 §10): the work first. While the form is off, the primary action scrolls to the showcase and the
+  // The actions (owner's brief, 22.11.2026, docs/adr/0038 §10): the work first. The primary action scrolls to the showcase and the
   // quiet second one is the free site audit (27.11.2026, §24); the plain contact mail stays as its fallback, and the audit request also stays in the footer
-  // and the phone bar. While the form is on, the briefing is the primary action and the showcase the second, as before.
+  // and the phone bar. (The briefing form that used to be the primary action was deleted on 30.11.2026, docs/adr/0039.)
   const write = writeHref();
   // The quiet second action is the free site audit (the studio's one offer to a firm that has a site already), as a mail with the subject and prompts filled in.
   const audit = auditHref() ?? write;
@@ -60,30 +59,18 @@ export async function Hero() {
           <p className="mt-5 max-w-2xl text-sm text-faint">{t('focus')}</p>
 
           <div id="hero-cta" data-sticky-guard="" className="mt-10 flex flex-col gap-3.5 sm:flex-row sm:items-center">
-            {BRIEFING_ENABLED ? (
-              <Link href={withLocale(`/#${SECTION_IDS.briefing}`, locale)} prefetch={false} className="btn btn-primary w-full sm:w-auto" data-magnetic="">
-                <span>{t('ctaPrimary')}</span>
-                <ArrowRight size={18} strokeWidth={1.75} aria-hidden="true" className="icon-dir" />
-              </Link>
-            ) : (
-              <Link href={withLocale(`/#${SECTION_IDS.showcase}`, locale)} prefetch={false} className="btn btn-primary w-full sm:w-auto" data-magnetic="">
-                <span>{t('ctaSecondary')}</span>
-                <ArrowRight size={18} strokeWidth={1.75} aria-hidden="true" className="icon-dir" />
-              </Link>
-            )}
-            {BRIEFING_ENABLED ? (
-              <Link href={withLocale(`/#${SECTION_IDS.showcase}`, locale)} prefetch={false} className="btn btn-ghost w-full sm:w-auto">
-                <Play size={14} strokeWidth={1.75} aria-hidden="true" className="icon-dir" />
-                <span>{t('ctaSecondary')}</span>
-              </Link>
-            ) : audit ? (
+            <Link href={withLocale(`/#${SECTION_IDS.showcase}`, locale)} prefetch={false} className="btn btn-primary w-full sm:w-auto" data-magnetic="">
+              <span>{t('ctaSecondary')}</span>
+              <ArrowRight size={18} strokeWidth={1.75} aria-hidden="true" className="icon-dir" />
+            </Link>
+            {audit ? (
               <a href={audit} className="btn btn-ghost w-full sm:w-auto">
                 <span>{t('analysisCta')}</span>
               </a>
             ) : null}
           </div>
           {/* The address as plain text beside the mail button: a visitor whose browser opens no mail program can still copy it (one click selects all of it). */}
-          {!BRIEFING_ENABLED && write ? (
+          {write ? (
             <p className="mt-4 text-sm text-faint">
               <bdi dir="ltr" className="select-all text-muted">
                 {CONTACT_EMAIL}

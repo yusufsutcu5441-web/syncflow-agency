@@ -5,7 +5,7 @@ import { isDraftLocale, OPEN_LOCALES } from '@/i18n/launch';
 import { LOCALE_LABELS, type AppLocale } from '@/i18n/routing';
 import { auditHref } from '@/lib/contact';
 import { isBreakdownSlug } from '@/lib/breakdown';
-import { BRIEFING_ENABLED, SHOW_ENTERPRISE } from '@/lib/flags';
+import { SHOW_ENTERPRISE } from '@/lib/flags';
 import { withLocale } from '@/lib/i18n-paths';
 import { Flag } from '@/components/ui/Flag';
 import { Logo } from '@/components/ui/Logo';
@@ -61,13 +61,6 @@ export async function Footer() {
                   {nav('studio')}
                 </Link>
               </li>
-              {BRIEFING_ENABLED ? (
-                <li>
-                  <Link href={here(SECTION_IDS.briefing)} prefetch={false} className={linkClass}>
-                    {t('briefing')}
-                  </Link>
-                </li>
-              ) : null}
               {audit ? (
                 <>
                   <li>

@@ -3,7 +3,7 @@
  * Content-Security-Policy violations as a visitor would meet them (docs/adr/0024-csp-enforced.md). The policy is enforced, so anything it does not
  * allow is blocked: this drives a real Chrome (puppeteer-core) through the site and records every `securitypolicyviolation` event (the event fires
  * for an enforced and for a report-only policy alike) plus every console error and page error, while it loads each page, scrolls the whole page,
- * opens the language menu, a case study and the briefing form, and visits the other pages and languages.
+ * opens the language menu and a case study, and visits the other pages and languages.
  *
  *   npm run qa:csp                                   against http://localhost:3000 (or BASE_URL)
  *   npm run qa:csp -- https://syncflow.agency        the live site
@@ -52,7 +52,7 @@ async function visit(label, path, viewport, interact) {
     });
   });
   page.on('console', (m) => {
-    // A resource that answers 404, 429 or 503 is not a policy problem (the briefing probe answers 503 until its delivery is configured).
+    // A resource that answers 404, 429 or 503 is not a policy problem.
     if (['error', 'warning'].includes(m.type()) && !/Failed to load resource.*(404|429|503)/.test(m.text())) problems.set(`${label}: ${m.type()} ${m.text().slice(0, 220)}`, 1);
   });
   page.on('pageerror', (e) => problems.set(`${label}: pageerror ${e.message.slice(0, 200)}`, 1));
@@ -102,15 +102,6 @@ await visit('home (desktop)', '/?m=us', DESKTOP, async (page) => {
     await sleep(1500);
     await page.keyboard.press('Escape');
   }
-  // the briefing form: focus and type in a field (where the Turnstile script loads when a site key is configured)
-  await page.evaluate(() => document.querySelector('#briefing')?.scrollIntoView({ block: 'start', behavior: 'instant' }));
-  await sleep(600);
-  const field = await page.$('#briefing input, #briefing textarea, #briefing select');
-  if (field) {
-    await field.focus().catch(() => undefined);
-    await field.type('x', { delay: 30 }).catch(() => undefined);
-  }
-  await sleep(1500);
 });
 await visit('home (phone)', '/?m=us', PHONE, scrollAll);
 await visit('home, engine off', '/?m=us&cinema=off', DESKTOP, scrollAll);

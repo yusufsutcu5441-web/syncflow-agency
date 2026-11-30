@@ -9,17 +9,17 @@
  *   npm run qa:browser                               the default set, about four minutes
  *   npm run qa:browser -- http://localhost:3100      another server
  *   npm run qa:browser -- --quick                    the fast set (anchors, shift), about ninety seconds
- *   npm run qa:browser -- --only=anchors,cls         named groups: language, anchors, deeplink, cls, type, casestudy, briefing, drawing, cta, scope, specimens, studioonly, poster, chapters, coverage, accname, privacy, framework, cinema, parity
+ *   npm run qa:browser -- --only=anchors,cls         named groups: language, anchors, deeplink, cls, type, casestudy, specimens, studioonly, poster, chapters, coverage, accname, privacy, framework, cinema, parity
  *   npm run qa:browser -- --parity                   also compare every page with and without content-visibility, pixel by pixel
  *   npm run qa:browser -- --throttle=4               every page runs its CPU 4x slower (QA_CPU_THROTTLE=4 does the same): a loaded machine, to show which checks depend on timing
  *
- * Read-only: it only reads pages and clicks controls (the briefing form is never submitted). Chrome: CHROME_PATH or a common install path.
+ * Read-only: it only reads pages and clicks controls. Chrome: CHROME_PATH or a common install path.
  * Exit code 1 when any check fails.
  *
- * It drives the FEATURE build: the briefing form, the investment bands and the seven capital-centre languages (docs/adr/0035-sales-ready-release.md). Build it with
- *   NEXT_PUBLIC_SHOW_PRICING=true NEXT_PUBLIC_BRIEFING_ENABLED=true NEXT_PUBLIC_LAUNCHED_LOCALES=en,tr,ar,de,fr,es,zh NEXT_PUBLIC_CONTACT_EMAIL=<any address> npm run build
- * (npm run release:verify does that). Run it with the same NEXT_PUBLIC_CONTACT_EMAIL in the environment: the form's draft link and its copy button name that address,
- * and no address is written in this file. On the default release build, which ships without the form, the briefing groups have nothing to drive and fail on purpose.
+ * It drives the FEATURE build: the seven capital-centre languages (docs/adr/0035-sales-ready-release.md). Build it with
+ *   NEXT_PUBLIC_LAUNCHED_LOCALES=en,tr,ar,de,fr,es,zh NEXT_PUBLIC_CONTACT_EMAIL=<any address> npm run build
+ * (npm run release:verify does that). Run it with the same NEXT_PUBLIC_CONTACT_EMAIL in the environment: the mail links name that address, and no address is
+ * written in this file. The briefing form, Drawing 01 and the budget scope block the earlier groups drove were deleted on 30.11.2026 (docs/adr/0039-root-cut.md).
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -63,10 +63,9 @@ const group = (title) => console.log(`\n${title}`);
 // The mailbox the server under test was built with (NEXT_PUBLIC_CONTACT_EMAIL, lib/site.ts): the form's draft link and its copy button name it. Written nowhere in the code.
 const CONTACT = (process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? '').trim();
 if (!CONTACT) {
-  console.error('Set NEXT_PUBLIC_CONTACT_EMAIL to the address the server under test was built with (the briefing form names it); see the note at the top of this file.');
+  console.error('Set NEXT_PUBLIC_CONTACT_EMAIL to the address the server under test was built with (the mail links name it); see the note at the top of this file.');
   process.exit(2);
 }
-const CONTACT_RE = CONTACT.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // The enterprise layer (docs/adr/0038) is a build switch: the groups that drive its simulators, drawing and specimen cards need a build with it on (release:verify's FEATURE build);
 // the 'studioonly' group needs one with it off (the shipped site). Run with the same NEXT_PUBLIC_SHOW_ENTERPRISE the server was built with.
 const ENTERPRISE_ON = ['true', '1'].includes(process.env.NEXT_PUBLIC_SHOW_ENTERPRISE ?? '');
@@ -199,7 +198,7 @@ if (want('anchors')) {
   for (const [label, viewport] of profiles) {
     // The two newcomers are the header's own targets since the page was put in the buyer's order (docs/adr/0038 §24); the four
     // older ones keep the same landing proof they always had, so this list only grew.
-    for (const target of QUICK ? ['studio', 'briefing'] : ['architecture', 'showcase', 'studio', 'process', 'contact', 'briefing']) {
+    for (const target of QUICK ? ['studio', 'contact'] : ['architecture', 'showcase', 'studio', 'process', 'contact']) {
       const { page } = await open('/?m=us', { viewport });
       // Any link to the section, wherever it is (the header on a desktop, the footer or the call to action on a phone): it is scrolled to first, which
       // draws a skipped section, then clicked in the page (a click event, which is what the handlers listen for).
@@ -233,7 +232,7 @@ if (want('anchors')) {
 if (want('deeplink')) {
   group('A page opened on an address with a section (a deep link), and a soft navigation to one');
   for (const [label, viewport] of QUICK ? [['desktop', DESKTOP]] : [['desktop', DESKTOP], ['phone', PHONE]]) {
-    for (const target of ['studio', 'briefing']) {
+    for (const target of ['studio', 'contact']) {
       const { page } = await open(`/?m=us#${target}`, { viewport });
       await settle(page);
       const top = await topOf(page, `#${target}`);
@@ -244,7 +243,7 @@ if (want('deeplink')) {
   }
   const { page } = await open('/privacy?m=us');
   const has = await page.evaluate(() => {
-    const link = [...document.querySelectorAll('footer a')].find((a) => (a.getAttribute('href') ?? '').endsWith('#briefing'));
+    const link = [...document.querySelectorAll('footer a')].find((a) => (a.getAttribute('href') ?? '').endsWith('#studio'));
     link?.setAttribute('data-qa-link', '');
     link?.scrollIntoView({ block: 'center', behavior: 'instant' });
     return !!link;
@@ -254,9 +253,9 @@ if (want('deeplink')) {
     await page.evaluate(() => document.querySelector('[data-qa-link]').click());
     await sleep(2500);
     await settle(page);
-    const top = await page.evaluate(() => (document.querySelector('#briefing') ? Math.round(document.querySelector('#briefing').getBoundingClientRect().top) : null));
-    check('a footer link on the privacy page (a soft navigation) lands on the briefing', top !== null && Math.abs(top - SCROLL_PADDING) <= 3, `top ${top}px`);
-  } else check('the privacy page has a footer link to #briefing', false);
+    const top = await page.evaluate(() => (document.querySelector('#studio') ? Math.round(document.querySelector('#studio').getBoundingClientRect().top) : null));
+    check('a footer link on the privacy page (a soft navigation) lands on the Studio section', top !== null && Math.abs(top - SCROLL_PADDING) <= 3, `top ${top}px`);
+  } else check('the privacy page has a footer link to #studio', false);
   await page.close();
 }
 
@@ -473,270 +472,6 @@ if (want('casestudy')) {
     check(`${lang} /showcase/${slug}: the page stands alone with a title and four headings, no sideways scroll, no layout shift`, view.title.length > 4 && view.headings >= 4 && !view.overflow && view.cls < 0.005, JSON.stringify(view));
     check(`${lang} /showcase/${slug}: no page or console errors`, errors.length === 0, errors.slice(0, 3).join(' | '));
     await page.close();
-  }
-}
-
-// ── the briefing while delivery is not connected (docs/adr/0025) ──────────────────────────────────────────────────────────────────
-// Without the Turnstile and webhook settings the API refuses (503), so the page does not post: the last step composes an email draft from the
-// answers and says so, and nothing is claimed as received. Where delivery IS connected the form must not be in that mode (nothing to walk through here).
-if (want('briefing')) {
-  group('The briefing: an email draft while delivery is not connected, never a pretended success');
-  const { page, errors } = await open('/?m=us', { viewport: DESKTOP });
-  await page.evaluate(() => document.querySelector('#briefing')?.scrollIntoView({ block: 'start', behavior: 'instant' }));
-  await sleep(600);
-  const direct = await page.evaluate(() => Boolean(document.querySelector('#briefing form[data-direct]')));
-  if (!direct) {
-    const posts = await page.evaluate(() => !document.querySelector('#briefing form[data-direct]') && !document.body.innerText.includes('email draft to our founding team'));
-    check('delivery is connected on this server, so the briefing posts and does not show the email-draft note', posts);
-  } else {
-    const note = await page.evaluate(() => document.querySelector('#briefing form[data-direct] p.text-muted')?.textContent ?? '');
-    check('the panel says up front that the answers open as an email draft the visitor sends themselves', /email draft/i.test(note) && /nothing is sent from this page/i.test(note), note.slice(0, 120));
-    // The page scrolls smoothly and the panel enters under a mask (the new step slides in), so an element's position is stale and a point on it hits the
-    // form itself for a moment: bring it to the middle instantly, wait until the point on it really belongs to it (a stuck overlay fails here, as it
-    // would for a visitor), then click it.
-    const tap = async (selector) => {
-      await page.$eval(selector, (el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-      await page.waitForFunction(
-        (css) => {
-          const el = document.querySelector(css);
-          if (!el) return false;
-          const r = el.getBoundingClientRect();
-          const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-          return Boolean(hit) && (hit === el || el.contains(hit));
-        },
-        { timeout: 6000 },
-        selector,
-      );
-      await page.click(selector);
-    };
-    // Each step: choose the first option (retrying until the panel has taken it), continue, and wait for the next step to be the one on screen.
-    for (const step of [1, 2, 3]) {
-      for (let tries = 0; tries < 8; tries++) {
-        await tap('#briefing .opt');
-        if (await page.evaluate(() => document.querySelectorAll('#briefing .opt input:checked').length === 1)) break;
-        await sleep(500);
-      }
-      await tap('#briefing button.btn-primary');
-      await page.waitForFunction((n) => new RegExp(`Step ${n} of`).test(document.querySelector('#briefing form p.label')?.textContent ?? ''), { timeout: 8000 }, step + 1);
-    }
-    await page.waitForSelector('#briefing input[autocomplete="name"]', { timeout: 8000 });
-    for (const [selector, text] of [['#briefing input[autocomplete="name"]', 'Test Person'], ['#briefing input[autocomplete="organization-title"]', 'Test Company'], ['#briefing input[type="email"]', 'person@example.com']]) {
-      await tap(selector);
-      await page.keyboard.type(text);
-    }
-    await tap('#briefing .role-chip');
-    await tap('#briefing input.field-check');
-    const label = await page.evaluate(() => document.querySelector('#briefing button.btn-primary')?.textContent?.trim() ?? '');
-    check('the last button is the draft button, not "send"', /open the email draft/i.test(label), label);
-    const posted = [];
-    page.on('request', (request) => request.url().includes('/api/briefing') && posted.push(request.method()));
-    await tap('#briefing button.btn-primary');
-    await sleep(900);
-    const drafted = await page.evaluate(() => {
-      const box = document.querySelector('#briefing [data-drafted]');
-      const link = box?.querySelector('a');
-      return { shown: Boolean(box), href: link?.getAttribute('href') ?? '', text: box?.textContent ?? '', received: Boolean(document.querySelector('#briefing .panel-done')) };
-    });
-    check('the draft link carries the answers (address, subject, the typed name and email)', drafted.shown && new RegExp(`^mailto:${CONTACT_RE}\\?subject=`).test(drafted.href) && /Test%20Person/.test(drafted.href) && /person%40example\.com/.test(drafted.href), JSON.stringify({ shown: drafted.shown, href: drafted.href.slice(0, 160) }));
-    check('nothing was posted to the API and nothing was announced as received', posted.length === 0 && !drafted.received, JSON.stringify({ posted, text: drafted.text.slice(0, 80) }));
-
-    // ── the copy button for a visitor whose browser opens no mail app (docs/adr/0028) ────────────────────────────────────────────────
-    // The clipboard itself is the browser's; what is tested is OUR part: what text is handed to it, what the visitor is told, and the manual
-    // fallback when the browser refuses. writeText is replaced by a recorder (a headless page has no focus, which a real clipboard needs).
-    const copyButton = '#briefing [data-drafted] button';
-    check('the draft notice offers a "Copy briefing text" button', (await page.$(copyButton)) !== null);
-    await page.evaluate(() => {
-      window.__clip = null;
-      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (text) => void (window.__clip = text) } });
-    });
-    await tap(copyButton);
-    await sleep(400);
-    const copied = await page.evaluate(() => ({ clip: window.__clip, note: document.querySelector('#briefing [data-copied]')?.textContent ?? '', failed: Boolean(document.querySelector('#briefing [data-copy-failed]')) }));
-    check('it hands the whole briefing to the clipboard (address, subject, the answers) as plain text', typeof copied.clip === 'string' && new RegExp(`^To: ${CONTACT_RE}\\nSubject: .+\\n\\n`).test(copied.clip) && /Test Person/.test(copied.clip) && /Test Company/.test(copied.clip) && /person@example\.com/.test(copied.clip) && !/[<>]/.test(copied.clip), JSON.stringify(copied.clip?.slice(0, 220)));
-    check('and tells the visitor, naming the address to paste it to', /Copied/.test(copied.note) && new RegExp(CONTACT_RE).test(copied.note) && !copied.failed, copied.note);
-    await page.evaluate(() => {
-      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => Promise.reject(new Error('blocked')) } });
-      document.execCommand = () => false;
-    });
-    await tap(copyButton);
-    await sleep(400);
-    const refused = await page.evaluate(() => {
-      const box = document.querySelector('#briefing [data-copy-failed]');
-      const area = box?.querySelector('textarea');
-      return { shown: Boolean(box), readOnly: area?.readOnly ?? false, value: area?.value ?? '', stillCopied: Boolean(document.querySelector('#briefing [data-copied]')) };
-    });
-    check('when the browser refuses, the text is shown ready to select (read-only) and the false "copied" note is gone', refused.shown && refused.readOnly && new RegExp(`^To: ${CONTACT_RE}\\n`).test(refused.value) && /Test Person/.test(refused.value) && !refused.stillCopied, JSON.stringify(refused).slice(0, 220));
-  }
-  check('no page or console errors', errors.length === 0, errors.slice(0, 3).join(' | '));
-  await page.close();
-}
-
-// ── Drawing 01 and the call to action that stays within reach (docs/adr/0028) ──────────────────────────────────────────────────
-if (want('drawing')) {
-  group('Drawing 01 (the briefing path): the right layout per width, nothing clipped, nothing overflowing');
-  // English and Arabic: the page direction flips for /ar (dir="rtl"), the sheet must not (it reads left to right whatever the page does).
-  for (const [label, viewport, layout, path] of [['desktop 1440', DESKTOP, 'wide', '/?m=us'], ['phone 412', PHONE, 'narrow', '/?m=us'], ['ar desktop 1440', DESKTOP, 'wide', '/ar?m=me'], ['ar phone 412', PHONE, 'narrow', '/ar?m=me']]) {
-    const { page, errors } = await open(path, { viewport });
-    await page.evaluate(() => document.querySelector('figure.drawing')?.scrollIntoView({ block: 'center', behavior: 'instant' }));
-    await sleep(500);
-    const info = await page.evaluate(() => {
-      const svgs = [...document.querySelectorAll('figure.drawing svg.dwg')];
-      const shown = svgs.filter((s) => getComputedStyle(s).display !== 'none');
-      const svg = shown[0];
-      const vb = svg?.viewBox.baseVal;
-      const clipped = [];
-      const outside = [];
-      if (svg) {
-        for (const g of svg.querySelectorAll(':scope > g')) {
-          const box = g.querySelector(':scope > rect.dwg-box');
-          if (!box) continue;
-          const r = box.getBBox();
-          for (const text of g.querySelectorAll(':scope > text')) {
-            const b = text.getBBox();
-            if (b.x < r.x + 2 || b.x + b.width > r.x + r.width - 2 || b.y < r.y || b.y + b.height > r.y + r.height) clipped.push(`${text.textContent} [${[b.x, b.width, r.x, r.width].map(Math.round).join('/')}]`);
-          }
-        }
-        for (const text of svg.querySelectorAll('text')) {
-          const b = text.getBBox();
-          if (text.getAttribute('transform')) continue;
-          if (b.x < 0 || b.y < 0 || b.x + b.width > vb.width || b.y + b.height > vb.height) outside.push(text.textContent);
-        }
-      }
-      const rect = svg?.getBoundingClientRect();
-      const fontPx = svg ? parseFloat(getComputedStyle(svg.querySelector('.dwg-s')).fontSize) * (rect.width / vb.width) : 0;
-      const figure = document.querySelector('figure.drawing');
-      return {
-        total: svgs.length,
-        shown: shown.length,
-        label: svg?.getAttribute('aria-label') ?? '',
-        classes: svg?.getAttribute('class') ?? '',
-        boxes: svg?.querySelectorAll('rect.dwg-box').length ?? 0,
-        clipped,
-        outside,
-        fontPx: Math.round(fontPx * 10) / 10,
-        width: Math.round(rect?.width ?? 0),
-        overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-        figureInside: figure ? figure.getBoundingClientRect().right <= document.documentElement.clientWidth + 1 : false,
-        heading: document.querySelector('#drawing-title')?.textContent ?? '',
-        pageDir: document.documentElement.dir,
-        sheetDir: svg ? getComputedStyle(svg).direction : '',
-        // Centred in its figure: the space on both sides is the same (a sheet that hugged one edge would show a direction leak).
-        centred: svg && figure ? Math.abs(svg.getBoundingClientRect().left - figure.getBoundingClientRect().left - (figure.getBoundingClientRect().right - svg.getBoundingClientRect().right)) <= 2 : false,
-      };
-    });
-    check(`${label}: the page direction is ${path.startsWith('/ar') ? 'rtl' : 'ltr'} while the sheet itself stays left to right and centred in its figure`, info.pageDir === (path.startsWith('/ar') ? 'rtl' : 'ltr') && info.sheetDir === 'ltr' && info.centred, JSON.stringify({ pageDir: info.pageDir, sheetDir: info.sheetDir, centred: info.centred }));
-    check(`${label}: exactly one of the two layouts is shown (the ${layout} one) and it is named for assistive technology`, info.total === 2 && info.shown === 1 && info.classes.includes(layout === 'wide' ? 'lg:block' : 'lg:hidden') && info.label.length > 120, JSON.stringify({ total: info.total, shown: info.shown, label: info.label.slice(0, 40) }));
-    check(`${label}: seven boxes plus the refusal box, no text outside its box or the sheet`, info.boxes === 8 && info.clipped.length === 0 && info.outside.length === 0, JSON.stringify({ boxes: info.boxes, clipped: info.clipped, outside: info.outside }));
-    check(`${label}: the annotations stay legible once scaled (>= 9.5 px) and the page does not scroll sideways`, info.fontPx >= 9.5 && info.overflowX <= 0 && info.figureInside, JSON.stringify({ fontPx: info.fontPx, width: info.width, overflowX: info.overflowX }));
-    check(`${label}: the figure has its translated heading`, info.heading.length > 10, info.heading);
-    check(`${label}: no page or console errors`, errors.length === 0, errors.slice(0, 3).join(' | '));
-    await page.close();
-  }
-}
-
-if (want('cta')) {
-  group('"Start a briefing" stays within reach while scrolling, and one click lands on the form');
-  // Phones get the thumb-zone bar, which hides on purpose while the hero button or the briefing is on screen, so the first sample is below the hero there.
-  for (const [label, viewport, selector, fractions] of [['desktop', DESKTOP, 'header .btn', [0.15, 0.4, 0.7]], ['phone', PHONE, '[data-sticky-cta] a', [0.4, 0.7]]]) {
-    const { page, errors } = await open('/?m=us', { viewport });
-    const total = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-    const seen = [];
-    for (const fraction of fractions) {
-      await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.round(total * fraction));
-      await sleep(900);
-      seen.push(
-        await page.evaluate((css) => {
-          const el = [...document.querySelectorAll(css)].find((candidate) => /briefing/i.test(candidate.getAttribute('href') ?? '') || /briefing/i.test(candidate.textContent ?? ''));
-          if (!el) return { found: false };
-          const r = el.getBoundingClientRect();
-          const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-          const holder = el.closest('[data-sticky-cta]');
-          return { found: true, visible: r.width > 0 && r.top >= 0 && r.bottom <= innerHeight, reachable: Boolean(hit) && (hit === el || el.contains(hit)), shown: holder ? holder.getAttribute('data-visible') === 'true' : true, href: el.getAttribute('href') };
-        }, selector),
-      );
-    }
-    check(`${label}: the button is on screen and clickable at ${fractions.map((f) => `${Math.round(f * 100)} %`).join(', ')} of the page`, seen.every((s) => s.found && s.visible && s.reachable && s.shown), JSON.stringify(seen));
-    await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), Math.round(total * 0.4));
-    await sleep(700);
-    const startedAt = await page.evaluate(() => scrollY);
-    await page.evaluate((css) => [...document.querySelectorAll(css)].find((candidate) => /briefing/i.test(candidate.getAttribute('href') ?? '') || /briefing/i.test(candidate.textContent ?? ''))?.click(), selector);
-    // The soft navigation can start late on a slow connection (the live site, a long page): wait until the page has begun to move before waiting for it to stop,
-    // or three still samples taken before the first frame of the scroll would pass for "arrived".
-    await page.waitForFunction((y) => Math.abs(scrollY - y) > 40, { timeout: 8000 }, startedAt).catch(() => undefined);
-    await settle(page);
-    const landed = await page.evaluate(() => ({ hash: location.hash, top: Math.round(document.querySelector('#briefing').getBoundingClientRect().top) }));
-    check(`${label}: one click lands on the briefing (hash #briefing, section top within 3 px of the header)`, landed.hash === '#briefing' && Math.abs(landed.top - SCROLL_PADDING) <= 3, JSON.stringify(landed));
-    check(`${label}: no page or console errors`, errors.length === 0, errors.slice(0, 3).join(' | '));
-    await page.close();
-  }
-}
-
-// ── the founding statement and the scope block of the budget step (docs/adr/0031) ────────────────────────────────────────────────
-if (want('scope')) {
-  group('Founding statement (Studio) and the budget step\'s scope block: right text, in the right language, and nothing below it ever moves');
-  const profiles = QUICK ? [['desktop', DESKTOP, ['en', 'ar']]] : [['desktop', DESKTOP, ['en', 'tr', 'ar', 'de', 'fr', 'es', 'zh']], ['phone', PHONE, ['en', 'ar', 'de', 'fr']]];
-  for (const [label, viewport, langs] of profiles) {
-    for (const lang of langs) {
-      const messages = JSON.parse(readFileSync(new URL(`../messages/${lang}.json`, import.meta.url), 'utf8'));
-      const budgetCopy = messages.Briefing.budget;
-      const { page, errors } = await open(`${lang === 'en' ? '' : `/${lang}`}/?m=${MARKET[lang]}`, { viewport });
-      const tag = `${label} ${lang}`;
-
-      // The founding statement is in the Studio section, whole, inside the page.
-      const founding = await page.evaluate(() => {
-        const el = document.querySelector('.founding-text');
-        const box = el?.getBoundingClientRect();
-        return { text: el?.textContent?.trim() ?? '', label: document.querySelector('.founding .label')?.textContent?.trim() ?? '', inside: box ? box.left >= 0 && box.right <= document.documentElement.clientWidth + 1 : false, inStudio: Boolean(el?.closest('#studio')) };
-      });
-      check(`${tag}: the founding statement is in the Studio section, as written, and inside the page`, founding.text === messages.Studio.founding && founding.label === messages.Studio.foundingLabel && founding.inside && founding.inStudio, JSON.stringify({ text: founding.text.slice(0, 50), inside: founding.inside, inStudio: founding.inStudio }));
-
-      // The budget step: before a choice the prompt shows; then each level in turn, and back; the geometry below the options must never change.
-      await page.evaluate(() => document.querySelector('#briefing')?.scrollIntoView({ block: 'start', behavior: 'instant' }));
-      await sleep(900);
-      // Positions are taken from the top of the panel that holds the step, not from the document: choosing a level moves focus, the page scrolls to the
-      // radio, and the panel itself carries a slight scroll-linked transform, none of which is a change of layout. What must not change is where everything
-      // sits relative to the panel, and the heights of the block, the panel and the section. (The height of the whole page is left out on purpose: the sections
-      // below the form are drawn on demand and settle to their real height when the scroll brings them near, a few pixels either way, whatever the form does.)
-      const geometry = () =>
-        page.evaluate(() => {
-          const panel = document.querySelector('#briefing .panel');
-          const base = panel.getBoundingClientRect().top;
-          const below = (css) => {
-            const el = document.querySelector(css);
-            return el ? Math.round((el.getBoundingClientRect().top - base) * 10) / 10 : null;
-          };
-          const height = (css) => Math.round((document.querySelector(css)?.getBoundingClientRect().height ?? 0) * 10) / 10;
-          return { scope: below('#briefing .scope'), stack: height('#briefing .scope-stack'), note: below('#briefing .scope-note'), foot: below('#briefing fieldset > p.text-faint'), button: below('#briefing button.btn-primary'), panel: height('#briefing .panel'), section: document.querySelector('#briefing')?.offsetHeight ?? 0 };
-        });
-      const live = () => page.evaluate(() => document.querySelector('#briefing .scope-live')?.textContent?.trim() ?? '');
-      const hasBlock = await page.evaluate(() => Boolean(document.querySelector('#briefing .scope')));
-      check(`${tag}: the budget step carries the scope block, its invisible layer is hidden from assistive technology and the visible one is a polite status region`, hasBlock && (await page.evaluate(() => document.querySelector('#briefing .scope-ghost')?.getAttribute('aria-hidden') === 'true' && getComputedStyle(document.querySelector('#briefing .scope-ghost')).visibility === 'hidden' && document.querySelector('#briefing .scope-live')?.getAttribute('role') === 'status')));
-      const idle = await live();
-      const reference = await geometry();
-      check(`${tag}: before a choice the prompt is shown`, idle === budgetCopy.scopeIdle, idle.slice(0, 60));
-      const shiftBefore = await page.evaluate(() => window.__cls);
-      const moved = [];
-      const wrong = [];
-      for (const [i, level] of [[0, 't1'], [1, 't2'], [2, 't3'], [1, 't2'], [0, 't1']]) {
-        await page.evaluate((index) => {
-          const label = document.querySelectorAll('#briefing .opt')[index];
-          label.scrollIntoView({ block: 'center', behavior: 'instant' });
-        }, i);
-        await sleep(150);
-        await page.evaluate((index) => document.querySelectorAll('#briefing .opt')[index].click(), i);
-        await sleep(350);
-        const text = await live();
-        for (const n of [1, 2, 3]) if (!text.includes(budgetCopy[`${level}s${n}`])) wrong.push(`${level}s${n}`);
-        const now = await geometry();
-        for (const key of Object.keys(reference)) if (Math.abs((now[key] ?? 0) - (reference[key] ?? 0)) > 0.5) moved.push(`${level}:${key} ${reference[key]}->${now[key]}`);
-      }
-      check(`${tag}: each level shows its three lines, in this language, and changing level switches them`, wrong.length === 0, wrong.join(', '));
-      check(`${tag}: choosing and changing the level moves nothing (the block, the note, the footnote, the button, the panel and the section keep their position and height)`, moved.length === 0, moved.slice(0, 4).join(' | '));
-      const shiftAfter = await page.evaluate(() => window.__cls);
-      check(`${tag}: the layout-shift score of those changes is 0`, shiftAfter - shiftBefore < 0.0001, `${(shiftAfter - shiftBefore).toFixed(5)}`);
-      check(`${tag}: no sideways scroll and no page or console errors`, (await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0 && errors.length === 0, errors.slice(0, 3).join(' | '));
-      await page.close();
-    }
   }
 }
 
@@ -1382,11 +1117,9 @@ if (want('privacy')) {
   });
   const empty = stored.cookie === '' && Array.isArray(stored.local) && stored.local.length === 0 && Array.isArray(stored.session) && stored.session.length === 0 && stored.dbs.length === 0 && stored.workers === 0;
   check('the page stores nothing on the device: no cookie, no localStorage, no sessionStorage, no database, no service worker', empty, JSON.stringify(stored));
-  // With the briefing form on, its bot check is the one third party the site may load, and only at the last step of the form, which this group never reaches.
-  const hasForm = Boolean(await page.$('#briefing form'));
-  const allowed = hasForm ? ['challenges.cloudflare.com'] : [];
-  const unexpected = foreign.filter((entry) => !allowed.some((a) => entry.includes(a)));
-  check(`nothing loads from a third party${hasForm ? " (the form's bot check is the only one allowed, and it is not loaded before the last step)" : ''}`, unexpected.length === 0, unexpected.slice(0, 3).join(' | '));
+  // No third party may load at all: the one exception there was (the briefing form's bot check) went with the form (docs/adr/0039).
+  const unexpected = foreign;
+  check('nothing loads from a third party', unexpected.length === 0, unexpected.slice(0, 3).join(' | '));
   check('no response sets a cookie', setCookies.length === 0, setCookies.slice(0, 2).join(' | '));
   await page.close();
 }

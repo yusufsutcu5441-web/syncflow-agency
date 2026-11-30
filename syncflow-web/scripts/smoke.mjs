@@ -6,28 +6,18 @@
  *   node scripts/smoke.mjs [baseUrl]            default http://localhost:3000
  *
  * Optional environment:
- *   MOCK_WEBHOOK_PORT   start a mock receiver on this port to verify delivery. Start the app with
- *                       CONTACT_WEBHOOK_URL=http://127.0.0.1:<port>/hook (and optionally CONTACT_WEBHOOK_SECRET).
- *   WEBHOOK_SECRET      the same secret, to verify the HMAC signature.
- *   TURNSTILE_MODE      how the server under test is configured (default "pass"):
- *                         pass   TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA (Cloudflare's always-pass test
- *                                secret): a missing token is refused, any token passes. Needs internet access.
- *                         off    no TURNSTILE_SECRET_KEY in development: the check is skipped.
- *                         unset  no TURNSTILE_SECRET_KEY in production: the form must answer 503.
  *   EXPECT_LOCALES      languages that must be public (default "en,tr", in every environment: docs/adr/0035; the seven capital centres of
  *                       docs/adr/0018 are "en,tr,ar,de,fr,es,zh", "...,ja" only with NEXT_PUBLIC_PREVIEW_LOCALES=1). Every other language must answer 404.
  *   EXPECT_CSP_MODE     "report-only" to expect the report-only CSP header instead of the enforcing one (default: enforce, docs/adr/0024).
  *   STRESS=1            also fire 250 page requests from one address to prove the page-level limiter.
  *
- * Release switches (lib/flags.ts, docs/adr/0035-sales-ready-release.md). The server under test was BUILT with some values of these; run the smoke with
- * the same ones (NEXT_PUBLIC_ values are inlined at build time), or the checks below describe a different site:
- *   NEXT_PUBLIC_CONTACT_EMAIL, NEXT_PUBLIC_SHOW_PRICING, NEXT_PUBLIC_BRIEFING_ENABLED, NEXT_PUBLIC_SHOW_ENTERPRISE (docs/adr/0038-studio-only-site.md)
- * Default (all unset): no price, no briefing form, /api/briefing answers 404, every call to action is a mail link to the configured address, and the site is the
- * studio only: no enterprise cards, no "Outbound pilot" band, /pilot, /outbound and the fail-safe-queue specimen answer a 301 to the home page.
- * Both switches "true": the form, the bands, the long privacy notice and the API checks of the earlier releases (the full set, including the mock webhook).
+ * Release switch (lib/flags.ts, docs/adr/0038-studio-only-site.md). The server under test was BUILT with a value of it; run the smoke with the same one
+ * (NEXT_PUBLIC_ values are inlined at build time), or the checks below describe a different site:
+ *   NEXT_PUBLIC_CONTACT_EMAIL, NEXT_PUBLIC_SHOW_ENTERPRISE
+ * Default (unset): every call to action is a mail link to the configured address, and the site is the studio only. The briefing form, the investment bands,
+ * /api/briefing and its delivery stack were deleted on 30.11.2026 (docs/adr/0039-root-cut.md): no switch brings them back, and this file checks their absence.
  */
-import { createHmac } from 'node:crypto';
-import { createServer, request as httpRequest } from 'node:http';
+import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 
 const BASE = (process.argv[2] ?? process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
@@ -35,10 +25,8 @@ const ORIGIN = new URL(BASE).origin;
 const ALL_LOCALES = ['en', 'tr', 'ar', 'de', 'fr', 'es', 'zh', 'ja'];
 const OPEN = (process.env.EXPECT_LOCALES ?? 'en,tr').split(',').map((s) => s.trim()).filter(Boolean);
 const CLOSED = ALL_LOCALES.filter((l) => !OPEN.includes(l));
-// The release switches the server was built with (lib/flags.ts). The briefing's first step is the price question, so the form needs both.
+// The release switch the server was built with (lib/flags.ts).
 const flagOn = (value) => value === 'true' || value === '1';
-const PRICING_ON = flagOn(process.env.NEXT_PUBLIC_SHOW_PRICING);
-const BRIEFING_ON = flagOn(process.env.NEXT_PUBLIC_BRIEFING_ENABLED) && PRICING_ON;
 // The enterprise layer (docs/adr/0038): ON (the FEATURE build) every earlier check below runs unchanged; OFF (the shipped site) the same places check the opposite.
 const ENTERPRISE_ON = flagOn(process.env.NEXT_PUBLIC_SHOW_ENTERPRISE);
 const CONTACT = (process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? '').trim();
@@ -47,7 +35,6 @@ const MARKET_OF = { en: 'us', tr: 'tr', ar: 'me', de: 'dach', fr: 'fr', es: 'wea
 // <html lang>, hreflang and JSON-LD carry the BCP 47 tag of the language (Simplified Chinese is zh-Hans).
 const HTML_LANG = { zh: 'zh-Hans' };
 const TAGS = OPEN.map((l) => HTML_LANG[l] ?? l);
-const TURNSTILE_MODE = process.env.TURNSTILE_MODE ?? 'pass';
 const results = [];
 
 function check(name, ok, detail = '') {
@@ -75,56 +62,6 @@ const uniqueIp = (() => {
   let n = 0;
   return () => `198.51.${runSalt}.${(++n % 250) + 1}`;
 })();
-
-const post = (body, { ip = uniqueIp(), headers = {}, raw = false } = {}) =>
-  fetchOnce(`${BASE}/api/briefing`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', origin: ORIGIN, 'x-forwarded-for': ip, ...headers },
-    body: raw ? body : JSON.stringify(body),
-  });
-
-const valid = (over = {}) => ({
-  projectType: 'showcase',
-  budget: 't1',
-  timeline: 'w6',
-  name: 'Jane Doe',
-  company: 'Acme Holding, Chief Marketing Officer',
-  email: 'jane@example.com',
-  message: 'A cinematic site for our flagship residences.',
-  role: 'decider',
-  consent: true,
-  locale: 'en',
-  website: '',
-  turnstileToken: TURNSTILE_MODE === 'pass' ? 'XXXX.DUMMY.TOKEN.XXXX' : undefined,
-  elapsedMs: 9000,
-  ...over,
-});
-
-/* ── mock webhook receiver ───────────────────────────────────────────────────────────────────── */
-const received = [];
-let mock;
-if (process.env.MOCK_WEBHOOK_PORT) {
-  mock = createServer((req, res) => {
-    let data = '';
-    req.on('data', (c) => (data += c));
-    req.on('end', () => {
-      received.push({ headers: req.headers, body: data });
-      // Test hooks for the retry rule (lib/server/deliver.ts): a company named FAILONCE answers 503 to the first try of a delivery
-      // and 200 to the second; ALWAYSFAIL answers 503 to everything.
-      let status = 200;
-      try {
-        const lead = JSON.parse(data);
-        const tries = received.filter((r) => r.headers['idempotency-key'] === req.headers['idempotency-key']).length;
-        if (/ALWAYSFAIL/.test(lead.company ?? '')) status = 503;
-        else if (/FAILONCE/.test(lead.company ?? '') && tries === 1) status = 503;
-      } catch {
-        // not JSON: answer 200 like before
-      }
-      res.writeHead(status).end(status === 200 ? 'ok' : 'unavailable');
-    });
-  });
-  await new Promise((r) => mock.listen(Number(process.env.MOCK_WEBHOOK_PORT), '127.0.0.1', r));
-}
 
 /* ── 1. Home page, headers, CSP ──────────────────────────────────────────────────────────────── */
 section('Home page, security headers, CSP nonce');
@@ -171,9 +108,9 @@ const devServer = scriptSrc.includes('unsafe-eval');
 check("CSP script-src has no 'unsafe-inline' (and no 'unsafe-eval' in production)", !scriptSrc.includes('unsafe-inline') && (devServer || !scriptSrc.includes('unsafe-eval')), scriptSrc);
 check('CSP object-src none, base-uri self, frame-ancestors self', csp.includes("object-src 'none'") && csp.includes("base-uri 'self'") && csp.includes("frame-ancestors 'self'"));
 const origins = [...csp.matchAll(/https:\/\/[^\s;']+/g)].map((m) => m[0]);
-check('CSP names no third party except challenges.cloudflare.com (Turnstile)', origins.length > 0 && origins.every((o) => o === 'https://challenges.cloudflare.com'), origins.join(' '));
+check('CSP names no third party at all (the Turnstile origin went with the briefing form, docs/adr/0039)', origins.length === 0, origins.join(' '));
 check('CSP allows no inline <style> hash (Lemon Squeezy is gone)', (csp.match(/'sha256-[^']+'/g) ?? []).length === 0, csp.match(/'sha256-[^']+'/g)?.join(' '));
-check('CSP allows the Turnstile script and challenge frame', scriptSrc.includes('https://challenges.cloudflare.com') && /frame-src [^;]*https:\/\/challenges\.cloudflare\.com/.test(csp));
+check("CSP allows no third-party script source and frames nothing (frame-src 'none')", !/https:\/\//.test(scriptSrc) && /frame-src 'none'/.test(csp));
 
 const scriptTags = [...html.matchAll(/<script\b([^>]*)>/gi)].map((m) => m[1]).filter((attrs) => !/type="application\/ld\+json"/i.test(attrs));
 const unnonced = scriptTags.filter((attrs) => !attrs.includes(`nonce="${nonce}"`));
@@ -186,7 +123,7 @@ check('<html lang="en" dir="ltr">', /<html[^>]*\blang="en"/.test(html) && /<html
 check('title is the studio title (no price)', /<title>syncflow\.agency \| Digital architecture studio<\/title>/.test(html));
 check('one <h1> with the two hero lines (the 22.11.2026 headline)', (html.match(/<h1\b/g) ?? []).length === 1 && html.includes('Luxury websites,') && html.includes('engineered for speed.'));
 check('the sections are there (architecture, showcase, studio) and the language section is gone', ['architecture', 'showcase', 'studio'].every((id) => new RegExp(`<section[^>]*id="${id}"`).test(html)) && !/<section[^>]*id="reach"/.test(html));
-check(BRIEFING_ON ? 'the briefing section is there (the form is switched on)' : 'there is no briefing section and nothing links to #briefing (the form is switched off)', /<section[^>]*id="briefing"/.test(html) === BRIEFING_ON && (BRIEFING_ON || !/#briefing/.test(html)));
+check('there is no briefing section and nothing links to #briefing (the form was deleted, docs/adr/0039)', !/<section[^>]*id="briefing"/.test(html) && !/#briefing/.test(html));
 // Since docs/adr/0038 section 12 the logistics card belongs to the enterprise layer: it, its footer link and the "Four industries." headline exist only while the switch is on.
 const CARD_IDS = ['show-estate', 'show-clinic', 'show-law', ...(ENTERPRISE_ON ? ['show-logistics'] : [])];
 check(ENTERPRISE_ON ? 'the showcase has exactly the four sectors (real estate, clinics, corporate law, logistics) and no SaaS' : 'the showcase has exactly the three studio sectors (real estate, clinics, corporate law): no logistics card (docs/adr/0038 section 12) and no SaaS', CARD_IDS.every((id) => html.includes(`id="${id}"`)) && (ENTERPRISE_ON || !html.includes('id="show-logistics"')) && !/show-saas|SaaS/.test(html));
@@ -211,7 +148,7 @@ check('the estate card claims no location: no Bosphorus, Istanbul or district na
 check('no invented enterprise credential in the page (no SLA, SOC 2, ISO 27001, uptime percentage or partner badge)', !/\bSLA\b|SOC ?2|ISO ?27001|99\.9+ ?%|uptime|certified partner/i.test(pageText));
 check('the page makes no multi-language claim', !/seven languages|7 languages|every language|yedi dil|her dilde/i.test(html));
 check('no Lemon Squeezy and no old offer anywhere in the page', !/lemonsqueezy|lemon\.js|\$2,500|\$2\.500|Start Project/i.test(html));
-check(BRIEFING_ON ? 'the briefing panel is there and opts out of smooth scrolling (data-lenis-prevent)' : 'no form of any kind is on the page', BRIEFING_ON ? /<form[^>]*data-lenis-prevent/.test(html) : !/<form\b/.test(html));
+check('no form of any kind is on the page', !/<form\b/.test(html));
 // Every mail link is built from NEXT_PUBLIC_CONTACT_EMAIL (lib/contact.ts); the address is written nowhere in the code.
 const mailLinks = (markup) =>
   [...markup.matchAll(/href="(mailto:[^"]+)"/g)].map((m) => {
@@ -228,17 +165,17 @@ if (CONTACT) {
   check(`the contact address comes from NEXT_PUBLIC_CONTACT_EMAIL and is published (mailto ${CONTACT})`, mailLinks(html).some((link) => link.to === CONTACT));
   const hero = /<section[^>]*id="top"[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
   const footer = /<footer[\s\S]*?<\/footer>/.exec(html)?.[0] ?? '';
-  // While the form is on, the hero's primary action is the briefing (components/sections/Hero.tsx); the audit request is then in the footer. While it is off
-  // (22.11.2026, docs/adr/0038 §10), the hero's primary action scrolls to the showcase and its mail link is the plain address; the audit request stays in the footer and the phone bar.
+  // The hero's primary action scrolls to the showcase and its mail link is the plain address; the audit request is in the footer and the phone bar
+  // (22.11.2026, docs/adr/0038 §10; the briefing form that used to be the primary action was deleted on 30.11.2026, docs/adr/0039).
   check(
-    BRIEFING_ON ? 'the footer carries the free site audit request (the hero keeps the briefing as its primary action while the form is on)' : 'the hero carries a plain mail link to the address (its quiet second action) and the footer carries the free site audit request: a mail with the subject "Free site audit request" and the two prompts in the body',
-    (BRIEFING_ON || mailLinks(hero).some((link) => link.to === CONTACT)) && mailLinks(footer).some(isAudit),
+    'the hero carries a plain mail link to the address (its quiet second action) and the footer carries the free site audit request',
+    mailLinks(hero).some((link) => link.to === CONTACT) && mailLinks(footer).some(isAudit),
     `hero ${mailLinks(hero).length} mail link(s), footer ${mailLinks(footer).length}`,
   );
   check('the audit link is percent-encoded to the letter and its line breaks are %0D%0A (a bare %0A never appears)', mailLinks(footer).filter(isAudit).every((link) => link.raw === `mailto:${CONTACT}${AUDIT_QUERY}`) && mailLinks(footer).some(isAudit), mailLinks(footer).find(isAudit)?.raw ?? 'no audit link in the footer');
   // The address is also plain text beside the main mail calls to action, for a visitor whose browser opens no mail program (hero while the form is off, footer always).
   const flat = (markup) => markup.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-  check('the address is also plain text next to the call to action: in the hero (form off) and in the footer', (BRIEFING_ON || flat(hero).includes(CONTACT)) && flat(footer).includes(CONTACT), `hero ${flat(hero).includes(CONTACT)}, footer ${flat(footer).includes(CONTACT)}`);
+  check('the address is also plain text next to the call to action: in the hero and in the footer', flat(hero).includes(CONTACT) && flat(footer).includes(CONTACT), `hero ${flat(hero).includes(CONTACT)}, footer ${flat(footer).includes(CONTACT)}`);
   check('every mail link on the page goes to the configured address (no other address is written in the page)', mailLinks(html).every((link) => link.to === CONTACT), [...new Set(mailLinks(html).map((link) => link.to))].join(', '));
 } else {
   check('NEXT_PUBLIC_CONTACT_EMAIL is not set: the page has no mail link at all (nothing is invented)', !/mailto:/.test(html));
@@ -343,25 +280,17 @@ const unknown = await pageAs('/?m=ZZtopmarket');
 const markup = unknown.page.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '');
 const injected = await pageAs('/?m=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E');
 check('an unknown market is ignored and never reaches the document markup', unknown.res.status === 200 && !markup.includes('ZZtopmarket') && !injected.page.includes('<img src=x onerror'));
-if (PRICING_ON) {
-  check('the home page names the currency of the market in the address (USD on /?m=us)', (await pageAs('/?m=us')).page.includes('USD') || /\$\d/.test(visibleText((await pageAs('/?m=us')).page)));
-} else {
+{
   const shown = visibleText(rootPage.page);
   check('no price is shown: no currency sign or code next to a number in the text a visitor reads, and no budget option', !/[$€₺£]\s?\d|\d\s?[$€₺£]|\b\d[\d.,]*\s?(?:USD|EUR|AED|TRY)\b/.test(shown) && !/name="budget"/.test(rootPage.page) && !/₺/.test(rootPage.page), shown.match(/.{20}[$€₺£]\s?\d.{10}/)?.[0] ?? '');
 }
-if (BRIEFING_ON) {
-  check('the first step of the briefing names the minimum in dollars and offers the three bands above it (server-rendered, US default)', rootPage.page.includes('$50,000 – $100,000') && rootPage.page.includes('$100,000 – $250,000') && rootPage.page.includes('$250,000 +'));
-  check('the old $25,000 floor is gone: no $25,000 option and no $25,000 – $50,000 band anywhere in the page', !/\$25,000/.test(rootPage.page));
-  check('the three bands carry the enterprise descriptions (core architecture, enterprise infrastructure, custom ecosystems)', rootPage.page.includes('Core Architecture &amp; Workflow Automation') && rootPage.page.includes('Enterprise Infrastructure &amp; Multi-Region Ecosystem') && rootPage.page.includes('Custom Global Ecosystems'));
-  check('the first step has exactly three options, all at or above the minimum: there is no "below" choice', (rootPage.page.match(/name="budget"/g) ?? []).length === 3 && !/Below \$|below the minimum/i.test(rootPage.page), `${(rootPage.page.match(/name="budget"/g) ?? []).length} budget options`);
-  check('no old budget band (under $20k) is offered any more', !/\$5k|\$10k|\$20k|Let’s talk first|Let&#x27;s talk first/i.test(rootPage.page));
-}
+check('no briefing band and no budget option anywhere in the page (the form and the price base were deleted, docs/adr/0039)', !/name="budget"/.test(rootPage.page) && !/\$50,000|\$25,000|\$100,000/.test(rootPage.page));
 
 /* ── 1c. Seven capital centres (docs/adr/0018-seven-capital-centres.md) ───────────────────────── */
 section('Seven capital centres: each page speaks its language, names its currency (docs/adr/0018)');
 const normalise = (text) => text.replace(/[\s\u00a0\u202f]+/g, ' ');
 const CENTRES = [
-  // [language, path, the first line of that language's headline, the briefing's floor as that page formats it, a word of the briefing in that language]
+  // [language, path, the first line of that language's headline, the price floor the deleted briefing used to format for that market: it must appear nowhere]
   // 24.11.2026 (docs/adr/0038 §16): the gate that used to carry the per-language heading is gone, so each page is recognised by its own headline.
   ['en', '/', 'Luxury websites,', '$50,000', 'Investment'],
   ['tr', '/tr', 'Hızı mühendislikle kurulmuş', '₺2.475.000', 'Yatırım'],
@@ -371,19 +300,19 @@ const CENTRES = [
   ['es', '/es', 'Sitios web de lujo,', '$50,000', 'Inversión'],
   ['zh', '/zh', '奢华网站，', '$50,000', '投资'],
 ];
-for (const [code, path, headline, floor, word] of CENTRES) {
+for (const [code, path, headline, floor] of CENTRES) {
   if (!OPEN.includes(code)) continue;
   const centre = await pageAs(path);
   const text = normalise(centre.page);
   check(
-    BRIEFING_ON ? `${path}: the page speaks ${code}, and the briefing opens at ${floor} in the page's own number format` : `${path}: the page speaks ${code}, and the minimum (${floor}) is not shown anywhere (prices are hidden)`,
-    centre.res.status === 200 && centre.page.includes(headline) && (BRIEFING_ON ? text.includes(floor) && centre.page.includes(word) : !text.includes(floor)),
+    `${path}: the page speaks ${code}, and the old minimum (${floor}) is shown nowhere (the price base was deleted)`,
+    centre.res.status === 200 && centre.page.includes(headline) && !text.includes(floor),
     `status ${centre.res.status}`,
   );
 }
 if (OPEN.includes('ar')) {
   const ar = await pageAs('/ar');
-  check('/ar is right-to-left' + (BRIEFING_ON ? ' and names the dirham figure (184,000 AED)' : ''), /<html[^>]*\bdir="rtl"/.test(ar.page) && (!BRIEFING_ON || normalise(ar.page).includes('184,000 AED')));
+  check('/ar is right-to-left', /<html[^>]*\bdir="rtl"/.test(ar.page));
 }
 if (OPEN.includes('zh')) {
   const zh = await pageAs('/zh');
@@ -397,16 +326,15 @@ if (OPEN.includes('de')) {
   check('the market and the language are independent: /tr?m=us is Turkish', crossed.res.status === 200 && /<html[^>]*\blang="tr"/.test(crossed.page));
 }
 const trHome = await pageAs('/tr');
-if (BRIEFING_ON) check('/tr: the briefing names the minimum in lira and offers the lira bands', trHome.page.includes('₺2.475.000') && trHome.page.includes('₺4.950.000') && trHome.page.includes('₺12.375.000 +'));
-else check('/tr: prices are hidden, so there is no lira amount anywhere in the page', !trHome.page.includes('₺') && !/\d\s?TRY\b/.test(visibleText(trHome.page)));
+check('/tr: no lira amount anywhere in the page (the price base was deleted)', !trHome.page.includes('₺') && !/\d\s?TRY\b/.test(visibleText(trHome.page)));
 
 
 /* ── 2. Locales ──────────────────────────────────────────────────────────────────────────────── */
 section('Locales');
 const MARKERS = {
-  // The second marker is the header's call to action: the briefing while the form is switched on, otherwise "write to us" (a mail link, so only with an address).
+  // The second marker is the header's call to action: "write to us" (a mail link, so only with an address).
   // 22.11.2026 (docs/adr/0038 §10): the hero headline is the owner's "Luxury websites, engineered for speed." in the two public languages and, as a draft translation, in the five dormant ones.
-  tr: ['Hızı mühendislikle kurulmuş', ...(BRIEFING_ON ? ['Briefing Başlat'] : CONTACT ? ['Bize yazın'] : [])],
+  tr: ['Hızı mühendislikle kurulmuş', ...(CONTACT ? ['Bize yazın'] : [])],
   ar: ['مواقع فاخرة،', 'مهندَسة للسرعة.'],
   de: ['Luxuriöse Websites,', 'gebaut für Geschwindigkeit.'],
   fr: ['Des sites web de luxe,', 'conçus pour la vitesse.'],
@@ -451,13 +379,12 @@ check(
 const trVisit = await get('/tr');
 check('visiting /tr (or /) sets no cookie at all', !trVisit.headers.get('set-cookie') && !home.headers.get('set-cookie'), `${trVisit.headers.get('set-cookie')} | ${home.headers.get('set-cookie')}`);
 check('no Link: rel="alternate" header advertises a language that is not public', !CLOSED.some((l) => (home.headers.get('link') ?? '').includes(`hreflang="${l}"`)), home.headers.get('link') ?? '');
-for (const [code, heading] of [['de', 'Datenschutzhinweis'], ['fr', 'Notice de confidentialité'], ['es', 'Aviso de privacidad'], ['ar', 'إشعار الخصوصية'], ['zh', '隐私声明']]) {
+for (const code of ['de', 'fr', 'es', 'ar', 'zh']) {
   if (!OPEN.includes(code)) continue;
   const legal = await get(`/${code}/privacy`);
   const body = await legal.text();
-  if (BRIEFING_ON) check(`/${code}/privacy carries the draft legal text in its own language (no English fallback marker)`, legal.status === 200 && body.includes(heading) && !/class="chip mt-3 normal-case" lang="en"/.test(body), `status ${legal.status}`);
   // The short notices exist in English and Turkish only (components/sections/LegalNotice.tsx): any other language shows the English text, marked lang="en".
-  else check(`/${code}/privacy shows the English notice, marked lang="en" (no translation of the short notice exists)`, legal.status === 200 && /lang="en"/.test(body) && body.includes('Privacy notice'), `status ${legal.status}`);
+  check(`/${code}/privacy shows the English notice, marked lang="en" (no translation of the short notice exists)`, legal.status === 200 && /lang="en"/.test(body) && body.includes('Privacy notice'), `status ${legal.status}`);
 }
 if (OPEN.includes('ja')) {
   const legal = await get('/ja/privacy');
@@ -596,20 +523,7 @@ for (const p of ['/privacy', '/imprint']) {
   check(`${p} renders and is noindex`, res.status === 200 && /name="robots"[^>]*content="noindex/.test(body), `status ${res.status}`);
 }
 check('the old contact endpoint is gone (404)', (await get('/api/contact')).status === 404);
-if (BRIEFING_ON) {
-  // The form is offered: the long KVKK / GDPR draft that describes it (components/sections/LegalPage.tsx), still with its placeholders and its draft notice.
-  for (const [path, edited, sections] of [['/privacy', /Last edited:/, 9], ['/tr/privacy', /Son düzenleme:/, 9], ['/imprint', /Last edited:/, 5], ['/tr/imprint', /Son düzenleme:/, 5]]) {
-    const res = await get(path);
-    const body = await res.text();
-    const ids = [...body.matchAll(/<section[^>]*id="privacy-(p\d)"/g)].map((m) => m[1]);
-    const count = path.endsWith('privacy') ? ids.length : (body.match(/<h2\b/g) ?? []).length;
-    check(`${path}: ${sections} sections${path.endsWith('privacy') ? ' with ids' : ''}, a "last edited" line and the draft notice`, res.status === 200 && count === sections && edited.test(body) && /Draft:|Taslak:/.test(body), `status ${res.status}, ${count} sections`);
-  }
-  const privacyHtml = await (await get('/privacy')).text();
-  check('privacy sections follow the notice order: responsible, briefing, collection, priority class, ...', JSON.stringify([...privacyHtml.matchAll(/<section[^>]*id="privacy-(p\d)"/g)].map((m) => m[1])) === JSON.stringify(['p1', 'p2', 'p8', 'p9', 'p3', 'p4', 'p5', 'p6', 'p7']));
-  // The contact step is drawn in the browser, so the link is not a tag in the server HTML; its address travels in the component data.
-  check('the briefing consent link is handed the section it consents to (/privacy#privacy-p2)', /\/privacy#privacy-p2/.test(html));
-} else {
+{
   // No form: the short, finished notices (components/sections/LegalNotice.tsx, docs/adr/0035). No placeholder, no draft banner, no mention of a lawyer.
   const DRAFT_TRACE = /\[|\bDraft\b|\bTaslak\b|lawyer|avukat|TODO|lorem/i;
   for (const [path, lead, must] of [
@@ -633,156 +547,16 @@ if (BRIEFING_ON) {
   }
 }
 
-/* ── 3. Briefing API hardening ───────────────────────────────────────────────────────────────── */
-section('Briefing API: validation, abuse defences');
-if (!BRIEFING_ON) {
-  // The form is switched off (lib/flags.ts, docs/adr/0035): the route does not exist for any method, and no check of it can be reached.
+/* ── 3. The retired briefing route (deleted with the form, docs/adr/0039) ───────────────────────────────────────────────── */
+section('Retired briefing route: /api/briefing must not exist');
+{
   const methods = await Promise.all(['GET', 'HEAD', 'OPTIONS', 'PUT', 'PATCH', 'DELETE'].map(async (method) => [method, (await get('/api/briefing', { method })).status]));
-  check('the briefing API does not exist while the form is switched off: GET, HEAD, OPTIONS, PUT, PATCH and DELETE answer 404', methods.every(([, status]) => status === 404), methods.map(([m, s]) => `${m} ${s}`).join(', '));
-  check('POST /api/briefing answers 404 even from the same origin with a valid body (nothing is validated, verified or delivered)', (await post(valid())).status === 404);
-  check('a malformed body, a foreign origin and a wrong content type are 404 too, not 400, 403 or 415', (await post('{"name":', { raw: true })).status === 404 && (await post(valid(), { headers: { origin: 'https://evil.example' } })).status === 404 && (await post('x=1', { raw: true, headers: { 'content-type': 'text/plain' } })).status === 404);
-  check('the 404 is never cached and carries no body', (await get('/api/briefing')).headers.get('cache-control') === 'no-store');
-} else {
-  check('GET /api/briefing is rejected (405)', (await get('/api/briefing')).status === 405);
-  check('POST without Origin is rejected (403)', (await fetch(`${BASE}/api/briefing`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status === 403);
-  check('POST from a foreign Origin is rejected (403)', (await post(valid(), { headers: { origin: 'https://evil.example' } })).status === 403);
-  check('Sec-Fetch-Site: cross-site is rejected (403)', (await post(valid(), { headers: { 'sec-fetch-site': 'cross-site' } })).status === 403);
-  check('non-JSON content type is rejected (415)', (await post('x=1', { raw: true, headers: { 'content-type': 'text/plain' } })).status === 415);
-  check('malformed JSON is rejected (400)', (await post('{"name":', { raw: true })).status === 400);
-  check('oversized body is rejected (413)', (await post(valid({ message: 'a'.repeat(9000) }))).status === 413);
-  const bad = await post(valid({ name: 'x', company: '', email: 'nope', role: undefined, consent: false }));
-  const badJson = await bad.json();
-  check('invalid fields: 422 with machine-readable codes', bad.status === 422 && badJson.code === 'validation' && badJson.fields?.email === 'email' && badJson.fields?.consent === 'consent' && badJson.fields?.company === 'required' && badJson.fields?.role === 'required', JSON.stringify(badJson));
-  check('an unknown answer option is rejected (422)', (await post(valid({ budget: 'free' }))).status === 422);
-  check('unknown fields are rejected (strict schema)', (await post({ ...valid(), isAdmin: true })).status === 422);
-  check('unsupported locale is rejected', (await post(valid({ locale: 'xx' }))).status === 422);
-  check('a message over 300 characters is rejected (422)', (await post(valid({ message: 'a'.repeat(301) }))).status === 422);
-  const bot = await post(valid({ website: 'http://spam.example' }));
-  check('honeypot answers 200 (bots learn nothing)', bot.status === 200 && (await bot.json()).ok === true);
-  const fast = await post(valid({ elapsedMs: 120 }));
-  check('instant submit answers 200 (silently discarded)', fast.status === 200);
-  const apiHeaders = bad.headers;
-  check('API responses are no-store with a locked-down CSP', apiHeaders.get('cache-control') === 'no-store' && (apiHeaders.get('content-security-policy') ?? '').includes("default-src 'none'"));
-
-  section(`Turnstile (mode: ${TURNSTILE_MODE})`);
-  if (TURNSTILE_MODE === 'pass') {
-    const noToken = await post(valid({ turnstileToken: undefined }));
-    const noTokenJson = await noToken.json();
-    check('a briefing without a Turnstile token is refused (403 verification)', noToken.status === 403 && noTokenJson.code === 'verification', JSON.stringify(noTokenJson));
-  } else if (TURNSTILE_MODE === 'unset') {
-    const res = await post(valid());
-    check('production without TURNSTILE_SECRET_KEY refuses the form (503)', res.status === 503, `status ${res.status}`);
-  } else {
-    check('development without TURNSTILE_SECRET_KEY skips the check (no token needed)', (await post(valid({ elapsedMs: 120 }))).status === 200);
-  }
-}
-if (BRIEFING_ON && mock && TURNSTILE_MODE !== 'unset') {
-  section('Delivery, sanitisation, classification, signature (mock webhook)');
-  received.length = 0;
-
-  // 1) Markup is refused explicitly (422), never delivered, never silently altered.
-  const attacks = [
-    ['<img> with onerror in the name', valid({ name: '<img src=x onerror=alert(1)>Jane' }), 'name'],
-    ['<script> in the one-sentence description', valid({ message: '<script>alert(document.cookie)</script>Hello' }), 'message'],
-    ['unterminated <svg onload> (would swallow the rest of the text)', valid({ message: 'Hello there. <svg onload=alert(1)>\nSecond line' }), 'message'],
-    ['HTML comment / doctype', valid({ message: 'Hello there <!-- hidden --> we need a site.' }), 'message'],
-    ['markup in the company', valid({ company: 'ACME<iframe src=//evil.example>' }), 'company'],
-  ];
-  for (const [label, body, field] of attacks) {
-    const res = await post(body);
-    const json = await res.json().catch(() => ({}));
-    check(`markup refused: ${label}`, res.status === 422 && json.fields?.[field] === 'invalid', `${res.status} ${JSON.stringify(json)}`);
-  }
-  check('none of the refused submissions reached the webhook', received.length === 0, `received ${received.length}`);
-
-  // 2) Real-world text with harmless angle brackets and invisible characters is cleaned, not refused.
-  const benign = valid({
-    name: 'Jane',
-    company: `ACME${String.fromCharCode(0x202e)}gnp.exe${String.fromCharCode(0x200b)}, CMO`,
-    message: 'Reach me at <jane@example.com> or see <https://example.com/brief> & "quotes"',
-  });
-  const ok = await post(benign);
-  check('valid submission answers 200', ok.status === 200, `status ${ok.status}`);
-  const hit = received[0];
-  const payload = hit ? JSON.parse(hit.body) : {};
-  check('webhook received exactly one briefing', received.length === 1, `received ${received.length}`);
-  const text = `${payload.name}${payload.company}${payload.message}`;
-  check('no angle brackets survive sanitisation', hit && !/[<>]/.test(text), text);
-  check('invisible / bidi-override characters stripped', hit && ![0x202e, 0x200b].some((c) => text.includes(String.fromCharCode(c))));
-  check('plain-text content kept: name, email in brackets, URL', payload.name === 'Jane' && /jane@example\.com/.test(payload.message ?? '') && /https:\/\/example\.com\/brief/.test(payload.message ?? ''), JSON.stringify(payload));
-  const keys = ['budget', 'company', 'email', 'id', 'locale', 'message', 'name', 'projectType', 'receivedAt', 'role', 'subject', 'tier', 'timeline', 'type'];
-  check('payload is exactly the known fields', hit && JSON.stringify(Object.keys(payload).sort()) === JSON.stringify(keys), Object.keys(payload).join(','));
-  check('payload carries a random delivery id (UUID v4), repeated as the Idempotency-Key header', /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(payload.id ?? '') && hit.headers['idempotency-key'] === payload.id, `${payload.id} / ${hit?.headers['idempotency-key']}`);
-  check('payload type is syncflow.briefing and the subject is "[Briefing][tier] company, name"', payload.type === 'syncflow.briefing' && payload.subject === `[Briefing][${payload.tier}] ${payload.company}, ${payload.name}`, payload.subject);
-  if (process.env.WEBHOOK_SECRET && hit) {
-    const expected = `sha256=${createHmac('sha256', process.env.WEBHOOK_SECRET).update(hit.body).digest('hex')}`;
-    check('HMAC-SHA256 signature header verifies', hit.headers['x-syncflow-signature'] === expected, hit.headers['x-syncflow-signature']);
-  }
-
-  // 3) The priority class is computed on the server, from the answers, never from anything the browser claims.
-  const tiers = [
-    ['top band with a decision maker -> high', { budget: 't3', role: 'decider' }, 'high'],
-    ['top band with the decision team -> high', { budget: 't3', role: 'team' }, 'high'],
-    ['top band but only exploring -> medium', { budget: 't3', role: 'exploring' }, 'medium'],
-    ['second band with a decision maker -> high', { budget: 't2', role: 'decider' }, 'high'],
-    ['second band but only exploring -> medium', { budget: 't2', role: 'exploring' }, 'medium'],
-    ['entry band (at the minimum) -> medium', { budget: 't1', role: 'decider' }, 'medium'],
-  ];
-  for (const [label, over, want] of tiers) {
-    received.length = 0;
-    const res = await post(valid(over));
-    const got = received[0] ? JSON.parse(received[0].body).tier : undefined;
-    check(`tier: ${label}`, res.status === 200 && got === want, `status ${res.status}, tier ${got}`);
-  }
-  check('a tier sent by the browser is rejected (strict schema)', (await post({ ...valid(), tier: 'high' })).status === 422);
-
-  // The qualification (docs/adr/0016): nothing under the minimum is accepted. The old bands, "let us talk first" and any made-up code are refused and never delivered.
-  received.length = 0;
-  for (const budget of ['b5', 'b10', 'b20', 'talk', 'under', 'free', '']) {
-    const res = await post(valid({ budget }));
-    check(`budget "${budget}" is refused (422), it is not a band above the minimum`, res.status === 422, `status ${res.status}`);
-  }
-  check('none of the refused budgets reached the webhook', received.length === 0, `received ${received.length}`);
-
-  received.length = 0;
-  await post(valid({ website: 'filled' }));
-  check('honeypot submission is NOT delivered', received.length === 0);
-
-  // 4) Delivery retry (lib/server/deliver.ts): one more try after a transient failure, with the SAME delivery id, inside 10 s.
-  received.length = 0;
-  const once = await post(valid({ company: 'FAILONCE Ltd, Partner' }));
-  const ids = received.map((r) => r.headers['idempotency-key']);
-  check('a transient 503 from the receiver is retried once and the briefing is delivered (200)', once.status === 200 && received.length === 2, `status ${once.status}, receiver saw ${received.length} request(s)`);
-  check('both attempts carry the same delivery id, so the receiver can drop the duplicate', ids.length === 2 && ids[0] === ids[1] && /^[0-9a-f-]{36}$/.test(ids[0] ?? ''), ids.join(' | '));
-  received.length = 0;
-  const t0 = Date.now();
-  const never = await post(valid({ company: 'ALWAYSFAIL Ltd, Partner' }));
-  const took = Date.now() - t0;
-  check('a receiver that keeps failing: two attempts, the form hears 502, inside the 10 s budget', never.status === 502 && received.length === 2 && took < 10_000, `status ${never.status}, ${received.length} attempts, ${took} ms`);
-
-  // 5) The market the address carries (lib/market.ts, "?m=") is an optional tag: whitelisted, delivered when present, absent otherwise.
-  received.length = 0;
-  const tagged = await post(valid({ market: 'tr' }));
-  const taggedPayload = received[0] ? JSON.parse(received[0].body) : {};
-  check('a briefing with a market tag is delivered with market "tr"', tagged.status === 200 && taggedPayload.market === 'tr', `status ${tagged.status}, market ${taggedPayload.market}`);
-  for (const market of ['us', 'me', 'dach', 'fr', 'wealth', 'asia']) {
-    received.length = 0;
-    const res = await post(valid({ market }));
-    check(`market "${market}" is accepted and delivered as a tag`, res.status === 200 && received[0] && JSON.parse(received[0].body).market === market, `status ${res.status}`);
-  }
-  received.length = 0;
-  check('the retired markets "int" and "eu" are not API values (the browser maps them to "us" and "dach")', (await post(valid({ market: 'int' }))).status === 422 && (await post(valid({ market: 'eu' }))).status === 422 && received.length === 0);
-  received.length = 0;
-  check('every public language is accepted by the API as the page language', (await Promise.all(OPEN.map((locale) => post(valid({ locale }))))).every((res) => res.status === 200));
-  received.length = 0;
-  const moon = await post(valid({ market: 'moon' }));
-  check('an unknown market is rejected (strict enum) and never delivered', moon.status === 422 && received.length === 0, `status ${moon.status}, received ${received.length}`);
+  check('the briefing API does not exist: GET, HEAD, OPTIONS, PUT, PATCH and DELETE answer 404', methods.every(([, status]) => status === 404), methods.map(([m, s]) => `${m} ${s}`).join(' '));
+  const posted = await fetchOnce(`${BASE}/api/briefing`, { method: 'POST', headers: { 'content-type': 'application/json', origin: ORIGIN, 'x-forwarded-for': uniqueIp() }, body: '{"name":"Jane Doe"}' });
+  check('POST /api/briefing answers 404 even from the same origin with a body (nothing is validated, verified or delivered)', posted.status === 404);
+  check('the 404 is never cached', (await get('/api/briefing')).headers.get('cache-control') === 'no-store');
 }
 
-section('Scene videos (docs/adr/0003, 0006)');
-const mediaTypes = { mp4: 'video/mp4', webm: 'video/webm', webp: 'image/webp' };
-let mediaOk = true;
-let mediaDetail = '';
 // File names, not scene names: since docs/adr/0038 section 23 the five referenced films are the owner-delivered -5 versions (three
 // concept-site recordings, a three.js monolith, both produced on the page's #1c1915 ground) plus the section-22 logistics regrade, and
 // the repo also ships three PORTRAIT 1080x1350 recordings (-m-5) that are staged for the phone showcase — served, but referenced by
@@ -878,10 +652,10 @@ check(`all ${OPEN.length * SLUGS.length} breakdown pages (${SLUGS.length} specim
       const words = [m.note, m[key].title, m[key].scenario, m[key].r1Title, m.p1Title, m.p2Title, m.p3Title, m.impactTitle].map((s) => normalise(s));
       const missing = words.filter((w) => !text.includes(w));
       const numbers = text.includes(`${perfDesktop} · ${perfMobile}`) && /16[.,]7 · 16[.,]9/.test(text) && /0[.,]00/.test(text);
-      // While the briefing form is off, Specimen 01 (the pipeline of that form) is labelled a reference architecture, not a form a visitor can use (docs/adr/0035);
+      // Specimen 01 (the pipeline of the deleted briefing form) is labelled a reference architecture, not a form a visitor can use (docs/adr/0035, 0039);
       // a language without the key shows the English label (lib/merge-messages.ts).
       const enSpecimen = JSON.parse(fs.readFileSync(new URL('../messages/en.json', import.meta.url), 'utf8')).Specimen;
-      const labelled = BRIEFING_ON || text.includes(normalise(m.studioSite.tagReference ?? enSpecimen.studioSite.tagReference));
+      const labelled = text.includes(normalise(m.studioSite.tagReference ?? enSpecimen.studioSite.tagReference));
       const ok = res.status === 200 && /<h1\b/.test(body) && ids.every(Boolean) && canonical && ld && hreflangs >= OPEN.length + 1 && !/noindex/.test(body) && missing.length === 0 && labelled && numbers && !FORBIDDEN_IN_BREAKDOWN.test(text) && !UNMEASURED.test(text) && !UNBACKED_ON_PAGES.test(text);
       if (!ok) problems.push(`${locale}/${slug}: status ${res.status}, parts ${ids.join('')}, canonical ${canonical}, ld ${ld}, hreflang ${hreflangs}, missing ${missing.map((w) => w.slice(0, 20)).join('|')}, reference label ${labelled}, numbers ${numbers}`);
     }
@@ -903,7 +677,7 @@ check(`all ${OPEN.length * SLUGS.length} breakdown pages (${SLUGS.length} specim
 const enBreakdown = await (await get('/showcase/law')).text();
 // The fourth heading was "Measured impact & ROI"; ROI promised a return nobody had measured, so the heading and its sub-heading no longer name one (docs/adr/0035, correction round).
 check('the English law breakdown names its four headings in the required order, and names no ROI', /Challenge[\s\S]*Architectural solution[\s\S]*Integration &amp; security[\s\S]*Measured impact/.test(enBreakdown) && !/\bROI\b|Return on investment/.test(enBreakdown.replace(/<script[\s\S]*?<\/script>/g, ' ')));
-if (CONTACT && !BRIEFING_ON) {
+if (CONTACT) {
   // The closing action of a case page is a mail button; the address is also plain text under it (lib/server/cta.ts, components/sections/BreakdownView.tsx).
   const closingBlock = /<footer class="bd-cta">[\s\S]*?<\/footer>/.exec(enBreakdown)?.[0] ?? '';
   check('a case page ends with a mail button to the configured address and the address as plain text under it', mailLinks(closingBlock).some((link) => link.to === CONTACT) && closingBlock.replace(/<[^>]+>/g, ' ').includes(CONTACT), closingBlock.slice(0, 120));
@@ -925,17 +699,13 @@ if (CONTACT && !BRIEFING_ON) {
     const page = await get(locale === 'en' ? '/' : `/${locale}`);
     const raw = await page.text();
     const text = normalise(decode(stripTags(raw)));
-    // The second fact names the bot check of the form only while the form exists.
-    if (!text.includes(normalise(BRIEFING_ON ? messages.Studio.f2Text : (messages.Studio.f2TextNoForm ?? enStudio.f2TextNoForm)))) missing.push(`${locale}: the second fact (${BRIEFING_ON ? 'with' : 'without'} the form)`);
-    if (!BRIEFING_ON && text.includes(normalise(messages.Studio.f2Text))) claims.push(`${locale}: the second fact still names the bot check of a form that is off`);
-    // The founding statement (docs/adr/0031) and what each budget level typically includes (the form draws all of it, a level shown on a choice).
-    // With the form off none of the form's strings is on the page. The chips about a mutual NDA and a 24-hour answer are never shown (docs/adr/0035).
-    const scope = BRIEFING_ON ? ['scopeTitle', 'scopeNote', 't1s1', 't1s2', 't1s3', 't2s1', 't2s2', 't2s3', 't3s1', 't3s2', 't3s3'].map((key) => messages.Briefing.budget[key]) : [];
+    // The second fact names no bot check: the form is gone.
+    if (!text.includes(normalise(messages.Studio.f2TextNoForm ?? enStudio.f2TextNoForm))) missing.push(`${locale}: the second fact`);
+    // The founding statement (docs/adr/0031). The chips about a mutual NDA and a 24-hour answer were never shown (docs/adr/0035) and went with the form.
     // Studio-only site (docs/adr/0038, 0039): the manifesto has four lines and the facts are two (the fifth line and the HMAC / AES fact went with the enterprise layer).
     const studioKeys = ['manifestoTitleFour', 'm1Title', 'm2Title', 'm3Title', 'm4Title', 'f2Name', 'f3Name', 'foundingLabel', 'founding'];
-    const wanted = [...studioKeys.map((key) => messages.Studio[key] ?? enStudio[key]), ...(BRIEFING_ON ? [messages.Briefing.chipPrivacy] : []), ...scope];
+    const wanted = studioKeys.map((key) => messages.Studio[key] ?? enStudio[key]);
     for (const line of wanted) if (!text.includes(normalise(line))) missing.push(`${locale}: ${line.slice(0, 30)}`);
-    for (const key of ['chipNda', 'chipPerson']) if (text.includes(normalise(messages.Briefing[key]))) claims.push(`${locale}: ${key}`);
     if (UNBACKED.test(text)) claims.push(locale);
     {
       // Nothing of the enterprise layer is on the page: no Drawing 01 (deleted with it, docs/adr/0039), no specimen card or block, two facts in two columns.
@@ -944,7 +714,7 @@ if (CONTACT && !BRIEFING_ON) {
       if ((raw.match(/<li class="fact"/g) ?? []).length !== 2 || !/class="facts mt-5" data-count="2"/.test(raw)) gone.push(`${locale}: the facts are not two (data-count="2")`);
     }
   }
-  check(`the four-line manifesto and the two checkable facts${BRIEFING_ON ? ', the briefing chip and its budget scope' : ''} are on the home page in all ${OPEN.length} languages (docs/adr/0038)`, missing.length === 0, missing.slice(0, 3).join(' | '));
+  check(`the four-line manifesto and the two checkable facts are on the home page in all ${OPEN.length} languages (docs/adr/0038)`, missing.length === 0, missing.slice(0, 3).join(' | '));
   check(`the enterprise parts of the Studio are gone in all ${OPEN.length} languages: no Drawing 01, no specimen cards, two facts in two columns (docs/adr/0038, 0039)`, gone.length === 0, gone.slice(0, 3).join(' | '));
   check('no home page carries a SOC 2, ISO 27001, GDPR-compliant, 99.9 % or SLA claim, a mutual NDA or a 24-hour answer (a studio cannot back them from code)', claims.length === 0, claims.join(', '));
 }
@@ -1001,7 +771,7 @@ check('no security simulator text on the page: no throwaway keys, no partnership
 section('Production performance (docs/adr/0021; the enterprise proof was deleted 30.11.2026, docs/adr/0039)');
 {
   const MARKET_OF = { en: 'us', tr: 'tr', ar: 'me', de: 'dach', fr: 'fr', es: 'wealth', zh: 'asia' };
-  const SECTIONS = ['architecture', 'showcase', 'studio', ...(BRIEFING_ON ? ['briefing'] : []), 'closing', 'footer'];
+  const SECTIONS = ['architecture', 'showcase', 'studio', 'closing', 'footer'];
   const bad = { skipped: [], complete: [], flags: [], integration: [], menu: [] };
   for (const locale of OPEN) {
     const raw = (await pageAs(locale === 'en' ? '/?m=us' : `/${locale}?m=${MARKET_OF[locale]}`)).page;
@@ -1066,12 +836,12 @@ section('Release hygiene: no placeholder, no draft banner, no price, no promise 
     const found = [
       res.status !== 200 && `status ${res.status}`,
       (locale === 'en' || locale === 'tr') && RETURN_PROMISE.test(shown) && `return promise ${shown.match(RETURN_PROMISE)?.[0]}`,
-      !BRIEFING_ON && PLACEHOLDER.test(shown) && `placeholder ${shown.match(PLACEHOLDER)?.[0]}`,
-      !BRIEFING_ON && DRAFT_BANNER.test(shown) && `draft notice ${shown.match(DRAFT_BANNER)?.[0]}`,
-      !PRICING_ON && AMOUNT.test(shown) && `amount ${shown.match(AMOUNT)?.[0]}`,
+      PLACEHOLDER.test(shown) && `placeholder ${shown.match(PLACEHOLDER)?.[0]}`,
+      DRAFT_BANNER.test(shown) && `draft notice ${shown.match(DRAFT_BANNER)?.[0]}`,
+      AMOUNT.test(shown) && `amount ${shown.match(AMOUNT)?.[0]}`,
       PROMISE.test(shown) && `promise ${shown.match(PROMISE)?.[0]}`,
-      !BRIEFING_ON && DEAD_CTA.test(shown) && `briefing call to action ${shown.match(DEAD_CTA)?.[0]}`,
-      !BRIEFING_ON && /#briefing/.test(body) && 'a link to #briefing',
+      DEAD_CTA.test(shown) && `briefing call to action ${shown.match(DEAD_CTA)?.[0]}`,
+      /#briefing/.test(body) && 'a link to #briefing',
     ].filter(Boolean);
     if (found.length) problems.push(`${path}: ${found.join('; ')}`);
   }
@@ -1098,15 +868,7 @@ check('an oversized report is rejected (413)', (await sendReport({ pad: 'a'.repe
 check('GET /api/csp-report is rejected (405)', (await get('/api/csp-report')).status === 405);
 
 section('Rate limiting');
-if (BRIEFING_ON) {
-  const ip = uniqueIp();
-  const statuses = [];
-  for (let i = 0; i < 7; i++) statuses.push((await post(valid({ elapsedMs: 120 }), { ip })).status);
-  const limited = await post(valid({ elapsedMs: 120 }), { ip });
-  check(`briefing route: first 5 pass, then 429 (statuses ${statuses.join(',')})`, statuses.slice(0, 5).every((s) => s !== 429) && statuses[5] === 429 && limited.status === 429);
-  check('429 carries Retry-After', Number(limited.headers.get('retry-after')) > 0, limited.headers.get('retry-after'));
-  check('a different address is not affected', (await post(valid({ elapsedMs: 120 }), { ip: uniqueIp() })).status === 200);
-}
+// The briefing route and its 5-in-10-minutes limiter were deleted (docs/adr/0039); the page-level limiter is proven with STRESS=1 below.
 
 if (process.env.STRESS) {
   const floodIp = uniqueIp();

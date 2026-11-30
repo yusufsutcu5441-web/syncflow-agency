@@ -6,11 +6,11 @@ import type en from '@/messages/en.json';
 
 /**
  * The only i18n the browser needs: the current locale and the plain strings of the interactive widgets (language
- * switcher, briefing, showcase controls, copy button, error page). All formatting (ICU placeholders, dates, numbers)
+ * switcher, showcase controls, copy button, error page). All formatting (ICU placeholders, dates, numbers)
  * happens on the server, so next-intl's client runtime and its ICU message engine (~13 kB gzip) never reach the browser.
  * Strings with placeholders are filled with the tiny `fill` helper below.
  */
-export type ClientMessages = Pick<typeof en, 'Switcher' | 'Briefing' | 'Showcase' | 'Closing' | 'ErrorPage'>;
+export type ClientMessages = Pick<typeof en, 'Switcher' | 'Showcase' | 'Closing' | 'ErrorPage'>;
 
 const ClientI18nContext = createContext<{ locale: AppLocale; messages: ClientMessages } | null>(null);
 

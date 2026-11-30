@@ -368,8 +368,7 @@ html[lang='ar'] ::after {
   /* --cv is the section's height as measured (border box); the placeholder is the CONTENT box, so the section's own padding comes off. */
   .cv-architecture,
   .cv-showcase,
-  .cv-studio,
-  .cv-briefing {
+  .cv-studio {
     --cv-pad: calc(2 * var(--space-section));
   }
   .cv-closing {
@@ -386,9 +385,6 @@ html[lang='ar'] ::after {
   }
   .cv-studio {
     --cv: 7820px;
-  }
-  .cv-briefing {
-    --cv: 1643px;
   }
   .cv-closing {
     --cv: 839px;
@@ -413,9 +409,6 @@ html[lang='ar'] ::after {
     .cv-studio {
       --cv: 6710px;
     }
-    .cv-briefing {
-      --cv: 1426px;
-    }
     .cv-closing {
       --cv: 874px;
     }
@@ -432,9 +425,6 @@ html[lang='ar'] ::after {
     }
     .cv-studio {
       --cv: 4959px;
-    }
-    .cv-briefing {
-      --cv: 1631px;
     }
     .cv-closing {
       --cv: 1048px;
@@ -658,18 +648,6 @@ html[lang='ar'] ::after {
     background: rgb(244 238 227 /0.03);
     border: 1px solid var(--color-hairline);
     border-radius: var(--radius-card);
-  }
-  @media (min-width: 48rem) and (hover: hover) {
-    .panel {
-      -webkit-backdrop-filter: blur(20px);
-      backdrop-filter: blur(20px);
-    }
-  }
-  .panel {
-    position: relative;
-    background: rgb(244 238 227 /0.03);
-    border: 1px solid var(--color-hairline);
-    border-radius: var(--radius-panel);
   }
   .chip {
     display: inline-flex;
@@ -1198,8 +1176,7 @@ html[lang='ar'] ::after {
     cursor: default;
   }
   /* Choice and caption pills (role chips, video captions): one box, 13 px sans. */
-  .overlay-chip,
-  .role-chip span {
+  .overlay-chip {
     display: inline-block;
     padding: 0.45rem 1rem;
     border-radius: var(--radius-pill);
@@ -1216,237 +1193,7 @@ html[lang='ar'] ::after {
     color: var(--color-ink);
   }
 
-  /* ── Briefing ──────────────────────────────────────────────────────────────── */
-  .progress {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.4rem;
-  }
-  .progress-seg {
-    height: 2px;
-    border-radius: 2px;
-    background: var(--color-hairline);
-    overflow: hidden;
-  }
-  .progress-seg::after {
-    content: '';
-    display: block;
-    height: 100%;
-    background: var(--color-ink);
-    transform: scaleX(0);
-    transform-origin: left center;
-    transition: transform 0.7s var(--ease-lux);
-  }
-  [dir='rtl'] .progress-seg::after {
-    transform-origin: right center;
-  }
-  .progress-seg[data-done='true']::after {
-    transform: scaleX(1);
-  }
-  .opts {
-    display: grid;
-    gap: 0.75rem;
-  }
-  @media (min-width: 40rem) {
-    .opts {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  .opt {
-    position: relative;
-    display: block;
-    cursor: pointer;
-  }
-  .opt input {
-    position: absolute;
-    opacity: 0;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    cursor: pointer;
-  }
-  .opt-body {
-    display: grid;
-    gap: 0.3rem;
-    height: 100%;
-    padding: 1.1rem 1.25rem;
-    border-radius: 16px;
-    border: 1px solid var(--color-hairline);
-    background: rgb(244 238 227 /0.02);
-    transition:
-      border-color 0.3s ease,
-      box-shadow 0.4s ease,
-      background-color 0.3s ease;
-  }
-  .opt-title {
-    font-weight: 500;
-    color: var(--color-ink);
-  }
-  .opt-desc {
-    font-size: 0.875rem;
-    line-height: 1.45;
-    color: var(--color-muted);
-  }
-  @media (hover: hover) {
-    .opt:hover .opt-body {
-      border-color: var(--color-hairline-strong);
-    }
-  }
-  /* Selected: platin border and a dim glow from inside. */
-  .opt input:checked + .opt-body {
-    border-color: var(--color-ink);
-    background: rgb(244 238 227 /0.04);
-    box-shadow: inset 0 0 48px rgb(244 238 227 /0.08);
-  }
-  .opt input:focus-visible + .opt-body {
-    outline: 2px solid var(--color-ink);
-    outline-offset: 3px;
-  }
-  .step-in {
-    animation: step-reveal 0.7s var(--ease-lux) both;
-  }
-
-  .field-label {
-    display: block;
-    font-size: 0.8125rem;
-    color: var(--color-faint);
-  }
-  .field-line {
-    width: 100%;
-    padding: 0.7rem 0;
-    border: 0;
-    border-bottom: 1px solid var(--color-hairline-strong);
-    border-radius: 0;
-    background: transparent;
-    color: var(--color-ink);
-    font: inherit;
-    font-size: 1.0625rem;
-    transition: border-color 0.25s ease;
-  }
-  .field-line::placeholder {
-    color: var(--color-faint);
-  }
-  .field-line:hover {
-    border-bottom-color: rgb(244 238 227 /0.6);
-  }
-  .field-line:focus-visible {
-    outline: none;
-    border-bottom: 2px solid var(--color-ink);
-    margin-bottom: -1px;
-  }
-  .field-line[aria-invalid='true'] {
-    border-bottom: 2px solid var(--color-ink);
-  }
-  .field-error {
-    margin-top: 0.4rem;
-    font-size: 0.875rem;
-    color: var(--color-ink);
-  }
-  .field-check {
-    appearance: none;
-    -webkit-appearance: none;
-    flex: none;
-    width: 1.35rem;
-    height: 1.35rem;
-    margin-top: 0.15rem;
-    border-radius: 6px;
-    border: 1px solid rgb(244 238 227 /0.55);
-    background: transparent;
-    cursor: pointer;
-    transition:
-      background-color 0.2s ease,
-      border-color 0.2s ease;
-  }
-  .field-check:checked {
-    background-color: var(--color-ink);
-    border-color: var(--color-ink);
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%231c1915' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M3.5 8.5l3 3 6-6.5'/></svg>");
-    background-size: 100% 100%;
-  }
-  .field-check:focus-visible {
-    outline: 2px solid var(--color-ink);
-    outline-offset: 2px;
-  }
-  .field-check[aria-invalid='true'] {
-    border-color: var(--color-ink);
-    outline: 1px solid var(--color-ink);
-    outline-offset: 2px;
-  }
-  .role-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-  .role-chip {
-    position: relative;
-  }
-  .role-chip input {
-    position: absolute;
-    opacity: 0;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    cursor: pointer;
-  }
-  .role-chip span {
-    color: var(--color-muted);
-    transition:
-      border-color 0.25s ease,
-      color 0.25s ease,
-      background-color 0.25s ease;
-  }
-  .role-chip input:checked + span {
-    border-color: var(--color-ink);
-    color: var(--color-ink);
-    background: rgb(244 238 227 /0.05);
-  }
-  .role-chip input:focus-visible + span {
-    outline: 2px solid var(--color-ink);
-    outline-offset: 3px;
-  }
-  .check-ring {
-    stroke: var(--color-ink);
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-dasharray: 200;
-    stroke-dashoffset: 200;
-    animation: draw 1.1s var(--ease-lux) 0.2s forwards;
-  }
-  .panel-done {
-    animation: panel-dim 0.9s ease both;
-  }
-
-  /* ── Footer ────────────────────────────────────────────────────────────────── */
-  .giant-wordmark {
-    width: 100%;
-    height: auto;
-    color: rgb(244 238 227 /0.06);
-    user-select: none;
-    pointer-events: none;
-  }
-  .footer-link {
-    color: var(--color-muted);
-    transition: color 0.3s ease;
-  }
-  @media (hover: hover) {
-    .footer-link:hover {
-      color: var(--color-ink);
-    }
-  }
-  /* Touch: a footer link and the contact address are at least 44 px tall, the comfortable size under a thumb. (The 24 px minimum of WCAG 2.2, 2.5.8,
-     was already met by their spacing; the footer lists drop their row gap on touch, Footer.tsx, so the taller links do not double the space.) */
-  @media (pointer: coarse) {
-    .footer-link,
-    .tap {
-      display: inline-flex;
-      align-items: center;
-      min-block-size: 2.75rem;
-    }
-  }
-
-  /* ── Checkable facts under the manifesto, and the briefing's trust chips (docs/adr/0025) ──────────────────── */
+  /* ── Checkable facts under the manifesto (docs/adr/0025) ──────────────────────────────────────────────────────────────── */
   .facts {
     display: grid;
     gap: 1rem;
@@ -1474,16 +1221,7 @@ html[lang='ar'] ::after {
     font-size: 0.8125rem;
     letter-spacing: 0.02em;
   }
-  .trust-chips {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.6rem;
-    padding: 0;
-    list-style: none;
-  }
-
-  /* ── The founding statement (Studio) and the scope block of the briefing's budget step (docs/adr/0031) ──────────────── */
+  /* ── The founding statement (Studio, docs/adr/0031) ─────────────────────────────────────────────────────────────────── */
   .founding {
     max-width: 56rem;
     padding-inline-start: 1.25rem;
@@ -1495,54 +1233,6 @@ html[lang='ar'] ::after {
     line-height: 1.5;
     letter-spacing: -0.005em;
     text-wrap: pretty;
-  }
-  /* The block under the budget options never changes height: every variant (the idle prompt and the three levels) is laid out invisibly in the same
-     grid cell, so the cell is as tall as the tallest of them and the visible text is drawn over it. Choosing a level moves nothing below it. */
-  .scope {
-    margin-top: 1.75rem;
-    padding: 1.1rem 1.25rem;
-    border: 1px solid var(--color-hairline);
-    border-radius: var(--radius-card);
-    background: var(--color-layer-1);
-  }
-  .scope-stack {
-    display: grid;
-    margin-top: 0.75rem;
-  }
-  .scope-ghost,
-  .scope-live {
-    grid-area: 1 / 1;
-  }
-  .scope-ghost {
-    display: grid;
-    visibility: hidden;
-    pointer-events: none;
-  }
-  .scope-ghost > * {
-    grid-area: 1 / 1;
-  }
-  .scope-list {
-    display: grid;
-    gap: 0.45rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    color: var(--color-ink);
-    font-family: var(--font-mono);
-    font-size: 0.8125rem;
-    line-height: 1.5;
-  }
-  .scope-idle {
-    margin: 0;
-    color: var(--color-muted);
-    font-size: 0.875rem;
-    line-height: 1.5;
-  }
-  .scope-note {
-    margin: 0.9rem 0 0;
-    color: var(--color-faint);
-    font-size: 0.75rem;
-    line-height: 1.5;
   }
 
   /* ── Masked entrance (docs/adr/0004-motion-and-smooth-scroll.md) ───────────────────────────────────────────
@@ -1995,10 +1685,6 @@ html.lenis body {
     clip-path: inset(calc((1 - var(--mf, 1)) * 18%) 0 0 0 round var(--radius-card));
     translate: 0 calc((1 - var(--mf, 1)) * 28px);
   }
-  .panel[data-maskframe] {
-    clip-path: inset(calc((1 - var(--mf, 1)) * 12%) 0 0 0 round var(--radius-panel));
-    translate: 0 calc((1 - var(--mf, 1)) * 28px);
-  }
 }
 
 @keyframes emblem-in {
@@ -2120,14 +1806,6 @@ html.lenis body {
 @keyframes draw {
   to {
     stroke-dashoffset: 0;
-  }
-}
-@keyframes panel-dim {
-  from {
-    background-color: rgb(244 238 227 /0.03);
-  }
-  to {
-    background-color: rgb(28 25 21 /0.6);
   }
 }
 /* The word starts below its mask and ends where the text sets (no `to`: the natural transform). */

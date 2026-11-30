@@ -7,7 +7,7 @@ import { SectionHead } from '@/components/ui/SectionHead';
 import type { AppLocale } from '@/i18n/routing';
 import { breakdownPath, isBreakdownSlug } from '@/lib/breakdown';
 import { writeHref } from '@/lib/contact';
-import { BRIEFING_ENABLED, SHOW_ENTERPRISE } from '@/lib/flags';
+import { SHOW_ENTERPRISE } from '@/lib/flags';
 import { withLocale } from '@/lib/i18n-paths';
 import { SECTION_IDS } from '@/lib/site';
 import { BreakdownHost } from './BreakdownHost';
@@ -32,7 +32,7 @@ const CARDS = [
  */
 export async function Showcase() {
   const [t, closing, locale] = await Promise.all([getTranslations('Showcase'), getTranslations('Closing'), getLocale() as Promise<AppLocale>]);
-  // The second action of a card: the briefing while the form is offered, otherwise a plain mail to the studio (lib/contact.ts).
+  // The second action of a card: a plain mail to the studio (lib/contact.ts).
   const mail = writeHref();
   // The cards of this build (docs/adr/0038 section 12): the logistics card only while the enterprise switch is on. The headline counts what is drawn.
   const cards = CARDS.filter(({ key }) => isBreakdownSlug(key));
@@ -71,12 +71,7 @@ export async function Showcase() {
                     <span>{t('breakdown')}</span>
                     <ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" className="icon-dir" />
                   </Link>
-                  {BRIEFING_ENABLED ? (
-                    <Link href={withLocale(`/#${SECTION_IDS.briefing}`, locale)} prefetch={false} className="footer-link inline-flex items-center gap-1.5 text-sm">
-                      {t('cta')}
-                      <ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" className="icon-dir" />
-                    </Link>
-                  ) : mail ? (
+                  {mail ? (
                     <a href={mail} className="footer-link inline-flex items-center gap-1.5 text-sm">
                       {closing('emailLabel')}
                       <ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" className="icon-dir" />

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server';
 import { SectionHead } from '@/components/ui/SectionHead';
 import type { AppLocale } from '@/i18n/routing';
-import { BRIEFING_ENABLED, SHOW_ENTERPRISE } from '@/lib/flags';
+import { SHOW_ENTERPRISE } from '@/lib/flags';
 import { withLocale } from '@/lib/i18n-paths';
 import { formatMeasuredAt, LIVE_RUNS, METRICS } from '@/lib/metrics';
 import { SECTION_IDS } from '@/lib/site';
@@ -49,8 +49,8 @@ export async function Studio() {
   // The fifth line (security and integration claims backed by signed messages and a reference queue) and the first fact (the HMAC / AES flow "on this page") described the
   // enterprise layer, switched off on 22.11.2026 (docs/adr/0038) and deleted on 30.11.2026 (docs/adr/0039): the manifesto has four lines and there are two facts.
   const manifesto = ([1, 2, 3, 4] as const).map((n) => ({ title: t(`m${n}Title`), text: t(`m${n}Text`) }));
-  // The second fact names the one third party the code can load, the bot check of the briefing form; with the form off there is none to name.
-  const facts = ([2, 3] as const).map((n) => ({ name: t(`f${n}Name`), text: n === 2 && !BRIEFING_ENABLED ? t('f2TextNoForm') : t(`f${n}Text`) }));
+  // The second fact: there is no third party the code can load (the briefing form's bot check went with the form, docs/adr/0039).
+  const facts = ([2, 3] as const).map((n) => ({ name: t(`f${n}Name`), text: n === 2 ? t('f2TextNoForm') : t(`f${n}Text`) }));
 
   const notes = [
     {

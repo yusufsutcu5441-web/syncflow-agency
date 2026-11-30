@@ -6,8 +6,8 @@
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://syncflow.agency').replace(/\/+$/, '');
 
 /**
- * The public mailbox: the target of every mail link on the site and the direct-contact line (lib/contact.ts builds the links), and the default
- * recipient of an SMTP-delivered briefing. It comes from NEXT_PUBLIC_CONTACT_EMAIL (inlined at build time) and is written nowhere in the code.
+ * The public mailbox: the target of every mail link on the site and the direct-contact line (lib/contact.ts builds the links). It comes from
+ * NEXT_PUBLIC_CONTACT_EMAIL (inlined at build time) and is written nowhere in the code.
  * Unset or malformed, it is an empty string: the mail links are then left out of the page (nothing is invented), and the build says so (next.config.mjs).
  */
 const ADDRESS = /^[^\s@<>"',;:\\]+@[^\s@<>"',;:\\]+\.[^\s@<>"',;:\\]+$/;
@@ -36,7 +36,6 @@ export const SECTION_IDS = {
   architecture: 'architecture',
   showcase: 'showcase',
   studio: 'studio',
-  briefing: 'briefing',
   process: 'process',
   contact: 'contact',
   technical: 'technical',

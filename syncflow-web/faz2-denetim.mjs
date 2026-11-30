@@ -71,15 +71,6 @@ else {
   const runtimeDeps = pkg.dependencies ?? {};
   for (const name of ["@remotion/player", "remotion"]) if (runtimeDeps[name]) add(G1, "FAIL", `${name} çalışma zamanı bağımlılığı: Faz 2'de çıkarıldı, yalnızca devDependencies olabilir (docs/adr/0003)`);
   if (!runtimeDeps["@remotion/player"] && !runtimeDeps.remotion) add(G1, "PASS", "tarayıcı paketine Remotion girmiyor (remotion yalnızca devDependencies)");
-  // Vercel'in Node çalışma zamanı require() ile ES modülü yüklemez (ERR_REQUIRE_ESM). jsdom 27+ ESM-only bir zincir (@exodus/bytes) çeker
-  // ve /api/briefing canlıda 500 verir (docs/adr/0013). Sürüm numarasına değil davranışa bakılır: require(esm) kapalıyken yüklenmeli.
-  if (all.jsdom) {
-    const probe = spawnSync(process.execPath, ["--no-experimental-require-module", "-e", "require('jsdom')"], { cwd: ROOT, encoding: "utf8" });
-    let jv = null; try { jv = readJSON("node_modules/jsdom/package.json").version; } catch {}
-    if (!jv) add(G1, "WARN", "jsdom kurulu değil, require(esm) denemesi atlandı");
-    else if (probe.status === 0) add(G1, "PASS", `jsdom ${jv} require(esm) kapalıyken yükleniyor (Vercel çalışma zamanı böyle)`);
-    else add(G1, "FAIL", `jsdom ${jv} require(esm) kapalıyken yüklenmiyor: Vercel'de /api/briefing 500 verir. jsdom 26.x'e dönün (docs/adr/0013). ${(probe.stderr || "").split("\n").find((l) => /ERR_|Error/.test(l)) ?? ""}`.trim());
-  }
   for (const opt of ["motion", "lenis"]) add(G1, all[opt] ? "PASS" : "INFO", all[opt] ? `${opt} ${all[opt]}` : `${opt} henüz yok (Faz 3'te eklenecek)`);
   if (all.typescript) {
     let tv = null; try { tv = readJSON("node_modules/typescript/package.json").version; } catch {}
@@ -382,112 +373,16 @@ exists("CLAUDE.md") ? add(G4, "PASS", "CLAUDE.md kökte") : add(G4, "WARN", "CLA
   for (const dir of ["app", "components", "lib", "messages"]) for (const f of walk(abs(dir), [".ts", ".tsx", ".json"])) if (/lemon\s*squeezy|lemonsqueezy|lemon\.js/i.test(fs.readFileSync(f, "utf8"))) hits.push(rel(f));
   hits.length ? add(G4, "FAIL", `Lemon Squeezy izi kaldı (karar: ödeme katmanı kalktı): ${hits.slice(0, 4).join(", ")}`) : add(G4, "PASS", "Lemon Squeezy / ödeme katmanı yok");
 }
-// Briefing: Strategic Briefing API'sinin zorunlu savunmaları (CLAUDE.md "Güvenlik").
-if (exists("app/api/briefing/route.ts")) {
-  const t = read("app/api/briefing/route.ts") + (exists("lib/server/turnstile.ts") ? read("lib/server/turnstile.ts") : ""), need = { "origin kontrolü": /isSameOrigin|sec-fetch-site/, "honeypot": /website|honeypot/i, "Turnstile sunucu doğrulaması": /verifyTurnstile|siteverify/, "hız sınırı": /rateLimit\(/, "şema (zod strict)": /briefingSchema/, "gövde boyutu sınırı": /MAX_BODY_BYTES/, "imzalı webhook": /deliverBriefing|deliverLead/ };
-  for (const [name, re] of Object.entries(need)) re.test(t) ? add(G4, "PASS", `/api/briefing: ${name}`) : add(G4, "FAIL", `/api/briefing: ${name} yok`);
-} else add(G4, "FAIL", "app/api/briefing/route.ts yok");
-exists(".env.example") && /TURNSTILE_SECRET_KEY/.test(read(".env.example")) && /NEXT_PUBLIC_TURNSTILE_SITE_KEY/.test(read(".env.example")) && /CONTACT_WEBHOOK_URL/.test(read(".env.example"))
-  ? add(G4, "PASS", ".env.example: webhook ve Turnstile anahtarları açıklanmış") : add(G4, "FAIL", ".env.example'da CONTACT_WEBHOOK_URL / TURNSTILE anahtarları yok");
-// 2B-4 (docs/adr/0011): hukuki sayfaların YAPISI (KVKK m.10 / GDPR m.13 başlıkları), tarih, rıza bağlantısı. İçeriğin hukuken yeterli olduğunu denetim iddia etmez: yer tutucular (K7) ve "taslak" uyarısı bilerek durur.
+// Briefing: Strategic Briefing API'si, Turnstile ve webhook anahtarları 30.11.2026'da formla silindi (ADR 0039); kontrolleri koduyla gitti.
+// 2B-4 (docs/adr/0011): uzun KVKK/GDPR taslağı (yalnızca form açıkken gösterilirdi) 30.11.2026'da formla silindi (ADR 0039); kısa bildirimlerin kontrolleri G13'te.
+// 2B-3 (docs/adr/0010): hız sınırı uyarısı, security.txt (teslim sözleşmesi, SMTP, Telegram, kopyalama düğmesi ve bütçe kapsam bloğu 30.11.2026'da formla silindi, ADR 0039).
 {
-  const lp = exists("components/sections/LegalPage.tsx") ? read("components/sections/LegalPage.tsx") : "";
-  const order = lp.match(/const\s+PRIVACY\s*=\s*\[([^\]]*)\]/)?.[1].match(/'(\w+)'/g)?.map((x) => x.slice(1, -1)) ?? [];
-  const need = ["p1", "p2", "p8", "p9", "p3", "p4", "p5", "p6", "p7"];
-  const legalTexts = {};
-  for (const l of PUBLIC_LOCALES) legalTexts[l] = flat(readJSON(`messages/${l}.json`)["Legal"] ?? {});
-  const missingKeys = [];
-  for (const l of PUBLIC_LOCALES) for (const k of need) for (const key of [k, `${k}h`]) if (!legalTexts[l][key]) missingKeys.push(`${l}:Legal.${key}`);
-  order.join() === need.join() && !missingKeys.length
-    ? add(G4, "PASS", "gizlilik metni: sorumlu, amaç ve hukuki sebep, toplama yöntemi ve zorunluluk, otomatik karar, güvenlik/kayıt, çerez, aktarım, saklama, haklar sırasıyla ve EN/TR'de tam")
-    : add(G4, "FAIL", `gizlilik metni bölüm sırası/anahtarları eksik (sıra: ${order.join(",") || "okunamadı"}; eksik: ${missingKeys.slice(0, 4).join(", ")})`);
-  /id=\{`privacy-\$\{key\}`\}/.test(lp) && /LEGAL_UPDATED/.test(lp) && /t\('updated'/.test(lp) && legalTexts.en.updated && legalTexts.tr.updated
-    ? add(G4, "PASS", "yasal sayfalar: her bölümün id'si ve \"son düzenleme\" tarihi var") : add(G4, "FAIL", "LegalPage: bölüm id'leri (privacy-<anahtar>) ya da 'son düzenleme' tarihi yok");
-  const bs = exists("components/sections/BriefingSection.tsx") ? read("components/sections/BriefingSection.tsx") : "";
-  /#privacy-p2/.test(bs) && order.includes("p2") ? add(G4, "PASS", "rıza kutusundaki bağlantı, rızanın dayandığı bölüme (privacy-p2) gidiyor") : add(G4, "FAIL", "briefing rıza bağlantısı #privacy-p2 bölümüne gitmiyor");
-  const claim = /compliant|uyumludur|uyumlu\b|guaranteed|\bgaranti(?:li|yoruz|dir)?\b|garantiert\b|garantit\b|garantizamos\b|نضمن|保证|vollständig konform|entièrement conforme|totalmente conforme|完全合规/i, claims = [];
-  for (const l of PUBLIC_LOCALES) for (const [k, v] of Object.entries(legalTexts[l])) if (typeof v === "string" && claim.test(v)) claims.push(`${l}:Legal.${k}`);
-  claims.length ? add(G4, "FAIL", `hukuki metin uyum/garanti iddiası içeriyor (avukat onayı olmadan yazılmaz): ${claims.slice(0, 4).join(", ")}`) : add(G4, "PASS", "hukuki metinde \"uyumludur\"/\"garanti\" gibi bir yeterlilik iddiası yok");
-  const brackets = Object.values(legalTexts.en).filter((v) => typeof v === "string" && /\[[^\]]+\]/.test(v)).length, draft = Boolean(legalTexts.en.draft && legalTexts.tr.draft);
-  draft ? add(G4, "INFO", `hukuki sayfalar yer tutuculu taslak: EN'de ${brackets} bölümde köşeli parantezli alan var (K7: avukat onayı ve gerçek bilgiler bekleniyor); "taslak" uyarısı sayfada duruyor. check:messages --strict bu yüzden kırmızıdır, bilinçli.`) : add(G4, "FAIL", "Legal.draft (taslak uyarısı) kalkmış: avukat onayı olmadan kaldırılmaz");
-}
-// 2B-3 (docs/adr/0010): teslim sözleşmesi, hız sınırı uyarısı, security.txt.
-{
-  const del = exists("lib/server/deliver.ts") ? read("lib/server/deliver.ts") : "";
-  const ms = (name) => Number(del.match(new RegExp(`const\\s+${name}\\s*=\\s*([0-9_]+)`))?.[1]?.replaceAll("_", "") ?? NaN);
-  const first = ms("FIRST_ATTEMPT_MS"), pause = ms("PAUSE_MS"), second = ms("SECOND_ATTEMPT_MS"), budget = ms("BUDGET_MS");
-  /crypto\.randomUUID\(\)/.test(del) && /['"]idempotency-key['"]/.test(del) && /\bid,/.test(del) ? add(G4, "PASS", "teslim: her başvuru rastgele bir id taşır ve Idempotency-Key başlığı olarak da gider (iki deneme aynı id)") : add(G4, "FAIL", "lib/server/deliver.ts: crypto.randomUUID() id'si, gövdede id ve Idempotency-Key başlığı yok");
-  first + pause + second < 10_000 && budget < 10_000 && first > 0 ? add(G4, "PASS", `teslim: en çok iki deneme, en kötü durumda ${first + pause + second} ms (< 10 sn)`) : add(G4, "FAIL", `teslim süre bütçesi 10 sn'yi aşıyor ya da okunamadı (${first}+${pause}+${second}, bütçe ${budget})`);
-  /status\s*>=\s*500/.test(del) && /408/.test(del) && /429/.test(del) && /'final'/.test(del) ? add(G4, "PASS", "teslim: yalnızca zaman aşımı, ağ hatası ve 5xx/408/429 yeniden denenir; 4xx kesindir") : add(G4, "FAIL", "teslim: yeniden deneme kuralı (5xx/408/429, 4xx kesin) bulunamadı");
-  // docs/adr/0027: isteğe bağlı SMTP yolu yalnızca webhook yokken, yalnızca TLS ile, sunucuda ve çift e-postasız çalışır.
   {
-    const smtp = exists("lib/server/smtp.ts") ? read("lib/server/smtp.ts") : "";
-    const status = exists("lib/server/delivery-status.ts") ? read("lib/server/delivery-status.ts") : "";
-    const next = exists("next.config.mjs") ? read("next.config.mjs") : "";
-    /const smtp = url \? null : smtpSettings\(/.test(del) && /import 'server-only'/.test(del) ? add(G4, "PASS", "SMTP: yalnızca CONTACT_WEBHOOK_URL yokken kullanılır (iki yol aynı anda çift e-posta üretmez) ve deliver.ts server-only") : add(G4, "FAIL", "lib/server/deliver.ts: SMTP yolu 'webhook yokken' koşuluna bağlı değil ya da server-only değil");
-    /requireTLS/.test(smtp) && /ignoreTLS/.test(smtp) && /messageId/.test(smtp) && /\\u0000-\\u001f/.test(smtp) ? add(G4, "PASS", "SMTP: TLS zorunlu (yalnızca loopback test sunucusu düz), Message-ID teslim kimliği, denetim karakterleri başlığa girmez") : add(G4, "FAIL", "lib/server/smtp.ts: requireTLS / loopback istisnası / messageId / denetim karakteri temizliği eksik");
-    /SMTP_USER/.test(status) && /SMTP_PASSWORD/.test(status) ? add(G4, "PASS", "SMTP: 'teslim bağlı mı' kararı SMTP girişini de sayar (form doğrudan e-posta kipinden çıkar)") : add(G4, "FAIL", "lib/server/delivery-status.ts SMTP girişini saymıyor");
-    /serverExternalPackages:\s*\[[^\]]*nodemailer/.test(next) ? add(G4, "PASS", "SMTP: nodemailer paketlenmez (serverExternalPackages)") : add(G4, "FAIL", "next.config.mjs: serverExternalPackages içinde nodemailer yok");
-    exists("tests/delivery/smtp.test.mjs") && /"delivery:verify"/.test(read("package.json")) ? add(G4, "PASS", "SMTP: sözleşme testleri var (npm run delivery:verify)") : add(G4, "FAIL", "tests/delivery/smtp.test.mjs ya da delivery:verify betiği yok");
-    /NEXT_PUBLIC_SMTP|NEXT_PUBLIC_BRIEFING_INBOX/.test(read(".env.example")) ? add(G4, "FAIL", ".env.example: SMTP sırrı NEXT_PUBLIC_ önekiyle tarayıcıya açılıyor") : add(G4, "PASS", "SMTP: hiçbir NEXT_PUBLIC_ SMTP değişkeni yok");
-  }
-  // docs/adr/0034: isteğe bağlı Telegram bildirimi yalnızca sunucuda çalışır, düz metin gönderir, jetonu hiçbir yere yazmaz, tek teslim bütçesini paylaşır ve işleyici olarak yedi dilde adlandırılır.
-  {
-    const tg = exists("lib/server/telegram.ts") ? read("lib/server/telegram.ts") : "";
-    const tgCode = tg.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-    const status = exists("lib/server/delivery-status.ts") ? read("lib/server/delivery-status.ts") : "";
-    const envExample = exists(".env.example") ? read(".env.example") : "";
-    !/parse_mode/.test(tgCode) && /link_preview_options/.test(tgCode) && /protect_content/.test(tgCode) && /redirect:\s*'error'/.test(tgCode) && /\\u0000-\\u001f/.test(tgCode) && /CHAT_ID\s*=\s*\/\^-\?\\d/.test(tgCode)
-      ? add(G4, "PASS", "Telegram: düz metin (parse_mode yok), bağlantı önizlemesi kapalı, tüm başvuru korumalı gönderilir, yönlendirme reddedilir, denetim karakterleri temizlenir, sohbet kimliği yalnızca sayısal (@kanal reddedilir)")
-      : add(G4, "FAIL", "lib/server/telegram.ts: parse_mode kullanılıyor ya da önizleme / koruma / yönlendirme / denetim karakteri / sayısal sohbet kimliği kuralı eksik");
-    !/console\./.test(tgCode) && !/console\.\w+\([^)]*(?:\.token\b|\$\{[^}]*token)/i.test(del)
-      ? add(G4, "PASS", "Telegram: jeton hiçbir günlük satırına ve hata iletisine yazılmaz (istek adresi jetonu taşır; telegram.ts console kullanmaz)")
-      : add(G4, "FAIL", "Telegram: telegram.ts console kullanıyor ya da deliver.ts'te bir günlük satırı jetona değiniyor");
-    /kind:\s*'summary'/.test(del) && /kind:\s*'full'/.test(del) && /primaryFailed:\s*primary\s*!==\s*null/.test(del) && /telegramSettings\(process\.env\)/.test(del)
-      ? add(G4, "PASS", "Telegram: webhook/SMTP varken yalnızca uyarı (ad, e-posta ve mesaj yok); tüm başvuru yalnızca tek yol Telegram'sa ya da normal yol başarısız olduysa gider ve başarısızlığı adıyla söyler")
-      : add(G4, "FAIL", "lib/server/deliver.ts: Telegram uyarı (summary) / tam (full) ayrımı ya da primaryFailed bulunamadı");
-    /BUDGET_MS\s*-\s*TELEGRAM_RESERVE_MS/.test(del) && ms("TELEGRAM_RESERVE_MS") > 0 && ms("TELEGRAM_RESERVE_MS") < budget
-      ? add(G4, "PASS", `Telegram: webhook/SMTP ile aynı tek bütçeyi paylaşır (${budget - ms("TELEGRAM_RESERVE_MS")} ms + ${ms("TELEGRAM_RESERVE_MS")} ms = ${budget} ms, < 10 sn)`)
-      : add(G4, "FAIL", "lib/server/deliver.ts: Telegram payı tek teslim bütçesinden ayrılmıyor (BUDGET_MS - TELEGRAM_RESERVE_MS)");
-    /telegramSettings\(process\.env\)/.test(status)
-      ? add(G4, "PASS", "Telegram: 'teslim bağlı mı' kararı Telegram girişini de sayar (form doğrudan e-posta kipinden çıkar)")
-      : add(G4, "FAIL", "lib/server/delivery-status.ts Telegram girişini saymıyor");
-    /TELEGRAM_BOT_TOKEN=/.test(envExample) && !/NEXT_PUBLIC_TELEGRAM/.test(envExample) && /TELEGRAM_BOT_TOKEN/.test(read("scripts/audit-secrets.mjs")) && /TELEGRAM_BOT_TOKEN/.test(read("scripts/release-verify.mjs"))
-      ? add(G4, "PASS", "Telegram: .env.example açıklıyor, hiçbir NEXT_PUBLIC_ Telegram değişkeni yok; sır denetimi (audit:secrets) ve sürüm kapısı değişkeni tanıyor")
-      : add(G4, "FAIL", "Telegram: .env.example / scripts/audit-secrets.mjs / scripts/release-verify.mjs değişkeni tanımıyor ya da NEXT_PUBLIC_ önekiyle açılıyor");
-    exists("tests/delivery/telegram.test.mjs") && /telegram/.test(exists("scripts/delivery-verify.mjs") ? read("scripts/delivery-verify.mjs") : "") && /delivery-verify\.mjs/.test(read("package.json"))
-      ? add(G4, "PASS", "Telegram: sözleşme testleri var (npm run delivery:verify; TypeScript derlenip çalıştığı için Node 20.19'da da geçer)")
-      : add(G4, "FAIL", "tests/delivery/telegram.test.mjs ya da scripts/delivery-verify.mjs yok");
-    const named = PUBLIC_LOCALES.filter((l) => {
-      const m = readJSON(`messages/${l}.json`);
-      return /Telegram/.test(m.Briefing?.contact?.micro ?? "") && /Telegram/.test(m.Legal?.p5 ?? "");
-    });
-    named.length === PUBLIC_LOCALES.length
-      ? add(G4, "PASS", "Telegram: rıza satırında (Briefing.contact.micro) ve gizlilik metninin işleyici bölümünde (Legal.p5) yedi dilde işleyici olarak adlandırılmış")
-      : add(G4, "FAIL", `Telegram kodu var ama işleyici olarak adlandırılmayan dil(ler): ${PUBLIC_LOCALES.filter((l) => !named.includes(l)).join(", ")} (Briefing.contact.micro ve Legal.p5)`);
-  }
-  // docs/adr/0028: kopyalama düğmesi dürüst adlandırılır ve elle yedeği vardır (Çizim 01 ve onun rakam kontrolleri 30.11.2026'da silindi, ADR 0039).
-  {
-    const route = exists("app/api/briefing/route.ts") ? read("app/api/briefing/route.ts") : "";
-    const form = exists("components/sections/Briefing.tsx") ? read("components/sections/Briefing.tsx") : "";
-    /clipboard\.writeText/.test(form) && /execCommand\('copy'\)/.test(form) && /readOnly/.test(form) && /copyFailed/.test(form) ? add(G4, "PASS", "Kopyalama: pano API'si, seçimle kopyalama yedeği ve elle seçilecek salt okunur metin var") : add(G4, "FAIL", "components/sections/Briefing.tsx: kopyalama düğmesinin pano/yedek/elle seçim yolu eksik");
-    /"copyText"\s*:\s*"[^"]*[Ee]ncrypt/i.test(read("messages/en.json")) ? add(G4, "FAIL", "Kopyalama düğmesi 'şifreli' diye adlandırılmış: pano metni düz metindir, şifrelenmez") : add(G4, "PASS", "Kopyalama düğmesi dürüst adlandırılmış (düz metin; 'encrypted' denmiyor)");
-  }
-  // docs/adr/0031: bütçe adımındaki "bu düzeyde genellikle yer alanlar" bloğu kaydırmaz (görünmez katman yüksekliği sabitler) ve söylediği her
-  // bileşenin depoda kodu ve testi vardır; kurucu cümlesi yedi dilde bulunur.
-  {
-    const css = exists("app/globals.css") ? read("app/globals.css") : "";
-    const form = exists("components/sections/Briefing.tsx") ? read("components/sections/Briefing.tsx") : "";
-    /\.scope-ghost\s*\{[^}]*visibility:\s*hidden/.test(css) && /\.scope-ghost,\s*\.scope-live\s*\{[^}]*grid-area:\s*1\s*\/\s*1/.test(css) && /className="scope-ghost" aria-hidden="true"/.test(form) && /className="scope-live" role="status" aria-live="polite"/.test(form) ? add(G4, "PASS", "bütçe adımı: kapsam bloğu tüm varyantları aynı ızgara hücresinde görünmez tutar (yükseklik sabit, CLS 0), görünmez katman ekran okuyucudan gizli, görünen katman polite status") : add(G4, "FAIL", "bütçe adımının kapsam bloğu yükseklik sabitleyen yapıda değil (.scope-ghost visibility:hidden + aynı hücre + aria-hidden / role=status)");
     const csp = exists("lib/security/csp.ts") ? read("lib/security/csp.ts") : "";
-    const claims = [
-      [/idempotency-key/i.test(del) && /sha256=/.test(del), "imzalı webhook ve idempotent teslim (lib/server/deliver.ts)"],
-      [/CSP_MODE[^=]*=\s*process\.env\.CSP_MODE === 'report-only' \? 'report-only' : 'enforce'/.test(csp), "uygulanan Content-Security-Policy (lib/security/csp.ts)"],
-    ];
-    const missingClaims = claims.filter(([ok]) => !ok).map(([, what]) => what);
-    missingClaims.length === 0 ? add(G4, "PASS", "kapsam bloğundaki teknik iddiaların depoda kodu ve testi var: idempotent teslim, uygulanan CSP (imza/mühür ve referans kuyruk 30.11.2026'da silindi, ADR 0039)") : add(G4, "FAIL", `kapsam bloğu depoda karşılığı olmayan bileşen söylüyor: ${missingClaims.join("; ")}`);
-    const lacking = PUBLIC_LOCALES.filter((l) => { const m = readJSON(`messages/${l}.json`); return !(m.Studio?.founding && m.Studio?.foundingLabel && ["t1", "t2", "t3"].every((t) => [1, 2, 3].every((n) => m.Briefing?.budget?.[`${t}s${n}`]))); });
-    lacking.length === 0 ? add(G4, "PASS", "kurucu cümlesi ve her düzeyin üç satırı yedi dilde var") : add(G4, "FAIL", `kurucu cümlesi ya da kapsam satırları eksik: ${lacking.join(", ")}`);
+    /CSP_MODE[^=]*=\s*process\.env\.CSP_MODE === 'report-only' \? 'report-only' : 'enforce'/.test(csp) ? add(G4, "PASS", "uygulanan Content-Security-Policy (lib/security/csp.ts), CSP_MODE ile anında rapor kipine dönülebilir") : add(G4, "FAIL", "lib/security/csp.ts CSP_MODE kuralı yok");
+    !/TURNSTILE|cloudflare/.test(csp) && /'frame-src': \["'none'"\]/.test(csp) ? add(G4, "PASS", "CSP üçüncü taraf adı taşımaz ve hiçbir şeyi çerçevelemez (Turnstile formla silindi, ADR 0039)") : add(G4, "FAIL", "lib/security/csp.ts hâlâ Turnstile/üçüncü taraf kökeni taşıyor ya da frame-src 'none' değil");
+    const lacking = PUBLIC_LOCALES.filter((l) => { const m = readJSON(`messages/${l}.json`); return !(m.Studio?.founding && m.Studio?.foundingLabel); });
+    lacking.length === 0 ? add(G4, "PASS", "kurucu cümlesi yedi dilde var (docs/adr/0031)") : add(G4, "FAIL", `kurucu cümlesi eksik: ${lacking.join(", ")}`);
   }
   // docs/adr/0032: mimari Ar-Ge numunesi (studio-site; fail-safe-queue 30.11.2026'da kurumsal katmanla silindi, ADR 0039). Rakamları ölçülmüştür (lib/metrics.ts), metinlerde yazılı rakam yoktur;
   // sitenin hiçbir metninde ölçülmemiş bir kare bütçesi ("14 ms") ya da kanıtsız sertifika/SLA iddiası bulunmaz; yedi dilde bir sayfa, site haritasında.
@@ -727,7 +622,7 @@ const G9 = "9. Kök adres, Hero ve kimlik";
   if (lost.length) add(G9, "FAIL", `kök adres/hero dosyası yok: ${lost.join(", ")}`);
   else {
     const code = (f) => stripComments(read(f));
-    const proxy = code("proxy.ts"), page = code("app/[locale]/page.tsx"), crawlers = code("lib/crawlers.ts"), schema = code("lib/schemas/briefing.ts");
+    const proxy = code("proxy.ts"), page = code("app/[locale]/page.tsx"), crawlers = code("lib/crawlers.ts");
     const css = stripComments(read("app/globals.css"));
     // 1) Seçim yalnızca adreste: çerez ve tarayıcı depolaması yok (CLAUDE.md "i18n ve pazar").
     const storage = ["proxy.ts", "lib/market.ts", "lib/crawlers.ts"].filter((f) => /document\.cookie|localStorage|sessionStorage|indexedDB/.test(code(f)));
@@ -754,7 +649,7 @@ const G9 = "9. Kök adres, Hero ve kimlik";
       ? add(G9, "PASS", "footer her yayındaki dile hreflang'li düz bağlantı veriyor (kapı gittikten sonra JS'siz dil değişimi)")
       : add(G9, "FAIL", "footer dil bağlantıları eksik: JS'siz ziyaretçi dilini değiştiremez");
     // 6) Pazar beyaz listeli, yalnızca yayındaki diller.
-    /parseMarket\(/.test(code("components/layout/LanguageSwitcher.tsx")) && /z\.enum\(MARKETS\)/.test(schema) ? add(G9, "PASS", "pazar beyaz listeli (parseMarket, başvuru şeması z.enum)") : add(G9, "FAIL", "pazar parametresi beyaz listeyle doğrulanmıyor");
+    /parseMarket\(/.test(code("components/layout/LanguageSwitcher.tsx")) ? add(G9, "PASS", "pazar beyaz listeli (parseMarket)") : add(G9, "FAIL", "pazar parametresi beyaz listeyle doğrulanmıyor");
     /googlebot/i.test(crawlers) && !/lighthouse|pagespeed/i.test(crawlers) ? add(G9, "PASS", "bot listesi arama motorlarını tanıyor; Lighthouse bilerek listede değil (ölçtüğü şeyi görür)") : add(G9, "FAIL", "bot listesi eksik ya da Lighthouse/PageSpeed bota sayılıyor");
     // 7) Logo saf platin: şampanya, parlama ya da gölge yok (brand/README.md).
     const logoRule = /\.(?:hero-monogram|hero-wordmark|logo)\b[^{}]*\{[^{}]*(?:champagne|212\s+197\s+169|#d4c5a9|box-shadow|drop-shadow|gradient)[^{}]*\}/i.test(css);
@@ -772,46 +667,30 @@ const G9 = "9. Kök adres, Hero ve kimlik";
   }
 }
 
-/* ───────── 10) Nitelik eşiği, pazarlar ve para birimi (docs/adr/0016) ───────── */
-const G10 = "10. Nitelik eşiği, pazarlar ve para birimi";
+/* ───────── 10) Pazarlar (docs/adr/0016, 0018; fiyat katmanı 30.11.2026'da silindi, ADR 0039) ───────── */
+const G10 = "10. Pazarlar (fiyat katmanı silindi, ADR 0039)";
 {
-  const need = ["lib/pricing.ts", "lib/market.ts", "lib/briefing.ts", "components/sections/Briefing.tsx", "lib/schemas/briefing.ts"];
+  const need = ["lib/market.ts"];
   const lost = need.filter((f) => !exists(f));
   if (lost.length) add(G10, "FAIL", `dosya yok: ${lost.join(", ")}`);
   else {
     const code = (f) => stripComments(read(f));
-    const pricing = code("lib/pricing.ts"), market = code("lib/market.ts"), briefing = code("lib/briefing.ts"), form = code("components/sections/Briefing.tsx"), schema = code("lib/schemas/briefing.ts");
-    // 1) Yedi pazar (ADR 0018), her birinin para birimi ve asgari tutarı; ABD tabanı 25.000 USD (sahibin kararı 13.10.2026). Bir para biriminin tek tabanı olur.
+    const market = code("lib/market.ts");
+    // 1) Yedi pazar (ADR 0018). Fiyat satırları, basamaklar ve bütçe kodları (lib/pricing.ts, lib/briefing.ts, form, şema) 30.11.2026'da silindi (ADR 0039).
     const markets = [...(/MARKETS\s*=\s*\[([^\]]*)\]/.exec(market)?.[1] ?? "").matchAll(/'([a-z]+)'/g)].map((m) => m[1]);
-    const rows = Object.fromEntries([...pricing.matchAll(/\b(us|tr|me|dach|fr|wealth|asia):\s*\{\s*currency:\s*'([A-Z]{3})',\s*floor:\s*([\d_]+)\s*\}/g)].map((m) => [m[1], { currency: m[2], floor: Number(m[3].replaceAll("_", "")) }]));
-    JSON.stringify(markets) === JSON.stringify(["us", "tr", "me", "dach", "fr", "wealth", "asia"]) && markets.every((m) => rows[m]) ? add(G10, "PASS", `yedi pazar ve fiyat satırları: ${markets.map((m) => `${m} ${rows[m].currency} ${rows[m].floor}`).join(", ")}`) : add(G10, "FAIL", `pazarlar ya da fiyat satırları tutmuyor (pazarlar: ${markets.join(",")}; satırlar: ${Object.keys(rows).join(",")})`);
-    const floors = {}; for (const m of markets) if (rows[m]) (floors[rows[m].currency] ??= new Set()).add(rows[m].floor);
-    Object.values(floors).every((set) => set.size === 1) && Object.keys(floors).sort().join(",") === "AED,EUR,TRY,USD" ? add(G10, "PASS", "yedi pazar dört para birimini paylaşır (USD, EUR, AED, TRY) ve her para biriminin tek tabanı var") : add(G10, "FAIL", `aynı para birimi için farklı taban ya da eksik para birimi (${Object.entries(floors).map(([c, set]) => `${c}: ${[...set].join("/")}`).join("; ")})`);
-    rows.us?.currency === "USD" && rows.us?.floor === 50000 ? add(G10, "PASS", "ABD asgari tutarı USD 50.000 (sahibin kararı, 14.10.2026; 13.10.2026'da 25.000 idi)") : add(G10, "FAIL", "ABD asgari tutarı USD 50.000 değil (CLAUDE.md kararı değişmeden değiştirilemez)");
-    // Basamaklar asgari tutarın 1×-2×, 2×-5× ve 5× üstü (dolarda 50.000-100.000, 100.000-250.000, 250.000+; sahibin kararı 14.10.2026).
-    const bands = [...(/const BANDS = \[([\s\S]*?)\] as const/.exec(pricing)?.[1] ?? "").matchAll(/id:\s*'(t\d)',\s*from:\s*(\d+),\s*to:\s*(\d+|null)/g)].map((m) => `${m[1]}:${m[2]}-${m[3]}`).join(" ");
-    bands === "t1:1-2 t2:2-5 t3:5-null" ? add(G10, "PASS", "basamaklar asgari tutarın 1×-2×, 2×-5× ve 5× üstü (USD 50.000-100.000, 100.000-250.000, 250.000+)") : add(G10, "FAIL", `basamak katları yanlış (${bands || "okunamadı"}); beklenen t1:1-2 t2:2-5 t3:5-null`);
-    // 2) Kur karşılıklarının tarihi ve gözden geçirme günü; geçtiyse uyar (çeyrekte bir).
-    const review = /PRICING_NEXT_REVIEW\s*=\s*'(\d{4}-\d{2}-\d{2})'/.exec(pricing)?.[1], asOf = /PRICING_AS_OF\s*=\s*'(\d{4}-\d{2}-\d{2})'/.exec(pricing)?.[1];
-    !review || !asOf ? add(G10, "FAIL", "lib/pricing.ts kur tarihini (PRICING_AS_OF) ya da bir sonraki gözden geçirmeyi (PRICING_NEXT_REVIEW) taşımıyor")
-      : new Date(review) < new Date() ? add(G10, "WARN", `fiyat karşılıklarının gözden geçirme günü geçti (${review}); kuru yeniden alıp lib/pricing.ts'i güncelleyin`) : add(G10, "PASS", `fiyat karşılıkları ${asOf} kuruyla, bir sonraki gözden geçirme ${review}`);
-    // 3) Bütçe kodları yalnızca asgari tutarın üstündeki üç basamak; eski kodlar ve "taban altı" sunucuda yok.
-    const budgets = [...(/BUDGETS\s*=\s*\[([^\]]*)\]/.exec(briefing)?.[1] ?? "").matchAll(/'([a-z0-9]+)'/g)].map((m) => m[1]);
-    JSON.stringify(budgets) === JSON.stringify(["t1", "t2", "t3"]) && /z\.enum\(BUDGETS\)/.test(schema) && !/under/.test(schema) ? add(G10, "PASS", "sunucu yalnızca t1, t2, t3 kabul eder (taban altı için kod yok)") : add(G10, "FAIL", `bütçe kodları ya da şema yanlış (kodlar: ${budgets.join(",")})`);
-    const oldCodes = [...walk(abs("app"), [".ts", ".tsx"]), ...walk(abs("components"), [".tsx"]), ...walk(abs("lib"), [".ts", ".tsx"])].filter((f) => /['"](?:b5|b10|b20|talk)['"]/.test(stripComments(fs.readFileSync(f, "utf8")))).map(rel);
-    oldCodes.length ? add(G10, "FAIL", `eski bütçe kodu kaynakta: ${oldCodes.join(", ")}`) : add(G10, "PASS", "eski bütçe kodları (b5, b10, b20, talk) kaynakta yok");
-    // 4) Form: yatırım ilk adım ve yalnızca asgari tutar ve üstü üç seçenek var; "altı" seçeneği yok (sahibin kararı 14.10.2026).
-    /step === 1[\s\S]{0,260}t\.budget\.title/.test(form) && /BUDGETS\.map/.test(form) && !/'under'/.test(form) && !/declined/.test(form) ? add(G10, "PASS", "formun ilk adımı yatırım ve yalnızca üç basamak sunar (asgari tutar ve üstü); daha düşük bir seçenek yok") : add(G10, "FAIL", "yatırım ilk adım değil ya da formda asgari tutarın altında bir seçenek var");
+    JSON.stringify(markets) === JSON.stringify(["us", "tr", "me", "dach", "fr", "wealth", "asia"]) ? add(G10, "PASS", `yedi pazar: ${markets.join(", ")}`) : add(G10, "FAIL", `pazar listesi değişmiş: ${markets.join(", ") || "okunamadı"}`);
+    const priceFiles = ["lib/pricing.ts", "lib/briefing.ts", "components/sections/Briefing.tsx", "components/sections/BriefingSection.tsx", "lib/schemas/briefing.ts", "app/api/briefing/route.ts"].filter((f) => exists(f));
+    priceFiles.length ? add(G10, "FAIL", `fiyat/form katmanı dosyası geri gelmiş: ${priceFiles.join(", ")}`) : add(G10, "PASS", "fiyat tabanı ve başvuru formu depoda yok (ADR 0039); hiçbir bayrak geri getirmez");
     // 5) Para birimi ve tutarlar yalnızca lib/pricing.ts'ten: çeviri dosyalarında tutar yok ("fiyat listesi yayınlanmaz").
     const amount = /(?:[$€₺]\s?\d|\d[\d.,]*\s?(?:USD|EUR|AED|TRY|TL|\$|€|₺))|\bAED\s?\d/;
     const withAmounts = PUBLIC_LOCALES.flatMap((l) => Object.entries((function flat(o, p = "", out = {}) { for (const [k, v] of Object.entries(o)) typeof v === "object" && v ? flat(v, `${p}${k}.`, out) : (out[`${p}${k}`] = v); return out; })(readJSON(`messages/${l}.json`))).filter(([, v]) => typeof v === "string" && amount.test(v)).map(([k]) => `${l}:${k}`));
-    withAmounts.length ? add(G10, "FAIL", `çeviride sabit tutar var (tutar yalnızca lib/pricing.ts'ten gelir): ${withAmounts.slice(0, 4).join(", ")}`) : add(G10, "PASS", "çeviri dosyalarında sabit tutar yok: tutarlar lib/pricing.ts'ten biçimlenir (Intl)");
+    withAmounts.length ? add(G10, "FAIL", `çeviride sabit tutar var (fiyat yayınlanmaz): ${withAmounts.slice(0, 4).join(", ")}`) : add(G10, "PASS", "çeviri dosyalarında sabit tutar yok: site fiyat yayınlamaz");
     // 6) Her pazarın önerdiği dil yayındaki yedi dilden biridir ve her dil tam bir pazarın dilidir (bire bir; ADR 0018).
     const dl = Object.fromEntries([...(/MARKET_DEFAULT_LOCALE[^=]*=\s*\{([^}]*)\}/.exec(market)?.[1] ?? "").matchAll(/(\w+):\s*'(\w+)'/g)].map((m) => [m[1], m[2]]));
     const dlValues = Object.values(dl);
     markets.every((m) => dl[m] && PUBLIC_LOCALES.includes(dl[m])) && new Set(dlValues).size === PUBLIC_LOCALES.length && PUBLIC_LOCALES.every((l) => dlValues.includes(l)) ? add(G10, "PASS", `pazarların önerdiği diller yayındaki yedi dildir, bire bir (${markets.map((m) => `${m}: ${dl[m]}`).join(", ")})`) : add(G10, "FAIL", "MARKET_DEFAULT_LOCALE yayında olmayan bir dile işaret ediyor, bir dil birden çok pazarda ya da bir pazar eksik");
-    // 7) Eski ?m=int bağlantıları hâlâ geçerli (dolar pazarı); API'de 'int' yok.
-    /LEGACY[^=]*=\s*\{\s*int:\s*'us',\s*eu:\s*'dach'\s*\}/.test(market) && !/'int'|'eu'/.test(schema) ? add(G10, "PASS", "eski ?m=int ve ?m=eu bağlantıları geçerli kalır (dolar ve Almanca/euro pazarı), API değeri değildir") : add(G10, "FAIL", "eski ?m=int / ?m=eu eşlemesi yok ya da API bu değerleri kabul ediyor");
+    // 7) Eski ?m=int bağlantıları hâlâ geçerli (dolar pazarı).
+    /LEGACY[^=]*=\s*\{\s*int:\s*'us',\s*eu:\s*'dach'\s*\}/.test(market) ? add(G10, "PASS", "eski ?m=int ve ?m=eu bağlantıları geçerli kalır (dolar ve Almanca/euro pazarı)") : add(G10, "FAIL", "lib/market.ts LEGACY eşlemesi (int -> us, eu -> dach) yok");
   }
 }
 
@@ -974,10 +853,10 @@ const G12 = "12. Üretim performansı (kurumsal kanıt 30.11.2026'da silindi, AD
     /content-visibility:\s*auto/.test(cvRule) && /contain-intrinsic-block-size:\s*auto\b/.test(cvRule) && /\.cv\[data-cv-prime\]/.test(css) && /:has\(:target\)/.test(css)
       ? add(G12, "PASS", "film altındaki bloklar yakına gelene kadar atlanır: content-visibility: auto, hatırlanan boyut (contain-intrinsic-block-size: auto), çapa ve derin bağlantı için çizim kilidi")
       : add(G12, "FAIL", ".cv kuralı content-visibility: auto, contain-intrinsic-block-size: auto, .cv[data-cv-prime] ya da :has(:target) eksik");
-    const owners = [["components/sections/Architecture.tsx", "architecture"], ["components/sections/Showcase.tsx", "showcase"], ["components/sections/Studio.tsx", "studio"], ["components/sections/BriefingSection.tsx", "briefing"], ["components/sections/Closing.tsx", "closing"], ["components/layout/Footer.tsx", "footer"]];
+    const owners = [["components/sections/Architecture.tsx", "architecture"], ["components/sections/Showcase.tsx", "showcase"], ["components/sections/Studio.tsx", "studio"], ["components/sections/Closing.tsx", "closing"], ["components/layout/Footer.tsx", "footer"]];
     const missing = owners.filter(([f, name]) => !new RegExp(`className="[^"]*\\bcv cv-${name}\\b`).test(read(f))).map(([, name]) => name);
     missing.length === 0 && !/className="[^"]*\bcv\b/.test(read("components/sections/Hero.tsx")) && !/className="[^"]*\bcv\b/.test(read("components/sections/Film.tsx"))
-      ? add(G12, "PASS", "altı blok (Architecture, Showcase, Studio, Briefing, Closing, footer) cv sınıfını taşır; hero ve film (betikle ölçülen yapışkan sahneler) taşımaz")
+      ? add(G12, "PASS", "beş blok (Architecture, Showcase, Studio, Closing, footer) cv sınıfını taşır; hero ve film (betikle ölçülen yapışkan sahneler) taşımaz")
       : add(G12, "FAIL", `cv sınıfı eksik: ${missing.join(", ") || "-"}, ya da hero/film cv taşıyor`);
     const users = ["lib/enhance/smooth-scroll.ts", "components/sections/BreakdownDialog.tsx", "lib/enhance/content-visibility.ts", "components/sections/AnchorPrime.tsx"].filter((f) => !/holdLayoutBefore/.test(code(f)));
     users.length === 0 ? add(G12, "PASS", "her kaydırma yolu (Lenis, yerel çapa, diyalog bağlantısı, yumuşak gezinti) hedefin üstündeki bölümleri önce gerçek hale getirir (lib/cv.ts)") : add(G12, "FAIL", `holdLayoutBefore kullanmayan kaydırma yolu: ${users.join(", ")}`);
@@ -999,9 +878,9 @@ const G12 = "12. Üretim performansı (kurumsal kanıt 30.11.2026'da silindi, AD
     /new IntersectionObserver/.test(code("components/sections/ShowcaseStrip.tsx")) && /previous\.start === start/.test(code("components/sections/ShowcaseStrip.tsx"))
       ? add(G12, "PASS", "ShowcaseStrip ilk ölçümünü yakına gelince yapar ve aynı değer için yeniden çizmez")
       : add(G12, "FAIL", "ShowcaseStrip hâlâ yüklemede ölçüyor ya da eşit durumda yeniden çiziyor");
-    /useMemo/.test(code("components/i18n/ClientI18n.tsx")) && /useMemo/.test(code("components/sections/Briefing.tsx")) && /moneyFormats/.test(code("lib/pricing.ts"))
-      ? add(G12, "PASS", "i18n bağlamı ve briefing türetilmiş değerleri useMemo/useCallback ile sabit; para biçimleyicisi dil+para birimi başına bir kez kurulur")
-      : add(G12, "FAIL", "ClientI18n/Briefing memoization ya da pricing biçimleyici önbelleği eksik");
+    /useMemo/.test(code("components/i18n/ClientI18n.tsx"))
+      ? add(G12, "PASS", "i18n bağlamı useMemo ile sabit (briefing ve fiyat biçimleyicisi 30.11.2026'da silindi, ADR 0039)")
+      : add(G12, "FAIL", "ClientI18n memoization eksik");
     /built\s*\?/.test(code("components/layout/LanguageSwitcher.tsx")) && /aria-controls=\{built/.test(read("components/layout/LanguageSwitcher.tsx"))
       ? add(G12, "PASS", "dil menüsü ilk ilgide kurulur (kapalıyken inert ve görünmez, her dilde yazı tipi araması isterdi); tetikleyici olmayan menüyü göstermez")
       : add(G12, "FAIL", "dil menüsü hâlâ yüklemede çiziliyor");
@@ -1041,21 +920,16 @@ const G12 = "12. Üretim performansı (kurumsal kanıt 30.11.2026'da silindi, AD
 /* ───────── 13) Satışa hazır sürüm (docs/adr/0035): bayraklar, kodda e-posta yok, sözler yok ───────── */
 const G13 = "13. Satışa hazır sürüm (ADR 0035)";
 {
-  const need = ["lib/flags.ts", "lib/contact.ts", "lib/site.ts", "lib/server/cta.ts", "components/sections/LegalNotice.tsx", "app/api/briefing/route.ts", "app/[locale]/page.tsx"];
+  const need = ["lib/flags.ts", "lib/contact.ts", "lib/site.ts", "lib/server/cta.ts", "components/sections/LegalNotice.tsx", "app/[locale]/page.tsx"];
   const lost = need.filter((f) => !exists(f));
   if (lost.length) add(G13, "FAIL", `dosya yok: ${lost.join(", ")}`);
   else {
     const code = (f) => stripComments(read(f));
-    // 1) İki bayrak da varsayılan KAPALI (yalnızca "true" ve "1" açar); form fiyat sorusuyla başladığından briefing bayrağı fiyat bayrağına bağlıdır.
+    // 1-2) Fiyat ve briefing bayrakları, form bölümü ve /api/briefing 30.11.2026'da silindi (ADR 0039): depoda yoklar ve hiçbir bayrak geri getirmez.
     const flags = code("lib/flags.ts");
-    /const on = \(value: string \| undefined\): boolean => value === 'true' \|\| value === '1'/.test(flags) && /SHOW_PRICING = on\(process\.env\.NEXT_PUBLIC_SHOW_PRICING\)/.test(flags) && /BRIEFING_ENABLED = briefingRequested && SHOW_PRICING/.test(flags)
-      ? add(G13, "PASS", "fiyat ve briefing bayrakları varsayılan kapalı (yalnızca 'true' ve '1' açar); form yalnızca fiyat bayrağı da açıksa açılır")
-      : add(G13, "FAIL", "lib/flags.ts bayrakları varsayılan kapalı tutmuyor ya da briefing bayrağını fiyat bayrağına bağlamıyor");
-    // 2) Form kapalıyken bölüm sayfada yok ve API her yöntemde 404.
-    const home = code("app/[locale]/page.tsx"), route = code("app/api/briefing/route.ts");
-    /BRIEFING_ENABLED \? <BriefingSection \/> : null/.test(home) && /if \(!BRIEFING_ENABLED\) return notFound\(\)/.test(route) && ["GET", "HEAD", "PUT", "PATCH", "DELETE", "OPTIONS"].every((m) => new RegExp(`export const ${m} = other`).test(route)) && /BRIEFING_ENABLED \? methodNotAllowed\(\) : notFound\(\)/.test(route)
-      ? add(G13, "PASS", "form kapalıyken ana sayfada briefing bölümü yok ve /api/briefing her yöntemde 404; açıkken GET 405 olarak kalır")
-      : add(G13, "FAIL", "briefing bölümü ya da /api/briefing bayrağa bağlı değil");
+    !/SHOW_PRICING|BRIEFING_ENABLED/.test(flags) && !exists("app/api/briefing/route.ts") && !exists("components/sections/BriefingSection.tsx") && !/BriefingSection|BRIEFING_ENABLED/.test(code("app/[locale]/page.tsx"))
+      ? add(G13, "PASS", "fiyat ve briefing bayrakları, form bölümü ve /api/briefing depoda yok (ADR 0039)")
+      : add(G13, "FAIL", "fiyat/briefing bayrağı, form bölümü ya da /api/briefing geri gelmiş");
     // 3) Kodda e-posta adresi yok: yorumlar dışında app, components, lib, i18n ve proxy.ts'te adres kalıbı geçmez; adres NEXT_PUBLIC_CONTACT_EMAIL'dan gelir.
     const address = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/;
     const files = [...walk(abs("app"), [".ts", ".tsx"]), ...walk(abs("components"), [".tsx", ".ts"]), ...walk(abs("lib"), [".ts", ".tsx"]), ...walk(abs("i18n"), [".ts"]), abs("proxy.ts")].filter((f) => fs.existsSync(f));
@@ -1092,19 +966,16 @@ const G13 = "13. Satışa hazır sürüm (ADR 0035)";
     for (const l of ["en", "tr"]) for (const [k, v] of Object.entries(flat(readJSON(`messages/${l}.json`)))) if (typeof v === "string" && returnPromise.test(v)) returns.push(`${l}:${k}`);
     returns.length === 0 ? add(G13, "PASS", "EN ve TR metinlerinde getiri sözü yok (High-ROI, ROI, yatırım getirisi): vaka sayfasının dördüncü bölümü 'Measured impact' ve etkinin nasıl belirleneceğini anlatır, bir sonuç vaat etmez")
       : add(G13, "FAIL", `ölçülmemiş getiri sözü: ${returns.slice(0, 5).join(", ")}`);
-    // 5c) Form kapalıyken Numune 01 ve ikinci olgu canlı bir form varmış izlenimi vermez: "Reference architecture" etiketi ve formsuz metin bayrağa bağlıdır (Çizim 01 silindi, ADR 0039).
+    // 5c) Numune 01 'Reference architecture' diye etiketlenir ve ikinci olgu bir form adlandırmaz (form silindi, ADR 0039).
     const studioSrc = code("components/sections/Studio.tsx"), specimenSrc = code("lib/server/specimen.ts");
-    ["en", "tr"].every((l) => { const m = readJSON(`messages/${l}.json`); return m.Studio?.f2TextNoForm && m.Specimen?.studioSite?.tagReference; }) && /n === 2 && !BRIEFING_ENABLED \? t\('f2TextNoForm'\)/.test(studioSrc) && /!BRIEFING_ENABLED \? t\('studioSite\.tagReference'\)/.test(specimenSrc)
-      ? add(G13, "PASS", "form kapalıyken Numune 01 'Reference architecture' (TR 'Referans mimari') diye etiketlenir ve ikinci olgu bot denetimi olan bir form adlandırmaz")
-      : add(G13, "FAIL", "Numune 01 etiketi ya da formsuz ikinci olgu bayrağa bağlı değil");
+    ["en", "tr"].every((l) => { const m = readJSON(`messages/${l}.json`); return m.Studio?.f2TextNoForm && m.Specimen?.studioSite?.tagReference; }) && /t\('f2TextNoForm'\)/.test(studioSrc) && /t\('studioSite\.tagReference'\)/.test(specimenSrc)
+      ? add(G13, "PASS", "Numune 01 'Reference architecture' (TR 'Referans mimari') diye etiketlenir ve ikinci olgu bot denetimi olan bir form adlandırmaz")
+      : add(G13, "FAIL", "Numune 01 etiketi ya da formsuz ikinci olgu eksik");
     // 5d) İletişim adresi, e-posta çağrısının yanında düz metin olarak da görünür (mailto açmayan tarayıcı için): hero (form kapalıyken), footer ve vaka çağrısı.
     /select-all/.test(code("components/sections/Hero.tsx")) && /select-all/.test(code("components/layout/Footer.tsx")) && /data\.cta\.email/.test(code("components/sections/BreakdownView.tsx")) && /email: HAS_CONTACT \? CONTACT_EMAIL : ''/.test(code("lib/server/cta.ts"))
       ? add(G13, "PASS", "adres, e-posta çağrılarının yanında düz metin olarak da görünür (hero, footer, vaka çağrısı; kapanış bölümünde zaten vardı)")
       : add(G13, "FAIL", "iletişim adresi hero, footer ya da vaka çağrısında düz metin olarak görünmüyor");
-    // 6) Fiyatı olan her yer bayrağa bağlı: kapı gittiğinden beri tutarı yalnızca başvuru formu yazar ve form fiyat bayrağı olmadan açılmaz (lib/flags.ts); chip'ler (NDA, yanıt süresi) bölümde yok.
-    /BRIEFING_ENABLED = briefingRequested && SHOW_PRICING/.test(code("lib/flags.ts")) && /BRIEFING_ENABLED \? <BriefingSection \/> : null/.test(code("app/[locale]/page.tsx")) && !/chipNda|chipPerson/.test(code("components/sections/BriefingSection.tsx"))
-      ? add(G13, "PASS", "tutarı yazan tek yer (başvuru formu) fiyat bayrağına bağlı; NDA ve yanıt süresi çipleri sayfada çizilmez")
-      : add(G13, "FAIL", "tutar fiyat bayrağına bağlı değil ya da NDA/yanıt süresi çipleri hâlâ çiziliyor");
+    // 6) Tutar yazan tek yer (başvuru formu) 30.11.2026'da silindi (ADR 0039); sayfada tutar olmadığı G10'da ve sürüm hijyeni taramasında (smoke) sınanır.
   }
 }
 

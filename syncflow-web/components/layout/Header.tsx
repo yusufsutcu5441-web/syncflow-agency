@@ -4,32 +4,23 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { Logo } from '@/components/ui/Logo';
 import type { AppLocale } from '@/i18n/routing';
 import { writeHref } from '@/lib/contact';
-import { BRIEFING_ENABLED } from '@/lib/flags';
 import { withLocale } from '@/lib/i18n-paths';
 import { SECTION_IDS } from '@/lib/site';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
 /**
  * The buyer's four words, in the order the page now reads (27.11.2026, docs/adr/0038 §24): the work, how it is made, how to
- * reach us, and the technical part for those who want it. The briefing link exists only while the form is offered (lib/flags.ts).
+ * reach us, and the technical part for those who want it (the briefing link went with the form, docs/adr/0039).
  * `architecture` and `studio` are no longer in this bar but both anchors still resolve, and the footer still links them.
  */
-const NAV: readonly (keyof typeof SECTION_IDS)[] = BRIEFING_ENABLED
-  ? ['showcase', 'process', 'contact', 'technical', 'briefing']
-  : ['showcase', 'process', 'contact', 'technical'];
+const NAV: readonly (keyof typeof SECTION_IDS)[] = ['showcase', 'process', 'contact', 'technical'];
 
 /**
- * Blueprint navigation: the B1 logo lockup left, the section links in the middle, language selector and the contact pill on the right. The pill
- * opens the briefing while the form is offered, and a mail to the studio otherwise (lib/contact.ts).
+ * Blueprint navigation: the B1 logo lockup left, the section links in the middle, language selector and the contact pill on the right. The pill is
+ * a mail to the studio (lib/contact.ts); with no address configured there is no pill.
  */
 export async function Header() {
-  const [nav, a11y, t, closing, locale] = await Promise.all([
-    getTranslations('Nav'),
-    getTranslations('A11y'),
-    getTranslations('Header'),
-    getTranslations('Closing'),
-    getLocale() as Promise<AppLocale>,
-  ]);
+  const [nav, a11y, closing, locale] = await Promise.all([getTranslations('Nav'), getTranslations('A11y'), getTranslations('Closing'), getLocale() as Promise<AppLocale>]);
   const mail = writeHref();
 
   return (
@@ -50,12 +41,7 @@ export async function Header() {
 
         <div className="flex items-center gap-2.5">
           <LanguageSwitcher />
-          {BRIEFING_ENABLED ? (
-            <Link href={withLocale(`/#${SECTION_IDS.briefing}`, locale)} prefetch={false} className="btn btn-ghost btn-sm hidden sm:inline-flex">
-              <span>{t('cta')}</span>
-              <ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" className="icon-dir" />
-            </Link>
-          ) : mail ? (
+          {mail ? (
             <a href={mail} className="btn btn-ghost btn-sm hidden sm:inline-flex">
               <span>{closing('emailLabel')}</span>
               <ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" className="icon-dir" />

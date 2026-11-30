@@ -6,13 +6,12 @@
  *                                        then a production server on :3190 with the HTTP smoke test, the CSP/console check and the complete browser flow
  *   npm run release:verify -- --quick    the same, with the fast browser set (anchors, shift, one simulator pass)
  *
- * The delivery variables are DELIBERATELY not set here: the gate proves the build that ships while the SMTP and legal variables are still placeholders
- * (the briefing in its honest email-draft mode, the legal pages noindex). The server gets Cloudflare's always-pass Turnstile secret so the smoke test's
- * bot-check paths run; no key of the owner is read or needed. Exit code 1 when any step fails; a server it started is always stopped.
+ * The host's own variables are DELIBERATELY not set here: the gate proves the build that ships with a reserved test mailbox. No key of the owner is read or
+ * needed. Exit code 1 when any step fails; a server it started is always stopped.
  *
- * Two builds are proven (docs/adr/0035-sales-ready-release.md). The FEATURE build has every release switch on (the briefing form, the investment bands, the
- * seven capital-centre languages), so the form, its API and the browser flow are proven end to end. The RELEASE build is what ships by default: every switch
- * off, English and Turkish only, no form, every call to action a mail link; it gets the HTTP smoke test in its own mode. The mailbox is a reserved test
+ * Two builds are proven (docs/adr/0035-sales-ready-release.md, docs/adr/0039-root-cut.md). The FEATURE build has the seven capital-centre languages and the
+ * remaining switch on; the RELEASE build is what ships by default: English and Turkish only, every call to action a mail link; it gets the HTTP smoke test
+ * in its own mode. The briefing form, the investment bands and the delivery stack the earlier gates proved were deleted on 30.11.2026. The mailbox is a reserved test
  * address, never a real one.
  */
 import { spawn, spawnSync } from 'node:child_process';
@@ -29,14 +28,14 @@ const node = process.execPath;
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 const rows = [];
 
-// A build of what ships: none of the owner's delivery or bot-check variables, whatever this machine's shell has set.
+// A build of what ships: none of the host's own values, whatever this machine's shell has set.
 const CLEAN = { ...process.env };
-for (const name of ['NEXT_PUBLIC_TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET_KEY', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_FROM', 'BRIEFING_INBOX', 'CONTACT_WEBHOOK_URL', 'CONTACT_WEBHOOK_SECRET', 'TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID', 'TELEGRAM_API_BASE', 'CSP_MODE', 'DEFER_FRAMEWORK', 'NEXT_PUBLIC_CONTACT_EMAIL', 'NEXT_PUBLIC_SHOW_PRICING', 'NEXT_PUBLIC_BRIEFING_ENABLED', 'NEXT_PUBLIC_SHOW_ENTERPRISE', 'NEXT_PUBLIC_LAUNCHED_LOCALES', 'NEXT_PUBLIC_PREVIEW_LOCALES', 'EXPECT_LOCALES']) delete CLEAN[name];
+for (const name of ['CSP_MODE', 'DEFER_FRAMEWORK', 'NEXT_PUBLIC_CONTACT_EMAIL', 'NEXT_PUBLIC_SHOW_ENTERPRISE', 'NEXT_PUBLIC_LAUNCHED_LOCALES', 'NEXT_PUBLIC_PREVIEW_LOCALES', 'EXPECT_LOCALES']) delete CLEAN[name];
 const MAILBOX = 'gate@example.test'; // a reserved test domain (RFC 2606): the gate never uses a real address
 const SEVEN = 'en,tr,ar,de,fr,es,zh';
 // SHOW_ENTERPRISE (docs/adr/0038-studio-only-site.md) is on in the FEATURE build too: the simulators, Drawing 01, the specimen cards, /pilot and /outbound stay proven there; the RELEASE build is
 // the studio-only site that ships.
-const FEATURE_BUILD = { ...CLEAN, NEXT_PUBLIC_CONTACT_EMAIL: MAILBOX, NEXT_PUBLIC_SHOW_PRICING: 'true', NEXT_PUBLIC_BRIEFING_ENABLED: 'true', NEXT_PUBLIC_SHOW_ENTERPRISE: 'true', NEXT_PUBLIC_LAUNCHED_LOCALES: SEVEN };
+const FEATURE_BUILD = { ...CLEAN, NEXT_PUBLIC_CONTACT_EMAIL: MAILBOX, NEXT_PUBLIC_SHOW_ENTERPRISE: 'true', NEXT_PUBLIC_LAUNCHED_LOCALES: SEVEN };
 const RELEASE_BUILD = { ...CLEAN, NEXT_PUBLIC_CONTACT_EMAIL: MAILBOX };
 // What a browser can prove about the shipped page (no form, no simulator, no enterprise cards, English and Turkish only): the groups of scripts/browser-flow.mjs that do not drive the briefing form, the
 // simulators, Drawing 01 or the Studio specimen cards (anchors and deeplink assume the FEATURE build and its #briefing link), plus 'studioonly' (the two-fact row, the Lighthouse
@@ -85,7 +84,7 @@ async function waitFor(url, ms) {
 /** Starts `next start` on a port and waits for it; the caller stops it. */
 async function serve(port, env, label) {
   process.stdout.write(`\n▶ production server on :${port} (${label})\n`);
-  const child = spawn(node, [join(root, 'node_modules', 'next', 'dist', 'bin', 'next'), 'start', '-p', String(port)], { cwd: root, env: { ...env, TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA' }, stdio: 'ignore' });
+  const child = spawn(node, [join(root, 'node_modules', 'next', 'dist', 'bin', 'next'), 'start', '-p', String(port)], { cwd: root, env: env, stdio: 'ignore' });
   const up = await waitFor(`http://localhost:${port}/?m=us`, 60_000);
   rows.push({ label: `production server on :${port}`, ok: up, seconds: 0, summary: up ? 'up' : 'did not come up in 60 s' });
   process.stdout.write(`  ${up ? 'PASS' : 'FAIL'}  ${up ? 'up' : 'did not come up'}\n`);
@@ -96,7 +95,7 @@ let server;
 try {
   step('type check, lint and message parity (npm run check)', npm, ['run', 'check'], { shell: true });
   step('design audit with a production build of the FEATURE build (faz2-denetim --build; every switch on)', node, ['faz2-denetim.mjs', '--build'], { env: FEATURE_BUILD });
-  step('delivery contract tests and the mail-link encoder (npm run delivery:verify)', npm, ['run', 'delivery:verify'], { shell: true });
+  step('the mail-link encoder contract tests (npm run delivery:verify)', npm, ['run', 'delivery:verify'], { shell: true });
 
   if (rows.every((row) => row.ok)) {
     // The audit just built the FEATURE build into .next: the form, the bands and the seven languages, placeholders as shipped (no delivery variables).

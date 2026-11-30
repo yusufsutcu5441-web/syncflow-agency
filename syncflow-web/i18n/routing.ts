@@ -25,7 +25,7 @@ export type AppLocale = (typeof routing.locales)[number];
 
 /**
  * Endonyms, so every visitor can find their own language whatever language the page is currently in. `intl` is the BCP 47 tag the
- * page's numbers and dates are formatted with (lib/pricing.ts); Arabic uses Latin digits (`-u-nu-latn`), the usual choice in
+ * page's numbers and dates are formatted with (the breakdown tiles, lib/server/breakdown.ts); Arabic uses Latin digits (`-u-nu-latn`), the usual choice in
  * Gulf business writing, so a budget reads the same in every script.
  */
 export const LOCALE_LABELS: Record<

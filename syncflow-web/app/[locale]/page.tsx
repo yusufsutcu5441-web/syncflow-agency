@@ -2,7 +2,6 @@ import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { AnchorPrime } from '@/components/sections/AnchorPrime';
 import { Architecture } from '@/components/sections/Architecture';
-import { BriefingSection } from '@/components/sections/BriefingSection';
 import { Closing } from '@/components/sections/Closing';
 import { Film } from '@/components/sections/Film';
 import { Hero } from '@/components/sections/Hero';
@@ -12,7 +11,6 @@ import { Speed } from '@/components/sections/Speed';
 import { Studio } from '@/components/sections/Studio';
 import { TechnicalIntro } from '@/components/sections/TechnicalIntro';
 import { isOpenLocale } from '@/i18n/launch';
-import { BRIEFING_ENABLED } from '@/lib/flags';
 import { buildJsonLd, jsonLdString } from '@/lib/jsonld';
 
 type Props = {
@@ -42,8 +40,6 @@ export default async function HomePage({ params }: Props) {
         <Showcase />
         <Process />
         <Speed />
-        {/* The briefing form is a release switch (lib/flags.ts, docs/adr/0035): off, the section does not exist and nothing links to it. */}
-        {BRIEFING_ENABLED ? <BriefingSection /> : null}
         <Closing />
         <TechnicalIntro />
         <Architecture />

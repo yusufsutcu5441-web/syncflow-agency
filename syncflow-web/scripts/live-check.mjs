@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Live reachability check: what a visitor on the open internet gets from the production domain.
- * Read-only: DNS lookups, one TLS handshake, GET requests, and three POSTs that the briefing route must reject
+ * Read-only: DNS lookups, one TLS handshake, GET requests, and three POSTs to the retired briefing route, which must not exist
  * (no Origin, foreign Origin, our Origin with an empty body). Nothing is sent that could reach the webhook or the mailbox.
  * The site rate-limits each address on purpose; a 429 is waited out when short and otherwise reported as a warning, never as a failure.
  *
@@ -12,8 +12,6 @@
  *
  * It expects the release the host was built with (docs/adr/0035-sales-ready-release.md). Run it with the same values as the host's environment:
  *   EXPECT_LOCALES                  public languages (default "en,tr"; the seven capital centres are "en,tr,ar,de,fr,es,zh")
- *   NEXT_PUBLIC_SHOW_PRICING        "true" when the host shows the investment bands (default: hidden)
- *   NEXT_PUBLIC_BRIEFING_ENABLED    "true" (with SHOW_PRICING) when the host offers the briefing form (default: no form, /api/briefing is 404)
  *   NEXT_PUBLIC_CONTACT_EMAIL       the mailbox the host was built with, to check every mail link goes to it (optional)
  *   NEXT_PUBLIC_SHOW_ENTERPRISE     "true" when the host still shows the enterprise layer (default: the studio-only site of docs/adr/0038-studio-only-site.md: no simulators,
  *                                   no "Outbound pilot" band, /pilot, /outbound and /specimens/fail-safe-queue answer 301 to the home page)
@@ -27,8 +25,6 @@ const LANG_META = { en: ['/', 'ltr', 'en'], tr: ['/tr', 'ltr', 'tr'], ar: ['/ar'
 const OPEN = (process.env.EXPECT_LOCALES ?? 'en,tr').split(',').map((s) => s.trim()).filter(Boolean);
 const CLOSED = [...Object.keys(LANG_META), 'ja'].filter((l) => !OPEN.includes(l));
 const flagOn = (value) => value === 'true' || value === '1';
-const PRICING_ON = flagOn(process.env.NEXT_PUBLIC_SHOW_PRICING);
-const BRIEFING_ON = flagOn(process.env.NEXT_PUBLIC_BRIEFING_ENABLED) && PRICING_ON;
 const ENTERPRISE_ON = flagOn(process.env.NEXT_PUBLIC_SHOW_ENTERPRISE);
 const CONTACT = (process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? '').trim();
 const results = [];
@@ -88,7 +84,7 @@ await new Promise((resolve) => {
 section('HTTP');
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const rawGet = (path, init = {}) => fetch(BASE + path, { redirect: 'manual', signal: AbortSignal.timeout(20000), ...init }).catch((e) => ({ status: 0, error: e.cause?.code ?? e.message, headers: new Headers() }));
-// The site rate-limits every address (30 API calls a minute, 5 briefing posts in 10 minutes). A run that sweeps the breakdowns in every language, or two runs
+// The site rate-limits every address (30 API calls a minute). A run that sweeps the breakdowns in every language, or two runs
 // in a row, can meet that limit, which is the site working as designed and says nothing about whether it is up. A short limit (Retry-After up to 65 s) is
 // waited out and the request repeated; a long one is returned as it is and reported by the caller as what it is, not as a failure.
 let waitedOutSeconds = 0;
@@ -221,9 +217,9 @@ if (!ENTERPRISE_ON) {
   const targets = [...new Set(mailTargets(html))];
   say(targets.length > 0 && (!CONTACT || targets.every((t) => t === CONTACT)) ? 'PASS' : 'FAIL', 'the home page carries mail links, all to the one configured address (NEXT_PUBLIC_CONTACT_EMAIL)', targets.join(', ') || 'no mailto link at all: the variable is missing on the host?');
   say(/subject=Free%20site%20audit%20request/.test(html) ? 'PASS' : 'FAIL', 'the free site audit request is on the page (subject "Free site audit request")');
-  say(!PRICING_ON ? (/[$€₺£]\s?\d|\d\s?[$€₺£]/.test(visible(html)) ? 'FAIL' : 'PASS') : 'PASS', PRICING_ON ? 'prices are switched on (bands shown)' : 'prices are hidden: no amount in the text of the home page');
-  say(!BRIEFING_ON ? (/<section[^>]*id="briefing"/.test(html) || /<form\b/.test(html) ? 'FAIL' : 'PASS') : 'PASS', BRIEFING_ON ? 'the briefing form is switched on' : 'the briefing form is switched off: no section and no form on the home page');
-  if (!BRIEFING_ON) {
+  say(/[$€₺£]\s?\d|\d\s?[$€₺£]/.test(visible(html)) ? 'FAIL' : 'PASS', 'no price: no amount in the text of the home page (the price base was deleted, docs/adr/0039)');
+  say(/<section[^>]*id="briefing"/.test(html) || /<form\b/.test(html) ? 'FAIL' : 'PASS', 'no briefing section and no form on the home page (the form was deleted, docs/adr/0039)');
+  {
     for (const p of ['/privacy', '/imprint']) {
       const legal = visible(await (await get(p)).text());
       say(/\[[A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜ ,.:/&'’-]{2,}\]|Draft:|Taslak:|lawyer|avukat/i.test(legal) ? 'FAIL' : 'PASS', `${p} carries no placeholder, draft banner or lawyer note`);
@@ -258,10 +254,6 @@ if (!ENTERPRISE_ON) {
   say(cards.join(',') === CARD_IDS.join(',') ? 'PASS' : 'FAIL', ENTERPRISE_ON ? 'the showcase has the four cards (estate, clinic, law, logistics)' : 'the showcase has the three studio cards (estate, clinic, law) and no logistics card (docs/adr/0038 section 12)', cards.join(', ') || `-> ${res.status || res.error}`);
   say((ENTERPRISE_ON ? text.includes('Four industries.') && /href="\/#show-logistics"/.test(html) : text.includes('Three industries.') && !text.includes('Four industries.') && !/href="\/#show-logistics"/.test(html)) ? 'PASS' : 'FAIL', ENTERPRISE_ON ? 'the showcase headline counts four industries and the footer links the logistics card' : 'the showcase headline counts three industries and the footer has no logistics link (docs/adr/0038 section 12)');
   say(!PLACE_WORDS.test(text) ? 'PASS' : 'FAIL', 'the home page claims no location for the estate card: no Bosphorus, Istanbul or district name (docs/adr/0038 section 12)', text.match(PLACE_WORDS)?.[0] ?? '');
-  if (BRIEFING_ON) {
-    const floorOk = text.includes('$50,000 – $100,000') && text.includes('$100,000 – $250,000') && text.includes('$250,000 +') && !text.includes('$25,000');
-    say(floorOk ? 'PASS' : 'FAIL', 'the briefing opens at $50,000 with the three new bands and no $25,000 left');
-  }
   say(!/Fail-Safe Enterprise Automation|Deep Enterprise Integrations|Salesforce|HubSpot|Oracle|\bSAP\b|Zero-Trust Security Flow/.test(text) ? 'PASS' : 'FAIL', 'the architecture section is the front end only: no enterprise column, no vendor names, no zero-trust card (docs/adr/0038; deleted, docs/adr/0039)');
   say(!/data-pilot-note/.test(html) && !/href="\/(pilot|outbound)\b/.test(html) && !/Outbound pilot/i.test(text) ? 'PASS' : 'FAIL', 'the home page has no "Outbound pilot" band and no link to /pilot or /outbound (deleted, docs/adr/0039)');
   for (const [ext, type] of [['mp4', 'video/mp4'], ['webm', 'video/webm'], ['webp', 'image/webp']]) {
@@ -338,15 +330,15 @@ say(h('strict-transport-security') ? 'PASS' : 'FAIL', 'Strict-Transport-Security
 say(h('content-security-policy') ? 'PASS' : h('content-security-policy-report-only') ? 'WARN' : 'FAIL', 'the CSP is enforced (Content-Security-Policy, not Report-Only)', h('content-security-policy') ? 'enforcing' : h('content-security-policy-report-only') ? 'report-only: blocks nothing (CSP_MODE=report-only?)' : 'no CSP header');
 
 /* ── Briefing route: it must answer, and reject what it must reject ─────────────────────────────── */
-section(BRIEFING_ON ? 'Briefing API (must not be 500; a 500 here was the jsdom/ERR_REQUIRE_ESM failure of 09.10.2026)' : 'Briefing API (switched off: the route must not exist, docs/adr/0035)');
-await expect('GET /api/briefing', '/api/briefing', BRIEFING_ON ? 405 : 404);
+section('Retired briefing route: /api/briefing was deleted with the form (docs/adr/0039) and must not exist');
+await expect('GET /api/briefing', '/api/briefing', 404);
 const post = (headers) => get('/api/briefing', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: '{}' });
-for (const [name, headers, want] of [['POST without Origin', {}, BRIEFING_ON ? 403 : 404], ['POST with a foreign Origin', { origin: 'https://evil.example' }, BRIEFING_ON ? 403 : 404], ['POST with our Origin and an empty body', { origin: ORIGIN }, BRIEFING_ON ? 422 : 404]]) {
+for (const [name, headers, want] of [['POST without Origin', {}, 404], ['POST with a foreign Origin', { origin: 'https://evil.example' }, 404], ['POST with our Origin and an empty body', { origin: ORIGIN }, 404]]) {
   const r = await post(headers);
   if (r.status === 429) {
     // Not a failure: the limiter answered, so the route is up and protected. Say when this address can ask again.
     const minutes = Math.ceil(Number(r.headers.get('retry-after') ?? 0) / 60);
-    say('WARN', `${name}: 429, this address has used its request limit`, `the rate limiter is working (5 briefing posts per 10 minutes per address); the ${want} check is skipped, run again in ${minutes || 10} min`);
+    say('WARN', `${name}: 429, this address has used its request limit`, `the rate limiter is working (30 API calls a minute per address); the ${want} check is skipped, run again in ${minutes || 10} min`);
     continue;
   }
   say(r.status === want ? 'PASS' : 'FAIL', `${name} is ${want}`, `-> ${r.status || r.error}`);
