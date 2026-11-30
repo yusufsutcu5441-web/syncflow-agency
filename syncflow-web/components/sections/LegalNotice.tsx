@@ -52,7 +52,7 @@ export async function LegalNotice({ kind }: { kind: 'privacy' | 'imprint' }) {
 
         <h1 className="display mt-10 text-headline">{privacy ? t('privacyTitle') : t('imprintTitle')}</h1>
         <p className="lead mt-6">{privacy ? t('privacyLead') : t('imprintLead')}</p>
-        <p className="mt-3 text-sm text-faint">{t('updated', { date: format.dateTime(new Date(`${LEGAL_UPDATED}T12:00:00Z`), { dateStyle: 'long', timeZone: 'UTC' }) })}</p>
+        <p className="mt-3 text-sm text-muted">{t('updated', { date: format.dateTime(new Date(`${LEGAL_UPDATED}T12:00:00Z`), { dateStyle: 'long', timeZone: 'UTC' }) })}</p>
 
         <div className="mt-14 grid gap-10">
           {privacy ? (

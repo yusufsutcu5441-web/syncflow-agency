@@ -32,7 +32,9 @@
     "perf": "node scripts/lighthouse.mjs",
     "audit:secrets": "node scripts/audit-secrets.mjs",
     "film:render": "node scripts/render-film.mjs",
-    "remotion:studio": "node scripts/render-film.mjs --studio"
+    "remotion:studio": "node scripts/render-film.mjs --studio",
+    "palette:build": "node scripts/build-palette.mjs",
+    "palette:check": "node scripts/build-palette.mjs --check"
   },
   "dependencies": {
     "clsx": "^2.1.1",

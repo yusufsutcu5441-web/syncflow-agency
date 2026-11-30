@@ -53,7 +53,7 @@ export async function Showcase() {
             <div className="p-6 md:p-8">
               <h3 className="text-title">{t(`${key}.title`)}</h3>
               <p className="body-muted mt-4 max-w-2xl">{t(`${key}.text`)}</p>
-              <div className="mt-7 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-hairline pt-5">
+              <div className="mt-7 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-line pt-5">
                 <span className="label">{t(`${key}.tag`)}</span>
                 <div className="card-actions">
                   <Link
@@ -85,7 +85,7 @@ export async function Showcase() {
 
       <BreakdownHost />
 
-      <p className="container-x mt-6 text-sm text-faint">{t('conceptNote')}</p>
+      <p className="container-x mt-6 text-sm text-muted">{t('conceptNote')}</p>
     </section>
   );
 }

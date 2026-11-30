@@ -56,7 +56,7 @@ export async function Hero() {
           </h1>
 
           <p className="lead mt-9 max-w-2xl">{t('subtitle')}</p>
-          <p className="mt-5 max-w-2xl text-sm text-faint">{t('focus')}</p>
+          <p className="mt-5 max-w-2xl text-sm text-muted">{t('focus')}</p>
 
           <div id="hero-cta" data-sticky-guard="" className="mt-10 flex flex-col gap-3.5 sm:flex-row sm:items-center">
             <Link href={withLocale(`/#${SECTION_IDS.showcase}`, locale)} prefetch={false} className="btn btn-primary w-full sm:w-auto" data-magnetic="">
@@ -71,7 +71,7 @@ export async function Hero() {
           </div>
           {/* The address as plain text beside the mail button: a visitor whose browser opens no mail program can still copy it (one click selects all of it). */}
           {write ? (
-            <p className="mt-4 text-sm text-faint">
+            <p className="mt-4 text-sm text-muted">
               <bdi dir="ltr" className="select-all text-muted">
                 {CONTACT_EMAIL}
               </bdi>

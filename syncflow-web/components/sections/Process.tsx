@@ -17,9 +17,9 @@ export async function Process() {
     <section id="process" className="section" aria-labelledby="process-title">
       <div className="container-x">
         <SectionHead id="process-title" label={t('label')} title={t('title')} subtitle={t('subtitle')} />
-        <ol className="mt-14 grid gap-px overflow-hidden rounded-2xl border border-hairline bg-[var(--color-hairline)] md:mt-20 md:grid-cols-3">
+        <ol className="mt-14 grid gap-px overflow-hidden rounded-2xl border border-line bg-[var(--color-line)] md:mt-20 md:grid-cols-3">
           {steps.map((s) => (
-            <li key={s.n} className="bg-[var(--color-obsidian)] p-7 md:p-10">
+            <li key={s.n} className="bg-[var(--color-ground)] p-7 md:p-10">
               <span className="label">{s.n}</span>
               <h3 className="text-title mt-6">{s.title}</h3>
               <p className="body-muted mt-4">{s.text}</p>

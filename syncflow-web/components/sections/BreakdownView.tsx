@@ -121,7 +121,7 @@ export function BreakdownView({ data, variant, onAnchor }: { data: BreakdownData
                 </div>
               ))}
             </dl>
-            <p className="mt-3 text-xs text-faint">{impact.caption}</p>
+            <p className="mt-3 text-xs text-muted">{impact.caption}</p>
           </div>
 
           <div>
@@ -195,7 +195,7 @@ export function BreakdownView({ data, variant, onAnchor }: { data: BreakdownData
         </div>
         {/* The address as plain text under a mail button: a visitor whose browser opens no mail program can still copy it (one click selects all of it). */}
         {data.cta.email ? (
-          <p className="mt-4 text-sm text-faint">
+          <p className="mt-4 text-sm text-muted">
             <bdi dir="ltr" className="select-all text-muted">
               {data.cta.email}
             </bdi>

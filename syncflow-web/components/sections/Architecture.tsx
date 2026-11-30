@@ -73,23 +73,23 @@ export async function Architecture() {
               <p className="body-muted mt-4">{t('c2Text')}</p>
               <p className="label mt-5">{t('c2Tags')}</p>
 
-              <div className="mt-7 rounded-[14px] border border-hairline p-5">
+              <div className="mt-7 rounded-[14px] border border-line p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3">
                   <p className="label">{t('c2GraphLabel')}</p>
                   <dl className="flex gap-8">
                     <div>
-                      <dt className="text-xs text-faint">{t('c2Median')}</dt>
+                      <dt className="text-xs text-muted">{t('c2Median')}</dt>
                       <dd className="metric-value mt-1 text-base">{METRICS.frameMedian.value === null ? h('pending') : `${number(METRICS.frameMedian.value, 1)} ms`}</dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-faint">{t('c2P99')}</dt>
+                      <dt className="text-xs text-muted">{t('c2P99')}</dt>
                       <dd className="metric-value mt-1 text-base">{METRICS.frameP99.value === null ? h('pending') : `${number(METRICS.frameP99.value, 1)} ms`}</dd>
                     </div>
                   </dl>
                 </div>
                 <FrameGraph alt={t('c2GraphAlt')} median={METRICS.frameMedian.value} />
                 {METRICS.frameMedian.measuredAt ? (
-                  <p className="mt-3 text-xs text-faint">{t('c2Caption', { profile: tm('profileFrame'), date: date(METRICS.frameMedian.measuredAt) })}</p>
+                  <p className="mt-3 text-xs text-muted">{t('c2Caption', { profile: tm('profileFrame'), date: date(METRICS.frameMedian.measuredAt) })}</p>
                 ) : null}
               </div>
             </div>
@@ -104,7 +104,7 @@ export async function Architecture() {
               <p className="body-muted mt-4">{t('c3Text')}</p>
               <p className="label mt-5">{t('c3Tags')}</p>
 
-              <div className="mt-7 rounded-[14px] border border-hairline p-5">
+              <div className="mt-7 rounded-[14px] border border-line p-5">
                 <div className="grid grid-cols-2 gap-6 sm:grid-cols-4" data-rings="" style={{ '--ring-len': RING_LENGTH.toFixed(2) } as CSSProperties}>
                   {rings.map(([label, value], index) => (
                     <Ring key={label} label={label} value={value} delay={index * 0.15} pending={h('pending')} format={format} />
@@ -119,7 +119,7 @@ export async function Architecture() {
                   })}
                 </p>
                 {METRICS.lighthouseAccessibility.measuredAt ? (
-                  <p className="mt-2 text-xs text-faint">
+                  <p className="mt-2 text-xs text-muted">
                     {/* Both profiles are named: the desktop one and the mobile one (whose median is of quiet-machine runs; the load sensitivity is in docs/perf/live-2026-10-17.md).
                         The sentence is the page language's own template (Metrics.*); the canonical English record stays in lib/metrics.ts. */}
                     {t('c3Caption', { tool: 'Lighthouse', profile: `${tm('profileDesktop', { runs: LIVE_RUNS.desktop })}; ${tm('profileMobile', { runs: LIVE_RUNS.mobile })}`, date: date(METRICS.lighthouseAccessibility.measuredAt) })}

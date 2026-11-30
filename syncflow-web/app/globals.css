@@ -1,75 +1,145 @@
 @import 'tailwindcss';
 @import './flags.css';
+/* The colours: GENERATED from lib/palette.ts (scripts/build-palette.mjs), the one source (docs/adr/0040). */
+@import './palette.css';
 
 /* Class names are scanned from the source; prose in docs and CLAUDE.md must not generate utilities. */
 @source not '../docs';
 @source not '../CLAUDE.md';
 @source not '../README.md';
 
-/* ── Fonts ──────────────────────────────────────────────────────────────────────────────────────
-   ONE face does every Latin job (docs/adr/0022): Inter Display (SIL OFL, see public/fonts/OFL-inter.txt), self-hosted. It is Inter's
-   "Display" optical size, the sharp and tight cut made for large type, with the weight axis cut to 300-500: 300 for headlines and
-   chapter lines (--display-weight), 400 for text, 500 for buttons and navigation. Together with `font-synthesis: none` nothing
-   renders as fake bold or fake italic.
-   Two files share ONE family name and are chosen glyph by glyph through unicode-range (scripts/build-fonts.py builds both; the
-   range below is the character set the copy and the code draw, and scripts/check-fonts.py fails when the copy needs more):
-     inter-display-latin-v1.woff2     26 KB, preloaded on every page (English, German, French, Spanish and most of Turkish)
-     inter-display-turkish-v1.woff2   3 KB,  preloaded on /tr only (G-breve, I-dot, S-cedilla)
-   That is 29 KB where the three faces before it (Instrument Sans, Instrument Serif, Cabinet Grotesk) cost 71 KB on the first view.
-   font-display: swap with a metric-matched fallback: a slow connection still ends up with the real face (a luxury page that keeps
-   Arial for a whole visit would be worse than a one-off swap), and "Inter Display Fallback" is Arial scaled to Inter Display's
-   metrics, so the swap moves nothing (CLS 0).
-   Arabic, Chinese and Japanese use system font stacks (see :lang rules below). Syne is the one other family: the film's chapter
-   words, 700-800 in capitals, fetched only when the film is near. */
+/* ── Fonts (prototype D3 "Taş ve Işık", docs/adr/0040; replaces the Inter Display decision of docs/adr/0022 for the home page and the pages that share its tokens) ──
+   Two faces, self-hosted (public/fonts; SIL OFL 1.1, see OFL-bodoni-moda.txt and OFL-jost.txt; files copied from the @fontsource-variable packages, the npm
+   packages are not dependencies). Nothing is fetched from Google at run time and the CSP does not change.
+     Bodoni Moda   headlines, the four technical numbers, the italic accent word. Variable: weight 400-900, optical size 6-96 (font-optical-sizing:
+                   auto picks the cut for the size: hairlines open up at 96, firm up at 11). Latin 46 KB (+ italic 54 KB), latin-ext 25 KB (+ italic 28 KB).
+     Jost          text and interface: 300 for running text, 400 for the interface, 500 for the small capitals labels. Variable weight 100-900.
+                   Latin 26 KB, latin-ext 17 KB (Turkish), cyrillic 10 KB (Russian, a closed language: fetched only where Cyrillic is drawn).
+   Subsets are chosen glyph by glyph through unicode-range, so an English page fetches the two latin files and a Turkish page adds the latin-ext
+   ones (I-dot, G-breve, S-cedilla live there). Both faces carry every Turkish letter (checked with fontTools on 30.11.2026); neither carries an
+   arrow glyph, so every arrow on the page is an SVG, never a character.
+   font-display: swap with metric-matched fallbacks (the docs/adr/0022 recipe, measured again for these faces in Chromium on 30.11.2026): Georgia
+   scaled to Bodoni Moda and Arial scaled to Jost, one face per weight because a single size-adjust cannot match three weights (the width of the
+   same text: Bodoni 400 is 102.1 % of Georgia, 500 is 104.2 %, the italic 95.5 %; Jost 300 is 92.7 % of Arial, 400 95.9 %, 500 100.0 %), with the
+   vertical overrides rescaled by the same factor so the line boxes are identical and a late font moves nothing (the delayed-font CLS check of
+   scripts/browser-flow.mjs holds it at 0.0000). Text boxes are sized in em, never ch (the ch of a fallback face is another width).
+   Syne stays for the film's chapter words, which live on /teknik now, fetched only when the film is near. Arabic, Chinese and Japanese use
+   system stacks (:lang rules below). */
 @font-face {
-  font-family: 'Inter Display';
+  font-family: 'Bodoni Moda';
   font-style: normal;
-  font-weight: 300 500;
+  font-weight: 400 900;
   font-display: swap;
-  src: url('/fonts/inter-display-latin-v1.woff2') format('woff2');
-  unicode-range: U+0020-007E, U+00A0, U+00A1, U+00A7, U+00A9, U+00AB, U+00AE, U+00B0-00B3, U+00B5-00B7, U+00B9-00BF, U+00C0-00FF, U+0131, U+0152-0153, U+02C6, U+02DC, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+202F, U+2039-203A, U+20AC, U+20BA, U+2122, U+2191, U+2193, U+2212, U+2264, U+2713, U+2715;
+  src: url('/fonts/bodoni-moda-latin-v1.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'Inter Display';
+  font-family: 'Bodoni Moda';
   font-style: normal;
-  font-weight: 300 500;
+  font-weight: 400 900;
   font-display: swap;
-  src: url('/fonts/inter-display-turkish-v1.woff2') format('woff2');
-  unicode-range: U+011E-011F, U+0130, U+015E-015F, U+0178;
+  src: url('/fonts/bodoni-moda-latin-ext-v1.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
-/* 30.11.2026 (docs/adr/0038 §24): one Arial face cannot match three weights. Measured in Chromium against the real font, the single
-   98.04 % face drew weight 300 3.8 % too WIDE and weight 500 1.3 % too narrow (a lead paragraph or a light title could take one line more
-   or less than it would in Inter Display, which is a layout shift when the face arrives after the first paint). Arial has one weight, so
-   the fallback is now three faces picked by font-weight, each with its own size-adjust from the measured width ratio; the vertical
-   overrides are rescaled by the same factor so the line boxes stay identical (ratios after: width 0.9997 / 0.9996 / 1.0002, height 1.0000).
-   What no metric can promise is a line that sits within a pixel of its wrap edge (the estate breakdown title at 1440 px: 672.1 px of text
-   in a 672 px column) - that one is handled where it is measured (scripts/browser-flow.mjs). */
 @font-face {
-  font-family: 'Inter Display Fallback';
+  font-family: 'Bodoni Moda';
+  font-style: italic;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('/fonts/bodoni-moda-latin-italic-v1.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Bodoni Moda';
+  font-style: italic;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('/fonts/bodoni-moda-latin-ext-italic-v1.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Jost';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/jost-latin-v1.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Jost';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/jost-latin-ext-v1.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Jost';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/jost-cyrillic-v1.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Bodoni Moda Fallback';
+  font-style: normal;
+  font-weight: 400;
+  src: local('Georgia');
+  size-adjust: 102.1%;
+  ascent-override: 110.19%;
+  descent-override: 39.18%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Bodoni Moda Fallback';
+  font-style: normal;
+  font-weight: 500;
+  src: local('Georgia');
+  size-adjust: 104.2%;
+  ascent-override: 107.97%;
+  descent-override: 38.39%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Bodoni Moda Fallback';
+  font-style: italic;
+  font-weight: 400;
+  src: local('Georgia Italic');
+  size-adjust: 95.5%;
+  ascent-override: 117.8%;
+  descent-override: 41.88%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Jost Fallback';
+  font-style: normal;
   font-weight: 300;
   src: local('Arial');
-  ascent-override: 102.7%;
-  descent-override: 25.57%;
+  size-adjust: 92.7%;
+  ascent-override: 115.43%;
+  descent-override: 40.45%;
   line-gap-override: 0%;
-  size-adjust: 94.33%;
 }
 @font-face {
-  font-family: 'Inter Display Fallback';
+  font-family: 'Jost Fallback';
+  font-style: normal;
   font-weight: 400;
   src: local('Arial');
-  ascent-override: 99.65%;
-  descent-override: 24.81%;
+  size-adjust: 95.9%;
+  ascent-override: 111.57%;
+  descent-override: 39.1%;
   line-gap-override: 0%;
-  size-adjust: 97.21%;
 }
 @font-face {
-  font-family: 'Inter Display Fallback';
+  font-family: 'Jost Fallback';
+  font-style: normal;
   font-weight: 500;
   src: local('Arial');
-  ascent-override: 97.59%;
-  descent-override: 24.3%;
+  size-adjust: 100%;
+  ascent-override: 107%;
+  descent-override: 37.5%;
   line-gap-override: 0%;
-  size-adjust: 99.27%;
 }
 @font-face {
   font-family: 'Syne';
@@ -109,57 +179,42 @@
    4.5:1 carries text, and the audit fails if a token drops under it (owner's design review, 24.11.2026, item D).
    ─────────────────────────────────────────────────────────────────────────────────────────────── */
 @theme {
-  --color-obsidian: #1c1915;
-  --color-layer-1: #23201c;
-  --color-layer-2: #2b2620;
+  /* Colours: app/palette.css (generated from lib/palette.ts). The hairlines are the line token itself: no translucent copies of a colour. */
 
-  /* Warm platin, and the two weaker steps of it that carry secondary text and the mono micro-labels. Raised on 24.11.2026 (owner's design
-     review, item D: "contrast of the mono micro-labels and the secondary text to WCAG AA; raise the colour token, do not override one
-     by one") from 70 % and 60 %. Both are tokens on purpose: every label, caption, chip and note reads them, so no element needed a
-     rule of its own. faz2-denetim section 2 composites them over the real surfaces and fails under 4.5:1. */
-  --color-ink: #f4eee3;
-  --color-muted: rgb(244 238 227 / 0.78);
-  --color-faint: rgb(244 238 227 / 0.68);
-
-  /* The accent: the primary call to action and one-off highlights, never the logo (brand/README.md). */
-  --color-champagne: #d4c5a9;
-
-  --color-hairline: #f4eee31a;
-  --color-hairline-strong: #f4eee340;
-
-  --font-sans: 'Inter Display', 'Inter Display Fallback', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: ui-monospace, 'SFMono-Regular', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
-  /* Roles (docs/adr/0014, 0022): display = headlines (the same face at weight 300), wide = chapter words, ui = buttons and navigation. */
-  --font-display: var(--font-sans);
-  --font-wide: 'Syne', 'Syne Fallback', 'Inter Display', ui-sans-serif, system-ui, Arial, sans-serif;
+  --font-sans: 'Jost', 'Jost Fallback', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  /* No monospace on the site (docs/adr/0040): the token stays for the rules that name it and resolves to the text face. */
+  --font-mono: var(--font-sans);
+  /* Roles: display = Bodoni Moda (headlines, numbers, the italic word), wide = the film's chapter words (Syne, /teknik only), ui = Jost. */
+  --font-display: 'Bodoni Moda', 'Bodoni Moda Fallback', Georgia, 'Times New Roman', serif;
+  --font-wide: 'Syne', 'Syne Fallback', 'Jost', ui-sans-serif, system-ui, Arial, sans-serif;
   --font-ui: var(--font-sans);
 
-  /* Tracking: large light type is set tight, small text a touch open (the Display cut is drawn for large sizes). */
-  --tracking-display: -0.035em;
-  --tracking-title: -0.015em;
-  --tracking-body: 0.004em;
-  --tracking-label: 0.18em;
+  /* Tracking: a Didone is never set tight (the hairlines need air); the small capitals label is set wide, the text as drawn. */
+  --tracking-display: -0.005em;
+  --tracking-title: 0em;
+  --tracking-body: 0em;
+  --tracking-label: 0.28em;
 
-  --radius-card: 20px;
-  --radius-panel: 28px;
+  /* Stone, not glass: corners are nearly square; the pill stays for the language trigger only. */
+  --radius-card: 2px;
+  --radius-panel: 4px;
+  --radius-button: 2px;
   --radius-pill: 999px;
 
-  --ease-lux: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-lux: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 :root {
-  /* Headlines: weight 300, and a size factor. The sizes below were drawn for a narrow serif; the grotesk is about a fifth wider, so each
-     clamp() is multiplied by --display-fit to keep every headline on the lines it had. Arabic, Chinese and Japanese keep their own. */
-  --display-weight: 300;
-  --display-fit: 0.8;
-  /* The hero is two lines in every language. Measured with the real face (scripts: hero line widths at 100 px): the longest line is German,
-     "Bewegt sich wie Flüssigkeit." at 10.6 em, and the hero column is at most 64 rem wide, so the size tops out at 5.75 rem (92 px) and
-     the vw term keeps every language on two lines from tablets up. Phones wrap by design (a long line takes two). */
-  --hero-size: clamp(2.3rem, 6.4vw + 0.2rem, 5.75rem);
+  /* Headlines: Bodoni Moda 400, optical sizing on. --display-fit stays 1 for the Latin faces; the system faces of Arabic, Chinese and
+     Japanese keep their own factor below. */
+  --display-weight: 400;
+  --display-fit: 1;
+  /* The hero headline: 112 px on a desktop, 52 px on a 390 px phone, two lines in English and Turkish (docs/adr/0040 §3.2). */
+  --hero-size: clamp(3.25rem, 6.5vw + 0.75rem, 7rem);
 
   --space-section: clamp(6rem, 12vw, 10rem);
   --space-gutter: 1.25rem;
-  --max-container: 80rem;
+  --max-container: 82rem;
   --header-h: 72px;
   /* +1 in left-to-right, -1 in right-to-left: lets a hover nudge point the right way in both. */
   --dir-sign: 1;
@@ -178,25 +233,25 @@
 }
 @media (min-width: 48rem) {
   :root {
-    --space-gutter: 2.5rem;
+    --space-gutter: 4rem;
   }
 }
 
 @layer base {
   html {
-    background: var(--color-obsidian);
+    background: var(--color-ground);
     color: var(--color-ink);
-    color-scheme: dark;
+    color-scheme: light;
     scroll-behavior: smooth;
     scroll-padding-top: 88px;
-    scrollbar-color: var(--color-hairline-strong) transparent;
+    scrollbar-color: var(--color-line) transparent;
     -webkit-text-size-adjust: 100%;
   }
 
   body {
     font-family: var(--font-sans);
-    font-weight: 400;
-    line-height: 1.6;
+    font-weight: 300;
+    line-height: 1.75;
     letter-spacing: var(--tracking-body);
     font-synthesis: none;
     -webkit-font-smoothing: antialiased;
@@ -206,13 +261,13 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--color-accent);
     outline-offset: 3px;
   }
 
   ::selection {
     background: var(--color-ink);
-    color: var(--color-obsidian);
+    color: var(--color-ground);
   }
 
   *,
@@ -220,7 +275,7 @@
   ::after,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-hairline);
+    border-color: var(--color-line);
   }
 
   /* Tailwind's bare `grid` creates an implicit "auto" column that grows to its widest unbreakable content and pushes the
@@ -309,37 +364,43 @@ html[lang='ar'] ::after {
 /* ── Type scale ──────────────────────────────────────────────────────────────────────────────────────────────── */
 @utility text-hero {
   font-family: var(--font-display);
+  font-optical-sizing: auto;
   font-size: var(--hero-size);
   font-weight: var(--display-weight);
-  line-height: 1;
+  line-height: 0.98;
   letter-spacing: var(--tracking-display);
 }
+/* h2: 68 px on a desktop, 40 on a phone. */
 @utility text-headline {
   font-family: var(--font-display);
-  font-size: calc(clamp(2.4rem, 5.2vw + 0.4rem, 5.75rem) * var(--display-fit));
+  font-optical-sizing: auto;
+  font-size: calc(clamp(2.5rem, 3vw + 1.3rem, 4.25rem) * var(--display-fit));
   font-weight: var(--display-weight);
-  line-height: 1.04;
+  line-height: 1.02;
   letter-spacing: var(--tracking-display);
   text-wrap: balance;
 }
+/* h3: 36 px on a desktop, 30 on a phone; weight 500 under 36 px keeps the hairlines of a Didone visible. */
 @utility text-title {
-  font-family: var(--font-ui);
-  font-size: clamp(1.25rem, 1vw + 1rem, 1.625rem);
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(1.875rem, 0.6vw + 1.6rem, 2.25rem);
   font-weight: 500;
-  line-height: 1.25;
+  line-height: 1.1;
   letter-spacing: var(--tracking-title);
 }
+/* Running text: Jost 300 at 17 px (16 on a phone), line height 1.75. */
 @utility text-lead {
-  font-size: clamp(1.0625rem, 0.4vw + 1rem, 1.25rem);
-  font-weight: 400;
-  line-height: 1.55;
+  font-size: clamp(1rem, 0.2vw + 0.95rem, 1.0625rem);
+  font-weight: 300;
+  line-height: 1.75;
 }
 @utility text-micro {
-  font-size: 0.8125rem;
-  line-height: 1.5;
+  font-size: 0.9375rem;
+  line-height: 1.6;
 }
 @utility measure {
-  max-width: 62ch;
+  max-width: 36em;
 }
 
 @layer components {
@@ -443,8 +504,8 @@ html[lang='ar'] ::after {
     content-visibility: visible;
   }
 
-  /* ── Mono label: the ONE recipe for every small caption, chip, badge and code ──────────────────────────────────
-     11 px mono, capitals, wide tracking, and 12 px on a phone (owner's design review, 24.11.2026, item D: nothing below 11 px,
+  /* ── Label: the ONE recipe for every small caption, chip, badge and code (Jost 500, capitals, 0.28em; docs/adr/0040) ──────
+     11 px, capitals, wide tracking, and 12 px on a phone (owner's design review, 24.11.2026, item D: nothing below 11 px,
      nothing below 12 px on mobile; the smallest type on the page is set here, once, so no element needs its own size).
      Each part below only adds its own colour, box and position, never its own type.
      Arabic and Japanese drop the capitals and the tracking through the :lang rules at the top of this file. */
@@ -453,9 +514,9 @@ html[lang='ar'] ::after {
   .badge,
   .lang-trigger,
   .lang-item .code {
-    font-family: var(--font-mono);
+    font-family: var(--font-ui);
     font-size: 0.6875rem;
-    font-weight: 400;
+    font-weight: 500;
     line-height: 1.4;
     letter-spacing: var(--tracking-label);
     text-transform: uppercase;
@@ -470,7 +531,7 @@ html[lang='ar'] ::after {
     }
   }
   .label {
-    color: var(--color-faint);
+    color: var(--color-muted);
   }
 
   .display {
@@ -536,14 +597,14 @@ html[lang='ar'] ::after {
   }
   /* Champagne, anthracite text (10.3:1): the one accent of the page. */
   .btn-primary {
-    color: var(--color-obsidian);
-    background: var(--color-champagne);
+    color: var(--color-ground);
+    background: var(--color-accent);
   }
   /* Glass: transparent, 1px hairline (warm platin at 10 %); on hover the border grows to 25 % and a dim glow rises inside. */
   .btn-ghost {
     color: var(--color-ink);
     background: transparent;
-    border: 1px solid var(--color-hairline);
+    border: 1px solid var(--color-line);
   }
   .btn-ghost::before {
     content: '';
@@ -562,13 +623,13 @@ html[lang='ar'] ::after {
   }
   @media (hover: hover) {
     .btn-primary:hover {
-      background: color-mix(in srgb, var(--color-champagne) 80%, var(--color-ink));
+      background: color-mix(in srgb, var(--color-accent) 80%, var(--color-ink));
     }
     .btn:hover .icon-dir {
       translate: calc(3px * var(--dir-sign)) 0;
     }
     .btn-ghost:hover {
-      border-color: var(--color-hairline-strong);
+      border-color: var(--color-line);
     }
     .btn-ghost:hover::before {
       opacity: 1;
@@ -593,7 +654,7 @@ html[lang='ar'] ::after {
   .glass {
     position: relative;
     background: rgb(244 238 227 /0.03);
-    border: 1px solid var(--color-hairline);
+    border: 1px solid var(--color-line);
     border-radius: var(--radius-card);
   }
   .chip {
@@ -602,7 +663,7 @@ html[lang='ar'] ::after {
     gap: 0.5rem;
     padding: 0.35rem 0.8rem;
     border-radius: var(--radius-pill);
-    border: 1px solid var(--color-hairline);
+    border: 1px solid var(--color-line);
     color: var(--color-muted);
   }
 
@@ -621,7 +682,7 @@ html[lang='ar'] ::after {
     top: 0;
     z-index: 50;
     height: var(--header-h);
-    border-bottom: 1px solid var(--color-hairline);
+    border-bottom: 1px solid var(--color-line);
     background: rgb(28 25 21 /0);
     transition: background-color 0.4s ease;
   }
@@ -686,7 +747,7 @@ html[lang='ar'] ::after {
     height: 2.5rem;
     padding-inline: 0.85rem 0.7rem;
     border-radius: var(--radius-pill);
-    border: 1px solid var(--color-hairline);
+    border: 1px solid var(--color-line);
     background: transparent;
     color: var(--color-ink);
     cursor: pointer;
@@ -702,7 +763,7 @@ html[lang='ar'] ::after {
   }
   @media (hover: hover) {
     .lang-trigger:hover {
-      border-color: var(--color-hairline-strong);
+      border-color: var(--color-line);
     }
   }
   .lang-menu {
@@ -712,8 +773,8 @@ html[lang='ar'] ::after {
     min-width: 13rem;
     padding: 0.4rem;
     border-radius: 16px;
-    background: var(--color-layer-2);
-    border: 1px solid var(--color-hairline-strong);
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
     opacity: 0;
     visibility: hidden;
     translate: 0 -6px;
@@ -751,7 +812,7 @@ html[lang='ar'] ::after {
     color: var(--color-ink);
   }
   .lang-item .code {
-    color: var(--color-faint);
+    color: var(--color-muted);
   }
   /* Micro flags (components/ui/Flag.tsx, docs/adr/0020): one empty element, the art is a background image from app/flags.css (generated;
      docs/adr/0021 §3), 20 x 14, a hairline ring in platin so a dark stripe never melts into the page. The shape is symmetric, so it needs no
@@ -768,7 +829,7 @@ html[lang='ar'] ::after {
   }
   @media (hover: hover) {
     .lang-item:hover {
-      background: var(--color-hairline);
+      background: var(--color-line);
       color: var(--color-ink);
     }
   }
@@ -785,7 +846,7 @@ html[lang='ar'] ::after {
     z-index: 45;
     padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
     background: rgb(28 25 21 /0.9);
-    border-top: 1px solid var(--color-hairline);
+    border-top: 1px solid var(--color-line);
     translate: 0 110%;
     visibility: hidden;
     transition:
@@ -842,7 +903,7 @@ html[lang='ar'] ::after {
     justify-content: start;
     margin-top: clamp(3rem, 8vh, 6rem);
     padding-top: 1.5rem;
-    border-top: 1px solid var(--color-hairline);
+    border-top: 1px solid var(--color-line);
   }
   @media (max-width: 40rem) {
     .hero-strip {
@@ -857,7 +918,7 @@ html[lang='ar'] ::after {
   }
   .metric-label {
     font-size: 0.8125rem;
-    color: var(--color-faint);
+    color: var(--color-muted);
   }
 
   /* A line of light flowing down, bottom corner. */
@@ -879,7 +940,7 @@ html[lang='ar'] ::after {
     position: relative;
     width: 1px;
     height: 4.5rem;
-    background: var(--color-hairline);
+    background: var(--color-line);
     overflow: hidden;
   }
   .scroll-cue .rail::after {
@@ -924,8 +985,8 @@ html[lang='ar'] ::after {
     position: relative;
     height: 100%;
     border-radius: calc(var(--radius-card) - 2px);
-    background: var(--color-layer-1);
-    border: 1px solid var(--color-hairline);
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
   }
   @media (prefers-reduced-motion: reduce) {
     .beam-card .beam {
@@ -943,8 +1004,8 @@ html[lang='ar'] ::after {
     overflow: hidden;
     overflow: clip;
     border-radius: 14px;
-    background: var(--color-obsidian);
-    border: 1px solid var(--color-hairline);
+    background: var(--color-ground);
+    border: 1px solid var(--color-line);
     /* 27.11.2026 (docs/adr/0038 §23): the films are produced on the PAGE ground #1c1915, but the frame sits on a card whose
        surface is layer 1 — seven steps lighter — so a film flush with the frame's edge read as a slightly darker rectangle
        against the card (worst edge 13/channel after encoder loss). The film now sits on a thin mat of its own ground: the
@@ -1018,7 +1079,7 @@ html[lang='ar'] ::after {
     display: grid;
     place-items: center;
     border-radius: 50%;
-    border: 1px solid var(--color-hairline);
+    border: 1px solid var(--color-line);
     color: var(--color-ink);
     cursor: pointer;
     transition: border-color 0.25s ease;
@@ -1026,7 +1087,7 @@ html[lang='ar'] ::after {
   @media (hover: hover) {
     .frame-control:hover,
     .strip-btn:not(:disabled):hover {
-      border-color: var(--color-hairline-strong);
+      border-color: var(--color-line);
     }
   }
   .frame-control {
@@ -1036,7 +1097,7 @@ html[lang='ar'] ::after {
     z-index: 2;
     width: 2.25rem;
     height: 2.25rem;
-    border-color: var(--color-hairline-strong);
+    border-color: var(--color-line);
     background: rgb(28 25 21 /0.55);
   }
   .badge {
@@ -1046,14 +1107,14 @@ html[lang='ar'] ::after {
     z-index: 2;
     padding: 0.25rem 0.6rem;
     border-radius: var(--radius-pill);
-    border: 1px solid var(--color-hairline);
+    border: 1px solid var(--color-line);
     background: rgb(28 25 21 /0.55);
     color: var(--color-muted);
   }
 
   /* ── Frame-time graph and Lighthouse rings (measured values only: lib/metrics.ts) ──────────────────────────── */
   .ring-track {
-    stroke: var(--color-hairline);
+    stroke: var(--color-line);
   }
   .ring-fill {
     stroke: var(--color-ink);
@@ -1091,8 +1152,8 @@ html[lang='ar'] ::after {
     flex: 0 0 min(86vw, 52rem);
     scroll-snap-align: start;
     border-radius: var(--radius-card);
-    border: 1px solid var(--color-hairline);
-    background: var(--color-layer-1);
+    border: 1px solid var(--color-line);
+    background: var(--color-surface);
     overflow: hidden;
     overflow: clip;
     transition: border-color 0.4s ease;
@@ -1105,13 +1166,13 @@ html[lang='ar'] ::after {
   }
   @media (hover: hover) {
     .show-card:hover {
-      border-color: var(--color-hairline-strong);
+      border-color: var(--color-line);
     }
   }
   .show-card .frame {
     border-radius: 0;
     border: 0;
-    border-bottom: 1px solid var(--color-hairline);
+    border-bottom: 1px solid var(--color-line);
   }
   .strip-btn {
     width: 2.75rem;
@@ -1127,7 +1188,7 @@ html[lang='ar'] ::after {
     display: inline-block;
     padding: 0.45rem 1rem;
     border-radius: var(--radius-pill);
-    border: 1px solid var(--color-hairline);
+    border: 1px solid var(--color-line);
     font-size: 0.8125rem;
     line-height: 1.4;
     white-space: nowrap;
@@ -1135,7 +1196,7 @@ html[lang='ar'] ::after {
   .overlay-chip {
     position: absolute;
     z-index: 2;
-    border-color: var(--color-hairline-strong);
+    border-color: var(--color-line);
     background: rgb(28 25 21 /0.5);
     color: var(--color-ink);
   }
@@ -1159,9 +1220,9 @@ html[lang='ar'] ::after {
   }
   .fact {
     padding: 1.25rem 1.4rem;
-    border: 1px solid var(--color-hairline);
+    border: 1px solid var(--color-line);
     border-radius: var(--radius-card);
-    background: var(--color-layer-1);
+    background: var(--color-surface);
   }
   .fact-name {
     color: var(--color-ink);
@@ -1172,7 +1233,7 @@ html[lang='ar'] ::after {
   .founding {
     max-width: 56rem;
     padding-inline-start: 1.25rem;
-    border-inline-start: 1px solid var(--color-hairline-strong);
+    border-inline-start: 1px solid var(--color-line);
   }
   .founding-text {
     color: var(--color-ink);
@@ -1239,7 +1300,7 @@ html.lenis body {
   padding: 0.75rem 1.15rem;
   border-radius: var(--radius-pill);
   background: var(--color-ink);
-  color: var(--color-obsidian);
+  color: var(--color-ground);
   font-weight: 500;
   font-size: 0.9rem;
   translate: 0 -6rem;
@@ -1466,7 +1527,7 @@ html.lenis body {
     width: 1px;
     height: 6rem;
     overflow: hidden;
-    background: var(--color-hairline);
+    background: var(--color-line);
   }
   .film-rail::after {
     content: '';
@@ -1489,7 +1550,7 @@ html.lenis body {
     z-index: 90;
     visibility: hidden;
     pointer-events: none;
-    background: var(--color-obsidian);
+    background: var(--color-ground);
     opacity: 0;
   }
   .lang-veil[data-phase='out'] {
@@ -1777,13 +1838,13 @@ html.lenis body {
     text-wrap: balance;
   }
   .note {
-    border: 1px solid var(--color-hairline);
+    border: 1px solid var(--color-line);
     border-radius: var(--radius-card);
-    background: var(--color-layer-1);
+    background: var(--color-surface);
     transition: border-color 0.3s ease;
   }
   .note[open] {
-    border-color: var(--color-hairline-strong);
+    border-color: var(--color-line);
   }
   .note-summary {
     display: grid;
@@ -1807,7 +1868,7 @@ html.lenis body {
   }
   .note-chevron {
     margin-top: 0.35rem;
-    color: var(--color-faint);
+    color: var(--color-muted);
     transition:
       transform 0.45s var(--ease-lux),
       color 0.25s ease;
@@ -1827,14 +1888,14 @@ html.lenis body {
     margin: 0;
     padding: 0;
     list-style: none;
-    border-top: 1px solid var(--color-hairline);
+    border-top: 1px solid var(--color-line);
   }
   .note-steps li {
     display: grid;
     grid-template-columns: 2.25rem minmax(0, 1fr);
     gap: 1rem;
     padding: 1.1rem 0;
-    border-bottom: 1px solid var(--color-hairline);
+    border-bottom: 1px solid var(--color-line);
   }
   .note-step-index {
     padding-top: 0.2rem;
@@ -1925,7 +1986,7 @@ html.lenis body {
     max-width: 46rem;
     font-size: 0.8125rem;
     line-height: 1.55;
-    color: var(--color-faint);
+    color: var(--color-muted);
   }
   .bd-nav {
     display: flex;
@@ -1941,7 +2002,7 @@ html.lenis body {
   }
   @media (hover: hover) {
     .bd-nav .chip:hover {
-      border-color: var(--color-hairline-strong);
+      border-color: var(--color-line);
       color: var(--color-ink);
     }
   }
@@ -1949,7 +2010,7 @@ html.lenis body {
     display: grid;
     gap: 2rem 4rem;
     padding-top: 2.5rem;
-    border-top: 1px solid var(--color-hairline);
+    border-top: 1px solid var(--color-line);
     scroll-margin-top: 6rem;
   }
   .bd-section-head {
@@ -1983,14 +2044,14 @@ html.lenis body {
     margin: 0;
     padding: 0;
     list-style: none;
-    border-top: 1px solid var(--color-hairline);
+    border-top: 1px solid var(--color-line);
   }
   .bd-points li {
     display: grid;
     grid-template-columns: 2.5rem minmax(0, 1fr);
     gap: 1rem;
     padding: 1.25rem 0;
-    border-bottom: 1px solid var(--color-hairline);
+    border-bottom: 1px solid var(--color-line);
     color: var(--color-ink);
     line-height: 1.6;
   }
@@ -2014,7 +2075,7 @@ html.lenis body {
   }
   .bd-tile {
     padding: 1rem 1.1rem 1.1rem;
-    border: 1px solid var(--color-hairline);
+    border: 1px solid var(--color-line);
     border-radius: 16px;
     background: rgb(244 238 227 /0.02);
   }
@@ -2034,7 +2095,7 @@ html.lenis body {
   .bd-tile-detail {
     margin-top: 0.3rem !important;
     font-size: 0.75rem;
-    color: var(--color-faint);
+    color: var(--color-muted);
   }
   .bd-steps {
     margin-top: 1.25rem;
@@ -2044,7 +2105,7 @@ html.lenis body {
     grid-template-columns: 2.25rem minmax(0, 1fr);
     gap: 1rem;
     padding: 1rem 0;
-    border-bottom: 1px solid var(--color-hairline);
+    border-bottom: 1px solid var(--color-line);
   }
   .bd-step-title {
     font-weight: 500;
@@ -2065,7 +2126,7 @@ html.lenis body {
   .bd-how,
   .bd-cta {
     padding-top: 2.5rem;
-    border-top: 1px solid var(--color-hairline);
+    border-top: 1px solid var(--color-line);
   }
 
   /* The dialog over the home page: a native <dialog>, a panel that scrolls on its own, a floating close button ---------------- */
@@ -2103,8 +2164,8 @@ html.lenis body {
     overflow-y: auto;
     overscroll-behavior: contain;
     border-radius: var(--radius-panel);
-    border: 1px solid var(--color-hairline-strong);
-    background: var(--color-layer-1);
+    border: 1px solid var(--color-line);
+    background: var(--color-surface);
     animation: bd-in 0.55s var(--ease-lux) both;
   }
   @media (min-width: 48rem) {
@@ -2129,7 +2190,7 @@ html.lenis body {
     width: 2.5rem;
     height: 2.5rem;
     border-radius: 50%;
-    border: 1px solid var(--color-hairline-strong);
+    border: 1px solid var(--color-line);
     background: rgb(28 25 21 /0.72);
     color: var(--color-ink);
     cursor: pointer;

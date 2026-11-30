@@ -30,7 +30,7 @@ export async function Closing() {
           </span>
         </p>
 
-        <div className="mt-24 border-t border-hairline pt-12 md:mt-32 md:pt-16">
+        <div className="mt-24 border-t border-line pt-12 md:mt-32 md:pt-16">
           <h2 className="text-title" data-reveal="block">
             {t('contactTitle')}
           </h2>
@@ -40,7 +40,7 @@ export async function Closing() {
                 {contact('auditCta')}
                 <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden="true" className="icon-dir" />
               </a>
-              <span className="text-sm text-faint">{t('auditNote')}</span>
+              <span className="text-sm text-muted">{t('auditNote')}</span>
             </div>
           ) : null}
           {HAS_CONTACT ? (

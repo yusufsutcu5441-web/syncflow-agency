@@ -68,7 +68,7 @@ export async function Footer() {
                   </li>
                   {/* The address as plain text under the mail link: a visitor whose browser opens no mail program can still copy it. */}
                   <li>
-                    <bdi dir="ltr" className="select-all text-sm max-sm:text-xs text-faint">
+                    <bdi dir="ltr" className="select-all text-sm max-sm:text-xs text-muted">
                       {CONTACT_EMAIL}
                     </bdi>
                   </li>
@@ -139,7 +139,7 @@ export async function Footer() {
 
         {isDraftLocale(locale) ? <p className="chip mt-12 normal-case">{t('draft')}</p> : null}
 
-        <div className="mt-16 flex flex-col gap-3 border-t border-hairline pt-6 pb-8 text-sm text-faint md:flex-row md:items-center md:justify-between">
+        <div className="mt-16 flex flex-col gap-3 border-t border-line pt-6 pb-8 text-sm text-muted md:flex-row md:items-center md:justify-between">
           <p>
             {t('rights', { year: now.getFullYear() })}
             <span aria-hidden="true"> · </span>
