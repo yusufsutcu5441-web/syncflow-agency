@@ -210,7 +210,7 @@ await expect(`sitemap lists the ${OPEN.length} languages, the ${OPEN.length * SL
   const html = res.status === 200 ? await res.text() : '';
   const targets = [...new Set(mailTargets(html))];
   say(targets.length > 0 && (!CONTACT || targets.every((t) => t === CONTACT)) ? 'PASS' : 'FAIL', 'the home page carries mail links, all to the one configured address (NEXT_PUBLIC_CONTACT_EMAIL)', targets.join(', ') || 'no mailto link at all: the variable is missing on the host?');
-  say(/subject=Free%20site%20audit%20request/.test(html) ? 'PASS' : 'FAIL', 'the free site audit request is on the page (subject "Free site audit request")');
+  say(/subject=Free%20site%20analysis%20request/.test(html) ? 'PASS' : 'FAIL', 'the free site analysis request is on the page (subject "Free site analysis request"; "audit" until prototype D3, docs/adr/0040 §7b)');
   say(/[$€₺£]\s?\d|\d\s?[$€₺£]/.test(visible(html)) ? 'FAIL' : 'PASS', 'no price: no amount in the text of the home page (the price base was deleted, docs/adr/0039)');
   say(/<section[^>]*id="briefing"/.test(html) || /<form\b/.test(html) ? 'FAIL' : 'PASS', 'no briefing section and no form on the home page (the form was deleted, docs/adr/0039)');
   {

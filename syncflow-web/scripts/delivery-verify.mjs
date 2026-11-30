@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Contract tests of the encoder of every mail link on the site (tests/delivery/mailto.test.mjs against lib/mailto.ts: percent-encoding, %0D%0A line
- * breaks, the free site audit request; docs/adr/0035-sales-ready-release.md). The SMTP and Telegram channels this file used to test were deleted with the
+ * breaks, the free site analysis request; docs/adr/0035-sales-ready-release.md, docs/adr/0040 §7b). The SMTP and Telegram channels this file used to test were deleted with the
  * briefing form on 30.11.2026 (docs/adr/0039-root-cut.md).
  *
  *   npm run delivery:verify

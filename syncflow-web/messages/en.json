@@ -22,19 +22,21 @@
     "studio": "Studio",
     "process": "Process",
     "contact": "Contact",
-    "technical": "Technical"
+    "technical": "Technical",
+    "analysis": "Free analysis"
   },
   "Hero": {
     "eyebrow": "Digital architecture studio — est. 2026",
     "title1": "Luxury websites,",
-    "title2": "engineered for speed.",
+    "title2": "built like *architecture.*",
     "subtitle": "SyncFlow is a studio for luxury, high-performance websites. Hand-coded, built for brands that cannot afford to look ordinary.",
     "focus": "Focus: real estate firms. Fast, multilingual property websites.",
     "analysisCta": "Request a free site analysis",
     "ctaSecondary": "See the work",
     "scroll": "Scroll",
     "pending": "to be measured",
-    "measured": "Measured {date} · {tool} · {profile}"
+    "measured": "Measured {date} · {tool} · {profile}",
+    "primaryCta": "Request a free analysis"
   },
   "Film": {
     "label": "Cinematic showreel",
@@ -85,7 +87,7 @@
     "c3Link": "See how this score is measured"
   },
   "Showcase": {
-    "label": "02 — Showcase",
+    "label": "Concept studies",
     "titleThree": "Three industries.\nOne standard of silence.",
     "subtitle": "Restraint is the finish. Each industry speaks in its own register; the standard never changes.",
     "stripLabel": "Industry showcase, scroll sideways",
@@ -100,39 +102,55 @@
       "title": "Not a property. A stage for living.",
       "text": "A residence above the water is not bought from a screen; it is felt. A slow cinematic arrival, daylight studied across the plan, and an enquiry that reaches your principals directly.",
       "overlay": "Price on request",
-      "videoLabel": "The concept website of a fictional estate agency, scrolling on a desktop screen and on a phone"
+      "videoLabel": "The concept website of a fictional estate agency, scrolling on a desktop screen and on a phone",
+      "frameName": "RESIDENCES",
+      "frameLinks": "Collection · Enquire",
+      "frameLine": "Addresses that do not need to shout.",
+      "frameFoot": "Private viewings by appointment"
     },
     "clinic": {
       "tag": "Private clinics",
       "title": "Trust is built in the first second.",
       "text": "For aesthetic, dental and longevity clinics: a composed digital reception, never a sales floor. Physician profiles and a patient-initiated appointment that guides without alarming.",
       "overlay": "Book a private consultation",
-      "videoLabel": "The concept website of a fictional clinic, scrolling on a desktop screen and on a phone"
+      "videoLabel": "The concept website of a fictional clinic, scrolling on a desktop screen and on a phone",
+      "frameName": "THE CLINIC",
+      "frameLinks": "Physicians · Enquire",
+      "frameLine": "A reception that is composed, never a sales floor.",
+      "frameFoot": "Consultations by appointment"
     },
     "law": {
       "tag": "Corporate law & advisory",
       "title": "Discretion is the first thing a client reads.",
       "text": "For law firms, advisory practices and private equity houses: a restrained, exact presence. Practice and partner pages, a confidential enquiry, and a structure in which every word is yours to approve, because applying the advertising and communications rules of your profession is your responsibility.",
       "overlay": "Confidential enquiry",
-      "videoLabel": "The concept website of a fictional law practice, scrolling on a desktop screen and on a phone"
+      "videoLabel": "The concept website of a fictional law practice, scrolling on a desktop screen and on a phone",
+      "frameName": "THE PRACTICE",
+      "frameLinks": "Practice · Enquire",
+      "frameLine": "Discretion is the first thing a client reads.",
+      "frameFoot": "Confidential enquiries by appointment"
     },
     "breakdown": "Architectural breakdown",
     "breakdownFor": "Architectural breakdown: {sector}",
     "breakdownClose": "Close",
     "breakdownLoading": "Loading the breakdown…",
     "breakdownError": "The breakdown could not be loaded.",
-    "breakdownOpenPage": "Open it as a page"
+    "breakdownOpenPage": "Open it as a page",
+    "caption": "{n} — {sector}. A concept study, not a client.",
+    "sectorEstate": "Real estate",
+    "sectorClinic": "Clinics",
+    "sectorLaw": "Law"
   },
   "Process": {
     "label": "Process",
-    "title": "Three steps. All we ask of you is a decision.",
+    "title": "Three quiet steps.",
     "subtitle": "We carry the technical detail; you only look at the draft and approve it.",
-    "s1Title": "Analysis",
-    "s1Text": "We review your current site and the competitors in your sector. What is not working is written down for you in plain language.",
-    "s2Title": "Draft",
-    "s2Text": "We prepare a concept draft for your sector. Nothing goes live until you approve it.",
-    "s3Title": "Launch",
-    "s3Text": "The approved site goes live and is delivered with its measured speed and accessibility results."
+    "s1Title": "Brief",
+    "s1Text": "A short conversation, on WhatsApp or by call. We read your current site and measure it on a real phone.",
+    "s2Title": "Build",
+    "s2Text": "Written by hand and reviewed on real devices. Every page is held to the same standard of silence.",
+    "s3Title": "Measure",
+    "s3Text": "The same tool, before and after, in writing. You see the numbers, not the adjectives."
   },
   "Speed": {
     "label": "Proof of speed",
@@ -142,7 +160,15 @@
     "perfMobile": "Performance, mobile",
     "lcp": "Largest contentful paint (LCP)",
     "cls": "Layout shift (CLS)",
-    "note": "Measured with {tool} on the live site (syncflow.agency), {date}. Desktop is the median of {desktop} runs, mobile of {mobile} runs; one machine, lab data."
+    "note": "Measured with {tool} on the live site (syncflow.agency), {date}. Desktop is the median of {desktop} runs, mobile of {mobile} runs; one machine, lab data.",
+    "summaryLabel": "Technical",
+    "summaryTitle": "Speed, stated with a date.",
+    "nDesktop": "Lighthouse desktop",
+    "nMobile": "Lighthouse mobile",
+    "nLcp": "Largest contentful paint",
+    "nCls": "Cumulative layout shift",
+    "footnote": "Our own site, measured with Lighthouse on {date}.",
+    "method": "Method and detail"
   },
   "Closing": {
     "manifesto1": "A name that is the business deserves a house built like architecture:",
@@ -156,11 +182,16 @@
     "linkedin": "LinkedIn",
     "instagram": "Instagram",
     "whatsapp": "WhatsApp",
-    "auditNote": "A written analysis of your current site. Free, no obligation."
+    "auditNote": "A written analysis of your current site. Free, no obligation.",
+    "title": "A name that is the business deserves a house built like *architecture.*",
+    "sub": "Silent, exact, and not easily forgotten. Everything else is noise.",
+    "whatsappCta": "Write on WhatsApp"
   },
   "Technical": {
     "label": "Technical details",
-    "lead": "The rest of this page is written for engineers and developers: how the site is built, and what was measured on it."
+    "lead": "The rest of this page is written for engineers and developers: how the site is built, and what was measured on it.",
+    "pageTitle": "Technical",
+    "pageLead": "How this site is built and what was measured on it: the film, the architecture cards, the studio notes and the Lighthouse record, with their dates."
   },
   "Footer": {
     "studio": "Studio",
@@ -174,7 +205,7 @@
     "legal": "Legal",
     "privacy": "Privacy",
     "imprint": "Legal notice",
-    "rights": "© {year} syncflow.agency — Built in the dark.",
+    "rights": "© {year} SyncFlow",
     "measured": "Measured, not promised.",
     "top": "Back to top",
     "draft": "This language is a draft translation and is not public yet.",
@@ -197,7 +228,7 @@
     "home": "Back to home"
   },
   "Contact": {
-    "auditCta": "Request a free 1-page site audit",
+    "auditCta": "Request a free site analysis",
     "ctaTitle": "Write to the studio.",
     "ctaText": "Send a short note about what you are building."
   },
@@ -285,7 +316,7 @@
     "m3Title": "Fail closed. Never pretend.",
     "m3Text": "When a part is missing, the system refuses and says so. It never answers “received” for a message nobody got.",
     "m4Title": "Silence by default.",
-    "m4Text": "No cookies, no analytics, a third party only where a bot check is needed. What a client tells us is read by a person, not by a tracker.",
+    "m4Text": "No cookies, no analytics, nothing from a third party. What a client tells us is read by a person, not by a tracker.",
     "factsLabel": "Checkable on this page",
     "proofLabel": "Measured performance",
     "proof": "Lighthouse performance: mobile {mobile} · desktop {desktop}.",
@@ -435,5 +466,15 @@
     "profileDesktop": "desktop preset, live production (syncflow.agency), median of {runs} runs",
     "profileMobile": "mobile preset (412×823), simulated slow 4G, 4× CPU slowdown, live production (syncflow.agency), median of {runs} runs on two pages in one session",
     "profileFrame": "1280×800, headless Chrome, 60 Hz, no CPU throttling"
+  },
+  "Difference": {
+    "label": "The difference",
+    "title": "Not a template. Not a builder. A website written by hand, for one brand.",
+    "i1Title": "Written by hand",
+    "i1Text": "No templates, no page builders. Every line is written for one brand, so nothing is borrowed and nothing is extra.",
+    "i2Title": "Measured, with a date",
+    "i2Text": "Speed is a number, not an adjective. Ours is published below. Yours is measured before and after, in writing.",
+    "i3Title": "Silent by design",
+    "i3Text": "Nothing moves unless it earns its place. Restraint is the finish, and it is the hardest part to build."
   }
 }

@@ -1,91 +1,64 @@
-import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { Logo } from '@/components/ui/Logo';
-import { MaskLines } from '@/components/ui/MaskText';
+import { AccentText } from '@/components/ui/AccentText';
+import { Arrow } from '@/components/ui/Arrow';
+import { Photo } from '@/components/ui/Photo';
 import type { AppLocale } from '@/i18n/routing';
 import { auditHref, writeHref } from '@/lib/contact';
 import { withLocale } from '@/lib/i18n-paths';
 import { CONTACT_EMAIL, SECTION_IDS } from '@/lib/site';
 
 /**
- * Hero (Blueprint section 1, cinematic since docs/adr/0015-entry-gate-and-hero.md): full viewport, obsidian, the B1 emblem at
- * monumental size behind a two-line headline that rises line by line through its masks (CSS only, from the first paint), one
- * primary action and a quiet second one. Everything above the fold is plain server-rendered text, so the largest contentful
- * paint is the headline or the lead as early as the browser can draw it.
- * Since the owner's design review of 24.11.2026 (docs/adr/0038 §17) the first screen carries no measurements: the metric strip,
- * the proof sentence and their dated note moved to the Studio section, which now labels the mobile and the desktop score
- * separately, and nothing stands in front of the hero any more (§16).
- *
- * On a desktop (fine pointer, tall enough, no reduced motion) the section is taller than the screen and its stage is sticky:
- * lib/enhance/hero.ts writes the scroll progress into --hp and CSS alone moves the emblem, fades the copy and the cinema layer
- * brightens, so scrolling feels like moving through the space. On phones and without JavaScript it is the plain one-screen hero.
+ * The hero of prototype D3 (docs/adr/0040 §7.1): a full-width photograph (S1, the only eager image: it is the largest contentful paint),
+ * a soft dark veil rising from the foot so the text reads on it (the contrast is measured, not assumed: scripts/browser-flow.mjs), and on the
+ * left the eyebrow, the two-line headline with its italic accent word, the lead and the two actions. Everything is plain server markup; the
+ * one-time settle of the photograph and the rise of the headline lines are CSS keyframes (M2) that reduced motion switches off.
  */
 export async function Hero() {
   const [t, locale] = await Promise.all([getTranslations('Hero'), getLocale() as Promise<AppLocale>]);
-  // The actions (owner's brief, 22.11.2026, docs/adr/0038 §10): the work first. The primary action scrolls to the showcase and the
-  // quiet second one is the free site audit (27.11.2026, §24); the plain contact mail stays as its fallback, and the audit request also stays in the footer
-  // and the phone bar. (The briefing form that used to be the primary action was deleted on 30.11.2026, docs/adr/0039.)
   const write = writeHref();
-  // The quiet second action is the free site audit (the studio's one offer to a firm that has a site already), as a mail with the subject and prompts filled in.
-  const audit = auditHref() ?? write;
+  const analysis = auditHref() ?? write;
 
   return (
-    <section id="top" className="hero" data-hero="" aria-labelledby="hero-title">
-      <div className="hero-stage" data-spotlight="">
-        <div className="spot" aria-hidden="true" />
+    <section id="top" className="hero" aria-labelledby="hero-title">
+      <div className="hero-photo" aria-hidden="true">
+        <Photo name="S1" phone="S1-m" alt="" sizes="100vw" priority className="hero-img" />
+        <div className="hero-veil" />
+      </div>
 
-        {/* The identity at scale: the B1 monogram, platin only (brand/README.md allows no second colour, glow, shadow or gradient). */}
-        <div className="hero-monogram" aria-hidden="true">
-          <Logo part="monogram" />
-        </div>
-        {/* The drawn wordmark across the stage's foot, platin at 6 % like the footer's: the identity is on the first screen in both parts. */}
-        <div className="hero-wordmark" aria-hidden="true">
-          <Logo part="wordmark" />
-        </div>
-
-        <div className="container-x relative hero-copy">
-          <p className="label flex items-center gap-3">
-            <span className="live-dot" aria-hidden="true" data-pause-offscreen="" />
-            {t('eyebrow')}
-          </p>
-
-          {/* data-mask="load": the lines rise through their masks from the first paint, in CSS alone (globals.css). */}
-          <h1 id="hero-title" className="display text-hero mt-7 max-w-5xl" data-mask="load">
-            <MaskLines lines={[t('title1'), <span key="2" className="dim">{t('title2')}</span>]} />
-          </h1>
-
-          <p className="lead mt-9 max-w-2xl">{t('subtitle')}</p>
-          <p className="mt-5 max-w-2xl text-sm text-muted">{t('focus')}</p>
-
-          <div id="hero-cta" data-sticky-guard="" className="mt-10 flex flex-col gap-3.5 sm:flex-row sm:items-center">
-            <Link href={withLocale(`/#${SECTION_IDS.showcase}`, locale)} prefetch={false} className="btn btn-primary w-full sm:w-auto" data-magnetic="">
-              <span>{t('ctaSecondary')}</span>
-              <ArrowRight size={18} strokeWidth={1.75} aria-hidden="true" className="icon-dir" />
-            </Link>
-            {audit ? (
-              <a href={audit} className="btn btn-ghost w-full sm:w-auto">
-                <span>{t('analysisCta')}</span>
+      <div className="container-x hero-copy">
+        <p className="eyebrow">
+          <span className="eyebrow-rule" aria-hidden="true" />
+          {t('eyebrow')}
+        </p>
+        <h1 id="hero-title" className="text-hero hero-title">
+          <span className="hero-line">{t('title1')}</span>
+          <span className="hero-line">
+            <AccentText text={t('title2')} />
+          </span>
+        </h1>
+        <div className="hero-foot">
+          <div>
+            <p className="lead hero-lead">{t('subtitle')}</p>
+            <p className="hero-focus">{t('focus')}</p>
+          </div>
+          <div className="hero-actions">
+            {analysis ? (
+              <a href={analysis} className="btn btn-primary">
+                {t('primaryCta')}
+                <Arrow />
               </a>
             ) : null}
-          </div>
-          {/* The address as plain text beside the mail button: a visitor whose browser opens no mail program can still copy it (one click selects all of it). */}
-          {write ? (
-            <p className="mt-4 text-sm text-muted">
-              <bdi dir="ltr" className="select-all text-muted">
+            <Link href={withLocale(`/#${SECTION_IDS.showcase}`, locale)} prefetch={false} className="link-quiet">
+              {t('ctaSecondary')}
+            </Link>
+            {/* The address as plain text beside the mail action: a visitor whose browser opens no mail program can still copy it. */}
+            {write ? (
+              <bdi dir="ltr" className="hero-address select-all">
                 {CONTACT_EMAIL}
               </bdi>
-            </p>
-          ) : null}
-
-          {/* No metric strip here any more (owner's design review, 24.11.2026, docs/adr/0038 §17): the first screen is the work and one way
-              into it. The measured scores live as a small proof line in the Studio section, where both of them are labelled, and the four
-              Lighthouse rings with their numbers are card III of the Architecture section. */}
-        </div>
-
-        <div className="scroll-cue" aria-hidden="true" data-pause-offscreen="">
-          <span className="rail" />
-          <span className="label">{t('scroll')}</span>
+            ) : null}
+          </div>
         </div>
       </div>
     </section>

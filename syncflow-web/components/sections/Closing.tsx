@@ -1,64 +1,78 @@
-import { ArrowUpRight } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
-import { MaskText } from '@/components/ui/MaskText';
+import { AccentText } from '@/components/ui/AccentText';
+import { Arrow } from '@/components/ui/Arrow';
+import { Photo } from '@/components/ui/Photo';
 import { auditHref, HAS_CONTACT } from '@/lib/contact';
 import { CONTACT_EMAIL, SECTION_IDS, SOCIAL } from '@/lib/site';
 import { CopyEmail } from './CopyEmail';
 
 /**
- * Blueprint section 6, closing: the manifesto, revealed line by line, and the direct-contact block. LinkedIn, Instagram
- * and WhatsApp appear only when an address has been configured (lib/site.ts SOCIAL): none are invented.
+ * The closing (prototype D3, docs/adr/0040 §7.6): the manifesto in two parts over the fifth photograph (S5), on a light surface panel
+ * so the text never competes with the picture (the contrast over it is measured, scripts/browser-flow.mjs). The one primary action keeps
+ * the rule the page always had: WhatsApp when an address is configured (NEXT_PUBLIC_WHATSAPP_URL), the analysis mail otherwise; whichever
+ * is not primary becomes the quiet second action. The address is printed as text with a copy button, and LinkedIn or Instagram appear
+ * only when configured (lib/site.ts SOCIAL): nothing is invented.
  */
 export async function Closing() {
   const [t, contact] = await Promise.all([getTranslations('Closing'), getTranslations('Contact')]);
-  // The one action of the page: WhatsApp when an address is configured (the fastest way for a buyer or an agent), otherwise the audit mail.
-  const auditLink = SOCIAL.whatsapp || auditHref();
-
+  const analysis = auditHref();
+  const whatsapp = SOCIAL.whatsapp;
+  const primary = whatsapp
+    ? { href: whatsapp, label: t('whatsappCta'), external: true }
+    : analysis
+      ? { href: analysis, label: contact('auditCta'), external: false }
+      : null;
+  const secondary = whatsapp && analysis ? { href: analysis, label: contact('auditCta') } : null;
   const links = [
     ...(SOCIAL.linkedin ? [{ id: 'linkedin', label: t('linkedin'), href: SOCIAL.linkedin }] : []),
     ...(SOCIAL.instagram ? [{ id: 'instagram', label: t('instagram'), href: SOCIAL.instagram }] : []),
-    ...(SOCIAL.whatsapp ? [{ id: 'whatsapp', label: t('whatsapp'), href: SOCIAL.whatsapp }] : []),
   ];
 
   return (
-    <section id={SECTION_IDS.contact} className="section cv cv-closing pb-24 md:pb-32" aria-labelledby="closing-title">
-      <div className="container-x">
-        <p id="closing-title" className="text-headline max-w-5xl" data-reveal="words">
-          <MaskText>{`${t('manifesto1')} ${t('manifesto2')}`}</MaskText>
-          <span className="dim mt-3 block">
-            <MaskText>{t('manifesto3')}</MaskText>
-          </span>
-        </p>
+    <section id={SECTION_IDS.contact} className="section closing" aria-labelledby="closing-title">
+      <div className="closing-photo" aria-hidden="true">
+        <Photo name="S5" alt="" sizes="100vw" className="closing-img" />
+        <div className="closing-veil" />
+      </div>
 
-        <div className="mt-24 border-t border-line pt-12 md:mt-32 md:pt-16">
-          <h2 className="text-title" data-reveal="block">
-            {t('contactTitle')}
+      <div className="container-x closing-copy">
+        <div className="closing-panel" data-enter="">
+          <h2 id="closing-title" className="text-headline">
+            <AccentText text={t('title')} />
           </h2>
-          {auditLink ? (
-            <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
-              <a href={auditLink} {...(SOCIAL.whatsapp ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className="btn btn-primary">
-                {contact('auditCta')}
-                <ArrowUpRight size={16} strokeWidth={1.75} aria-hidden="true" className="icon-dir" />
+          <p className="lead mt-6 max-w-[34em]">{t('sub')}</p>
+
+          {primary ? (
+            <div className="closing-actions">
+              <a href={primary.href} {...(primary.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className="btn btn-primary">
+                {primary.label}
+                <Arrow />
               </a>
-              <span className="text-sm text-muted">{t('auditNote')}</span>
+              {secondary ? (
+                <a href={secondary.href} className="link-quiet">
+                  {secondary.label}
+                </a>
+              ) : null}
             </div>
           ) : null}
+          {analysis ? <p className="closing-note">{t('auditNote')}</p> : null}
+
           {HAS_CONTACT ? (
             <>
-              <p className="label mt-8">{t('emailLabel')}</p>
+              <p className="label mt-10">{t('emailLabel')}</p>
               <div className="mt-3">
                 <CopyEmail email={CONTACT_EMAIL} />
               </div>
             </>
           ) : null}
-          {/* No empty list: with no social address configured there is nothing to link. */}
+
           {links.length > 0 ? (
-            <ul className="mt-10 flex flex-wrap gap-x-8 gap-y-3">
+            <ul className="closing-links">
               {links.map((link) => (
                 <li key={link.id}>
-                  <a href={link.href} target="_blank" rel="noopener noreferrer" className="footer-link inline-flex items-center gap-1.5">
+                  <a href={link.href} target="_blank" rel="noopener noreferrer" className="link-quiet">
                     {link.label}
-                    <ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" className="icon-dir" />
+                    <Arrow size={14} />
                   </a>
                 </li>
               ))}

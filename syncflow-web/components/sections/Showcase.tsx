@@ -1,91 +1,86 @@
-import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
-import type { CSSProperties } from 'react';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { SceneVideo } from '@/components/media/SceneVideo';
-import { SectionHead } from '@/components/ui/SectionHead';
+import { Arrow } from '@/components/ui/Arrow';
+import { Photo } from '@/components/ui/Photo';
 import type { AppLocale } from '@/i18n/routing';
-import { breakdownPath } from '@/lib/breakdown';
-import { writeHref } from '@/lib/contact';
+import { BREAKDOWN_SLUGS, breakdownPath, type BreakdownSlug } from '@/lib/breakdown';
 import { withLocale } from '@/lib/i18n-paths';
 import { SECTION_IDS } from '@/lib/site';
+import type { PhotoName } from '@/lib/photos';
 import { BreakdownHost } from './BreakdownHost';
-import { ShowcaseStrip } from './ShowcaseStrip';
-
-const CARDS = [
-  { key: 'estate', id: 'show-estate', overlay: 'start-4 top-4' },
-  { key: 'clinic', id: 'show-clinic', overlay: 'start-4 bottom-4' },
-  { key: 'law', id: 'show-law', overlay: 'start-4 bottom-4' },
-] as const;
 
 /**
- * Blueprint section 3, "Sectoral showcase": three wide cards (real estate, clinics, corporate law) in a native scroll-snap strip. The logistics card
- * (docs/adr/0019) was switched off with the enterprise layer (docs/adr/0038 section 12) and deleted on 30.11.2026 (docs/adr/0039); the headline counts
- * three industries. A cursor-following light
- * appears inside the card under the pointer and its video plays; leaving pauses it. The videos are concept films: three rendered ahead of time
- * by npm run film:render, the estate one a camera move over licensed photographs (lib/clips.ts, docs/adr/0038 section 12); the cards say
- * "concept study" and no client results are claimed. Since docs/adr/0020 every card
- * leads to its architectural breakdown: a plain link to /showcase/<slug> (the whole card is the hit area, through an aria-hidden overlay element,
- * and the visible pill is the one accessible link), which BreakdownHost upgrades into a dialog over this page.
+ * "Concept studies" (prototype D3, docs/adr/0040 §7.3): three photograph cards, 4:5, one per sector. Each card is drawn like a small page of
+ * the fictional firm of that concept site (KIYI, Seren, ARAL: docs/media-sources.md): a name and two short words at the top, a sentence and a
+ * foot line at the bottom, over the photograph (S2, S3, S4). Under the card its number and sector, the "concept study" tag, and the one real
+ * link, the architectural breakdown of that sector (/showcase/<slug>), which components/sections/BreakdownHost.tsx upgrades into a dialog over
+ * this page (it finds the card's link from the overlay through data-breakdown-card). No client, no measurement and no promise is written over a
+ * photograph: the frame words are the concept's own.
  */
+const CARDS: readonly { slug: BreakdownSlug; photo: PhotoName; sector: 'sectorEstate' | 'sectorClinic' | 'sectorLaw'; name: string }[] = [
+  { slug: 'estate', photo: 'S2', sector: 'sectorEstate', name: 'KIYI' },
+  { slug: 'clinic', photo: 'S3', sector: 'sectorClinic', name: 'SEREN' },
+  { slug: 'law', photo: 'S4', sector: 'sectorLaw', name: 'ARAL' },
+];
+
 export async function Showcase() {
-  const [t, closing, locale] = await Promise.all([getTranslations('Showcase'), getTranslations('Closing'), getLocale() as Promise<AppLocale>]);
-  // The second action of a card: a plain mail to the studio (lib/contact.ts).
-  const mail = writeHref();
+  const [t, locale] = await Promise.all([getTranslations('Showcase'), getLocale() as Promise<AppLocale>]);
+  const cards = CARDS.filter((card) => (BREAKDOWN_SLUGS as readonly string[]).includes(card.slug));
 
   return (
-    <section id={SECTION_IDS.showcase} className="section cv cv-showcase" aria-labelledby="showcase-title">
+    <section id={SECTION_IDS.showcase} className="section work" aria-labelledby="showcase-title">
       <div className="container-x">
-        <SectionHead id="showcase-title" label={t('label')} title={t('titleThree')} subtitle={t('subtitle')} />
-      </div>
+        <p className="eyebrow" data-enter="">
+          <span className="eyebrow-rule" aria-hidden="true" />
+          {t('label')}
+        </p>
+        <h2 id="showcase-title" className="text-headline mt-6 max-w-[16em] whitespace-pre-line" data-enter="">
+          {t('titleThree')}
+        </h2>
+        <p className="lead mt-6 max-w-[34em]" data-enter="">
+          {t('subtitle')}
+        </p>
 
-      <ShowcaseStrip>
-        {CARDS.map(({ key, id, overlay }) => (
-          <article key={key} id={id} className="show-card" data-video-host="" data-spotlight="" style={{ '--spot-size': '420px', '--spot-alpha': 0.07 } as CSSProperties}>
-            <div className="spot" aria-hidden="true" />
-            <div className="frame" data-maskframe="">
-              <SceneVideo name={key} mode="hover" label={t(`${key}.videoLabel`)} />
-              <span className="badge">{t('concept')}</span>
-              <span className={`overlay-chip ${overlay}`} aria-hidden="true">
-                {t(`${key}.overlay`)}
-              </span>
-            </div>
-            <div className="p-6 md:p-8">
-              <h3 className="text-title">{t(`${key}.title`)}</h3>
-              <p className="body-muted mt-4 max-w-2xl">{t(`${key}.text`)}</p>
-              <div className="mt-7 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-line pt-5">
-                <span className="label">{t(`${key}.tag`)}</span>
-                <div className="card-actions">
-                  <Link
-                    href={withLocale(breakdownPath(key), locale)}
-                    prefetch={false}
-                    data-breakdown-link=""
-                    data-slug={key}
-                    className="btn btn-ghost btn-sm"
-                    aria-label={t('breakdownFor', { sector: t(`${key}.tag`) })}
-                  >
-                    <span>{t('breakdown')}</span>
-                    <ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" className="icon-dir" />
-                  </Link>
-                  {mail ? (
-                    <a href={mail} className="footer-link inline-flex items-center gap-1.5 text-sm">
-                      {closing('emailLabel')}
-                      <ArrowUpRight size={15} strokeWidth={1.75} aria-hidden="true" className="icon-dir" />
-                    </a>
-                  ) : null}
+        <ol className="work-grid">
+          {cards.map((card, index) => {
+            const n = String(index + 1).padStart(2, '0');
+            const href = withLocale(breakdownPath(card.slug), locale);
+            return (
+              <li key={card.slug} className="work-card" data-breakdown-card="" data-enter="">
+                <article className="work-frame" data-card={card.slug}>
+                  <div className="work-photo">
+                    <Photo name={card.photo} alt="" sizes="(min-width: 64rem) 30vw, (min-width: 48rem) 45vw, 100vw" className="work-img" />
+                  </div>
+                  <div className="work-top" aria-hidden="true">
+                    <span className="work-name">{card.name}</span>
+                    <span className="work-links">{t(`${card.slug}.frameLinks`)}</span>
+                  </div>
+                  <div className="work-bottom" aria-hidden="true">
+                    <p className="work-line">{t(`${card.slug}.frameLine`)}</p>
+                    <p className="work-foot">
+                      {t(`${card.slug}.frameFoot`)} <span className="work-dot">·</span> <span className="work-wa">WhatsApp</span>
+                    </p>
+                  </div>
+                  {/* The whole card leads to the breakdown: a plain element, not a second link (a reader view would print an empty link). */}
+                  <span className="card-hit" data-card-hit="" aria-hidden="true" />
+                </article>
+                <div className="work-caption">
+                  <p className="work-sector">{t('caption', { n, sector: t(card.sector) })}</p>
+                  <div className="work-actions">
+                    <span className="chip">{t('concept')}</span>
+                    <Link href={href} prefetch={false} className="link-quiet" data-breakdown-link="" data-slug={card.slug} aria-label={t('breakdownFor', { sector: t(`${card.slug}.tag`) })}>
+                      {t('breakdown')}
+                      <Arrow size={14} />
+                    </Link>
+                  </div>
                 </div>
-              </div>
-            </div>
-            {/* The whole card is a hit area for the breakdown. Not a link: it used to be an anchor with no text, which a reader view or a crawler prints as an empty link "[](...)".
-                It is a plain element that BreakdownHost treats as a click on the card's one real link, the visible pill above. */}
-            <span className="card-hit" data-card-hit="" aria-hidden="true" />
-          </article>
-        ))}
-      </ShowcaseStrip>
-
-      <BreakdownHost />
-
-      <p className="container-x mt-6 text-sm text-muted">{t('conceptNote')}</p>
+              </li>
+            );
+          })}
+        </ol>
+        <BreakdownHost />
+        <p className="mt-8 text-micro text-muted">{t('conceptNote')}</p>
+      </div>
     </section>
   );
 }

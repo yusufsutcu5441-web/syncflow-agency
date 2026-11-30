@@ -15,7 +15,7 @@ export function mailtoHref(subject?: string, body?: string): string | null {
   return HAS_CONTACT ? buildMailto(CONTACT_EMAIL, subject, body) : null;
 }
 
-/** "Request a free 1-page site audit": a mail with the subject and the two prompts already in it. */
+/** "Request a free site analysis": a mail with the subject and the two prompts already in it (lib/mailto.ts). */
 export const auditHref = (): string | null => mailtoHref(AUDIT_SUBJECT, AUDIT_BODY);
 
 

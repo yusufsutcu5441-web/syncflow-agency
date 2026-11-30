@@ -22,19 +22,21 @@
     "studio": "Estudio",
     "process": "Proceso",
     "contact": "Contacto",
-    "technical": "Técnica"
+    "technical": "Técnica",
+    "analysis": "Free analysis"
   },
   "Hero": {
     "eyebrow": "Estudio de arquitectura digital — desde 2026",
-    "title1": "Sitios web de lujo,",
-    "title2": "hechos para la velocidad.",
+    "title1": "Luxury websites,",
+    "title2": "built like *architecture.*",
     "subtitle": "SyncFlow es un estudio de sitios web de lujo y alto rendimiento. Codificados a mano, construidos para marcas que no pueden permitirse parecer corrientes.",
     "focus": "Nuestro enfoque: empresas inmobiliarias. Sitios web inmobiliarios rápidos y multilingües.",
     "analysisCta": "Solicite un análisis gratuito del sitio",
     "ctaSecondary": "Ver los trabajos",
     "scroll": "Desplazar",
     "pending": "por medir",
-    "measured": "Medido el {date} · {tool} · {profile}"
+    "measured": "Medido el {date} · {tool} · {profile}",
+    "primaryCta": "Request a free analysis"
   },
   "Film": {
     "label": "Showreel cinematográfico",
@@ -85,7 +87,7 @@
     "c3Link": "Vea cómo se mide esta puntuación"
   },
   "Showcase": {
-    "label": "02 — Muestrario",
+    "label": "Concept studies",
     "titleThree": "Tres sectores.\nUn mismo estándar de silencio.",
     "subtitle": "La contención es el acabado. Cada sector habla en su propio registro; el estándar nunca cambia.",
     "stripLabel": "Muestrario por sectores, desplácese lateralmente",
@@ -100,39 +102,55 @@
       "title": "No es una propiedad. Es un escenario para vivir.",
       "text": "Una residencia frente al mar no se compra desde una pantalla: se siente. Una llegada lenta y cinematográfica, la luz del día estudiada a lo largo de la planta y una consulta que llega directamente a sus directivos.",
       "overlay": "Precio bajo consulta",
-      "videoLabel": "El sitio web conceptual de una inmobiliaria ficticia, desplazándose en una pantalla de escritorio y en un teléfono"
+      "videoLabel": "El sitio web conceptual de una inmobiliaria ficticia, desplazándose en una pantalla de escritorio y en un teléfono",
+      "frameName": "RESIDENCES",
+      "frameLinks": "Collection · Enquire",
+      "frameLine": "Addresses that do not need to shout.",
+      "frameFoot": "Private viewings by appointment"
     },
     "clinic": {
       "tag": "Clínicas privadas",
       "title": "La confianza se construye en el primer segundo.",
       "text": "Para clínicas estéticas, dentales y de longevidad: una recepción digital serena, nunca un mostrador de ventas. Perfiles de los médicos y una cita iniciada por el paciente que orienta sin alarmar.",
       "overlay": "Reservar una consulta privada",
-      "videoLabel": "El sitio web conceptual de una clínica ficticia, desplazándose en una pantalla de escritorio y en un teléfono"
+      "videoLabel": "El sitio web conceptual de una clínica ficticia, desplazándose en una pantalla de escritorio y en un teléfono",
+      "frameName": "THE CLINIC",
+      "frameLinks": "Physicians · Enquire",
+      "frameLine": "A reception that is composed, never a sales floor.",
+      "frameFoot": "Consultations by appointment"
     },
     "law": {
       "tag": "Derecho corporativo y asesoría",
       "title": "La discreción es lo primero que lee un cliente.",
       "text": "Para despachos de abogados, firmas de asesoría y casas de capital privado: una presencia contenida y exacta. Páginas de áreas de práctica y de socios, una consulta confidencial y una estructura en la que usted aprueba cada palabra, porque aplicar las normas de publicidad y comunicación de su profesión es responsabilidad suya.",
       "overlay": "Consulta confidencial",
-      "videoLabel": "El sitio web conceptual de un despacho ficticio, desplazándose en una pantalla de escritorio y en un teléfono"
+      "videoLabel": "El sitio web conceptual de un despacho ficticio, desplazándose en una pantalla de escritorio y en un teléfono",
+      "frameName": "THE PRACTICE",
+      "frameLinks": "Practice · Enquire",
+      "frameLine": "Discretion is the first thing a client reads.",
+      "frameFoot": "Confidential enquiries by appointment"
     },
     "breakdown": "Análisis arquitectónico",
     "breakdownFor": "Análisis arquitectónico: {sector}",
     "breakdownClose": "Cerrar",
     "breakdownLoading": "Cargando el análisis…",
     "breakdownError": "No se pudo cargar el análisis.",
-    "breakdownOpenPage": "Abrirlo como página"
+    "breakdownOpenPage": "Abrirlo como página",
+    "caption": "{n} — {sector}. A concept study, not a client.",
+    "sectorEstate": "Real estate",
+    "sectorClinic": "Clinics",
+    "sectorLaw": "Law"
   },
   "Process": {
     "label": "Proceso",
-    "title": "Tres pasos. Lo único que le pedimos es una decisión.",
+    "title": "Three quiet steps.",
     "subtitle": "Nosotros asumimos el detalle técnico; usted solo revisa el borrador y lo aprueba.",
-    "s1Title": "Análisis",
-    "s1Text": "Revisamos su sitio actual y a los competidores de su sector. Lo que no funciona se lo presentamos por escrito y en lenguaje claro.",
-    "s2Title": "Borrador",
-    "s2Text": "Preparamos un borrador conceptual para su sector. Nada se publica sin su aprobación.",
-    "s3Title": "Publicación",
-    "s3Text": "El sitio aprobado se publica y se entrega con los resultados medidos de su velocidad y accesibilidad."
+    "s1Title": "Brief",
+    "s1Text": "A short conversation, on WhatsApp or by call. We read your current site and measure it on a real phone.",
+    "s2Title": "Build",
+    "s2Text": "Written by hand and reviewed on real devices. Every page is held to the same standard of silence.",
+    "s3Title": "Measure",
+    "s3Text": "The same tool, before and after, in writing. You see the numbers, not the adjectives."
   },
   "Speed": {
     "label": "Prueba de velocidad",
@@ -142,7 +160,15 @@
     "perfMobile": "Rendimiento, móvil",
     "lcp": "Mayor contenido visible (LCP)",
     "cls": "Desplazamiento del diseño (CLS)",
-    "note": "Medido con {tool} en el sitio en producción (syncflow.agency), {date}. Escritorio: mediana de {desktop} ejecuciones; móvil: mediana de {mobile} ejecuciones; un solo equipo, datos de laboratorio."
+    "note": "Medido con {tool} en el sitio en producción (syncflow.agency), {date}. Escritorio: mediana de {desktop} ejecuciones; móvil: mediana de {mobile} ejecuciones; un solo equipo, datos de laboratorio.",
+    "summaryLabel": "Technical",
+    "summaryTitle": "Speed, stated with a date.",
+    "nDesktop": "Lighthouse desktop",
+    "nMobile": "Lighthouse mobile",
+    "nLcp": "Largest contentful paint",
+    "nCls": "Cumulative layout shift",
+    "footnote": "Our own site, measured with Lighthouse on {date}.",
+    "method": "Method and detail"
   },
   "Closing": {
     "manifesto1": "Un nombre que es el negocio merece una casa construida como una obra de arquitectura:",
@@ -156,11 +182,16 @@
     "linkedin": "LinkedIn",
     "instagram": "Instagram",
     "whatsapp": "WhatsApp",
-    "auditNote": "Un análisis escrito de su sitio actual. Gratuito y sin compromiso."
+    "auditNote": "Un análisis escrito de su sitio actual. Gratuito y sin compromiso.",
+    "title": "A name that is the business deserves a house built like *architecture.*",
+    "sub": "Silent, exact, and not easily forgotten. Everything else is noise.",
+    "whatsappCta": "Write on WhatsApp"
   },
   "Technical": {
     "label": "Detalles técnicos",
-    "lead": "El resto de esta página está escrito para ingenieros y desarrolladores: cómo está construido el sitio y qué se midió en él."
+    "lead": "El resto de esta página está escrito para ingenieros y desarrolladores: cómo está construido el sitio y qué se midió en él.",
+    "pageTitle": "Technical",
+    "pageLead": "How this site is built and what was measured on it: the film, the architecture cards, the studio notes and the Lighthouse record, with their dates."
   },
   "Footer": {
     "studio": "Estudio",
@@ -174,7 +205,7 @@
     "legal": "Legal",
     "privacy": "Privacidad",
     "imprint": "Aviso legal",
-    "rights": "© {year} syncflow.agency — Construido en la oscuridad.",
+    "rights": "© {year} SyncFlow",
     "measured": "Medido, no prometido.",
     "top": "Volver arriba",
     "draft": "Este idioma es una traducción en borrador y aún no es público.",
@@ -197,7 +228,7 @@
     "home": "Volver al inicio"
   },
   "Contact": {
-    "auditCta": "Solicite un análisis gratuito del sitio",
+    "auditCta": "Request a free site analysis",
     "ctaTitle": "Escriba al estudio.",
     "ctaText": "Envíenos una nota breve sobre lo que está construyendo."
   },
@@ -285,7 +316,7 @@
     "m3Title": "Ante un fallo, cerrar. Nunca fingir.",
     "m3Text": "Cuando falta una pieza, el sistema se niega y lo dice. Nunca responde «recibido» a un mensaje que nadie recibió.",
     "m4Title": "Silencio por defecto.",
-    "m4Text": "Sin cookies, sin analítica, un tercero solo donde hace falta una verificación anti-bots. Lo que un cliente nos cuenta lo lee una persona, no un rastreador.",
+    "m4Text": "No cookies, no analytics, nothing from a third party. What a client tells us is read by a person, not by a tracker.",
     "factsLabel": "Comprobable en esta página",
     "proofLabel": "Rendimiento medido",
     "proof": "Rendimiento Lighthouse: móvil {mobile} · escritorio {desktop}.",
@@ -435,5 +466,15 @@
     "profileDesktop": "preajuste de escritorio, producción en vivo (syncflow.agency), mediana de {runs} ejecuciones",
     "profileMobile": "preajuste móvil (412×823), 4G lenta simulada, ralentización de CPU 4×, producción en vivo (syncflow.agency), mediana de {runs} ejecuciones en dos páginas en una sesión",
     "profileFrame": "1280×800, Chrome sin interfaz, 60 Hz, sin ralentización de CPU"
+  },
+  "Difference": {
+    "label": "The difference",
+    "title": "Not a template. Not a builder. A website written by hand, for one brand.",
+    "i1Title": "Written by hand",
+    "i1Text": "No templates, no page builders. Every line is written for one brand, so nothing is borrowed and nothing is extra.",
+    "i2Title": "Measured, with a date",
+    "i2Text": "Speed is a number, not an adjective. Ours is published below. Yours is measured before and after, in writing.",
+    "i3Title": "Silent by design",
+    "i3Text": "Nothing moves unless it earns its place. Restraint is the finish, and it is the hardest part to build."
   }
 }

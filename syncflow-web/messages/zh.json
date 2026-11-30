@@ -22,19 +22,21 @@
     "studio": "工作室",
     "process": "流程",
     "contact": "联系",
-    "technical": "技术"
+    "technical": "技术",
+    "analysis": "Free analysis"
   },
   "Hero": {
     "eyebrow": "数字建筑工作室 — 创立于 2026",
-    "title1": "奢华网站，",
-    "title2": "为速度而造。",
+    "title1": "Luxury websites,",
+    "title2": "built like *architecture.*",
     "subtitle": "SyncFlow 是一家专注于奢华、高性能网站的工作室。手工编码，为那些不能显得平庸的品牌而建。",
     "focus": "专注领域：房地产企业。快速、多语言的房产网站。",
     "analysisCta": "申请免费网站分析",
     "ctaSecondary": "查看作品",
     "scroll": "向下滚动",
     "pending": "待测",
-    "measured": "测量于 {date} · {tool} · {profile}"
+    "measured": "测量于 {date} · {tool} · {profile}",
+    "primaryCta": "Request a free analysis"
   },
   "Film": {
     "label": "电影质感展示片",
@@ -85,7 +87,7 @@
     "c3Link": "了解这项得分如何测量"
   },
   "Showcase": {
-    "label": "02 — 展厅",
+    "label": "Concept studies",
     "titleThree": "三个行业。\n同一种静默的标准。",
     "subtitle": "克制，是最后的工序。每个行业有自己的语气；标准从不改变。",
     "stripLabel": "行业展厅，可左右滑动",
@@ -100,39 +102,55 @@
       "title": "不是一处房产，而是生活的舞台。",
       "text": "俯瞰海面的宅邸，不是在屏幕上买下的，而是被感受到的。缓慢而电影般的抵达，沿平面逐层推敲的日光，以及一份直达您决策人的洽询。",
       "overlay": "价格面议",
-      "videoLabel": "一家虚构地产公司的概念网站，在桌面屏幕与手机上滚动"
+      "videoLabel": "一家虚构地产公司的概念网站，在桌面屏幕与手机上滚动",
+      "frameName": "RESIDENCES",
+      "frameLinks": "Collection · Enquire",
+      "frameLine": "Addresses that do not need to shout.",
+      "frameFoot": "Private viewings by appointment"
     },
     "clinic": {
       "tag": "私人诊所",
       "title": "信任，在第一秒就已建立。",
       "text": "为医美、牙科与长寿医学诊所而设：沉稳的数字接待，而非销售大厅。医师档案，以及由患者主动发起的预约，引导而不惊扰。",
       "overlay": "预约私人咨询",
-      "videoLabel": "一家虚构诊所的概念网站，在桌面屏幕与手机上滚动"
+      "videoLabel": "一家虚构诊所的概念网站，在桌面屏幕与手机上滚动",
+      "frameName": "THE CLINIC",
+      "frameLinks": "Physicians · Enquire",
+      "frameLine": "A reception that is composed, never a sales floor.",
+      "frameFoot": "Consultations by appointment"
     },
     "law": {
       "tag": "公司法务与咨询",
       "title": "保密，是客户读到的第一件事。",
       "text": "为律师事务所、咨询机构和私募股权机构而设：克制而精准的存在。业务领域与合伙人页面，保密洽询，以及每一个字都由您审定的结构——因为遵守本行业的广告与传播规范，是您自己的责任。",
       "overlay": "保密洽询",
-      "videoLabel": "一家虚构律师事务所的概念网站，在桌面屏幕与手机上滚动"
+      "videoLabel": "一家虚构律师事务所的概念网站，在桌面屏幕与手机上滚动",
+      "frameName": "THE PRACTICE",
+      "frameLinks": "Practice · Enquire",
+      "frameLine": "Discretion is the first thing a client reads.",
+      "frameFoot": "Confidential enquiries by appointment"
     },
     "breakdown": "架构拆解",
     "breakdownFor": "架构拆解：{sector}",
     "breakdownClose": "关闭",
     "breakdownLoading": "正在加载拆解内容…",
     "breakdownError": "拆解内容加载失败。",
-    "breakdownOpenPage": "以独立页面打开"
+    "breakdownOpenPage": "以独立页面打开",
+    "caption": "{n} — {sector}. A concept study, not a client.",
+    "sectorEstate": "Real estate",
+    "sectorClinic": "Clinics",
+    "sectorLaw": "Law"
   },
   "Process": {
     "label": "流程",
-    "title": "三个步骤。我们只需要您做一个决定。",
+    "title": "Three quiet steps.",
     "subtitle": "技术细节由我们承担；您只需查看草稿并确认。",
-    "s1Title": "分析",
-    "s1Text": "我们审视您现有的网站以及您所在行业的竞争对手，并用通俗的文字把存在的问题写给您。",
-    "s2Title": "草稿",
-    "s2Text": "我们为您的行业准备一份概念草稿。未经您确认，任何内容都不会上线。",
-    "s3Title": "上线",
-    "s3Text": "经您确认的网站正式上线，并随附其速度与无障碍的实测结果一并交付。"
+    "s1Title": "Brief",
+    "s1Text": "A short conversation, on WhatsApp or by call. We read your current site and measure it on a real phone.",
+    "s2Title": "Build",
+    "s2Text": "Written by hand and reviewed on real devices. Every page is held to the same standard of silence.",
+    "s3Title": "Measure",
+    "s3Text": "The same tool, before and after, in writing. You see the numbers, not the adjectives."
   },
   "Speed": {
     "label": "速度实证",
@@ -142,7 +160,15 @@
     "perfMobile": "性能，移动端",
     "lcp": "最大内容绘制 (LCP)",
     "cls": "布局偏移 (CLS)",
-    "note": "使用 {tool} 在线上网站 (syncflow.agency) 实测，{date}。桌面端为 {desktop} 次运行的中位数，移动端为 {mobile} 次运行的中位数；单台设备，实验室数据。"
+    "note": "使用 {tool} 在线上网站 (syncflow.agency) 实测，{date}。桌面端为 {desktop} 次运行的中位数，移动端为 {mobile} 次运行的中位数；单台设备，实验室数据。",
+    "summaryLabel": "Technical",
+    "summaryTitle": "Speed, stated with a date.",
+    "nDesktop": "Lighthouse desktop",
+    "nMobile": "Lighthouse mobile",
+    "nLcp": "Largest contentful paint",
+    "nCls": "Cumulative layout shift",
+    "footnote": "Our own site, measured with Lighthouse on {date}.",
+    "method": "Method and detail"
   },
   "Closing": {
     "manifesto1": "以姓名立业者，值得一座如建筑般建成的居所：",
@@ -156,11 +182,16 @@
     "linkedin": "LinkedIn",
     "instagram": "Instagram",
     "whatsapp": "WhatsApp",
-    "auditNote": "对您现有网站的书面分析。免费，无任何义务。"
+    "auditNote": "对您现有网站的书面分析。免费，无任何义务。",
+    "title": "A name that is the business deserves a house built like *architecture.*",
+    "sub": "Silent, exact, and not easily forgotten. Everything else is noise.",
+    "whatsappCta": "Write on WhatsApp"
   },
   "Technical": {
     "label": "技术细节",
-    "lead": "本页其余部分写给工程师与开发者：这个网站是如何构建的，以及在它上面测量了什么。"
+    "lead": "本页其余部分写给工程师与开发者：这个网站是如何构建的，以及在它上面测量了什么。",
+    "pageTitle": "Technical",
+    "pageLead": "How this site is built and what was measured on it: the film, the architecture cards, the studio notes and the Lighthouse record, with their dates."
   },
   "Footer": {
     "studio": "工作室",
@@ -174,7 +205,7 @@
     "legal": "法律信息",
     "privacy": "隐私",
     "imprint": "法律声明",
-    "rights": "© {year} syncflow.agency — 筑于暗处。",
+    "rights": "© {year} SyncFlow",
     "measured": "以实测为证，而非承诺。",
     "top": "返回顶部",
     "draft": "此语言为译文草稿，尚未公开。",
@@ -197,7 +228,7 @@
     "home": "返回首页"
   },
   "Contact": {
-    "auditCta": "申请免费的单页网站分析",
+    "auditCta": "Request a free site analysis",
     "ctaTitle": "写信给工作室。",
     "ctaText": "请简短告诉我们您正在打造什么。"
   },
@@ -285,7 +316,7 @@
     "m3Title": "失败时关闭，绝不假装。",
     "m3Text": "某个环节缺失时，系统会拒绝并明说，绝不会对一条无人收到的消息回答“已收到”。",
     "m4Title": "默认保持安静。",
-    "m4Text": "无 Cookie、无分析工具；仅在需要机器人校验之处才使用第三方。客户告诉我们的内容由人阅读，而不是由追踪器读取。",
+    "m4Text": "No cookies, no analytics, nothing from a third party. What a client tells us is read by a person, not by a tracker.",
     "factsLabel": "可在本页核实",
     "proofLabel": "实测性能",
     "proof": "Lighthouse 性能：移动端 {mobile} · 桌面端 {desktop}。",
@@ -435,5 +466,15 @@
     "profileDesktop": "桌面预设，线上生产环境（syncflow.agency），{runs} 次运行的中位数",
     "profileMobile": "移动预设（412×823），模拟慢速 4G，4× CPU 降速，线上生产环境（syncflow.agency），同一会话中两个页面共 {runs} 次运行的中位数",
     "profileFrame": "1280×800，无头 Chrome，60 Hz，无 CPU 降速"
+  },
+  "Difference": {
+    "label": "The difference",
+    "title": "Not a template. Not a builder. A website written by hand, for one brand.",
+    "i1Title": "Written by hand",
+    "i1Text": "No templates, no page builders. Every line is written for one brand, so nothing is borrowed and nothing is extra.",
+    "i2Title": "Measured, with a date",
+    "i2Text": "Speed is a number, not an adjective. Ours is published below. Yours is measured before and after, in writing.",
+    "i3Title": "Silent by design",
+    "i3Text": "Nothing moves unless it earns its place. Restraint is the finish, and it is the hardest part to build."
   }
 }

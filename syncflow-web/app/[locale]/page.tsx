@@ -1,15 +1,11 @@
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { AnchorPrime } from '@/components/sections/AnchorPrime';
-import { Architecture } from '@/components/sections/Architecture';
 import { Closing } from '@/components/sections/Closing';
-import { Film } from '@/components/sections/Film';
+import { Difference } from '@/components/sections/Difference';
 import { Hero } from '@/components/sections/Hero';
 import { Process } from '@/components/sections/Process';
 import { Showcase } from '@/components/sections/Showcase';
-import { Speed } from '@/components/sections/Speed';
-import { Studio } from '@/components/sections/Studio';
-import { TechnicalIntro } from '@/components/sections/TechnicalIntro';
+import { TechnicalSummary } from '@/components/sections/TechnicalSummary';
 import { isOpenLocale } from '@/i18n/launch';
 import { buildJsonLd, jsonLdString } from '@/lib/jsonld';
 
@@ -22,28 +18,23 @@ export default async function HomePage({ params }: Props) {
   if (!isOpenLocale(locale)) notFound();
   setRequestLocale(locale);
 
-  // Nothing stands in front of this page: the language gate was removed on 24.11.2026 (docs/adr/0038 section 16), so the first screen is the hero
-  // for every visitor and every crawler alike. The language comes from the address (and, on "/" alone, from the browser's Accept-Language: proxy.ts);
-  // the market is still readable from "?m=" by the parts that price something (lib/market.ts), which the browser reads for itself.
+  // Nothing stands in front of this page (the language gate left on 24.11.2026, docs/adr/0038 section 16): the first screen is the hero for every
+  // visitor and every crawler alike. The language comes from the address (and, on "/" alone, from the browser's Accept-Language: proxy.ts).
   const meta = await getTranslations({ locale, namespace: 'Meta' });
   const jsonLd = buildJsonLd({ locale, siteName: meta('siteName'), description: meta('organizationDescription') });
 
   return (
     <>
-      <AnchorPrime />
-
       <main id="main">
-        {/* The buyer's order (owner's brief, 27.11.2026, docs/adr/0038 §24): the work, then how it is done, then the proof, then the
-            way to reach us. Architecture and Studio keep every word they had; they are now the technical reading at the end. */}
+        {/* The order of prototype D3 (docs/adr/0040 §7): the photograph and the promise, what makes the work different, the three concept
+            studies, the measured numbers, how a project runs, the closing. The film, the architecture cards and the studio notes are the
+            technical page now (/teknik); the home page carries no script of its own beyond the breakdown dialog and the language switch. */}
         <Hero />
-        <Film />
+        <Difference />
         <Showcase />
+        <TechnicalSummary />
         <Process />
-        <Speed />
         <Closing />
-        <TechnicalIntro />
-        <Architecture />
-        <Studio />
       </main>
 
       {/* Structured data (Organization, WebSite, ProfessionalService). "<" is escaped inside the JSON. */}

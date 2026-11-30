@@ -1,5 +1,5 @@
 // Unit tests of the mail-link encoder (lib/mailto.ts, docs/adr/0035-sales-ready-release.md): every mailto: link of the site is built by it, among them the
-// free site audit request in the hero and the footer.
+// free site analysis request in the hero, the closing and the footer.
 //   npm run delivery:verify
 // What must hold (RFC 6068): subject and body are percent-encoded UTF-8, a line break of the body is %0D%0A (never a bare %0A or %0D), nothing in a subject
 // can start a second header, and no character of the text can change the shape of the link.
@@ -15,19 +15,19 @@ const { AUDIT_BODY, AUDIT_SUBJECT, buildMailto } = await load('mailto');
 const ADDRESS = 'contact@syncflow.example';
 const query = (href) => new URL(href).searchParams;
 
-test('the free site audit request: the exact href (subject and body percent-encoded, line breaks %0D%0A)', () => {
+test('the free site analysis request: the exact href (subject and body percent-encoded, line breaks %0D%0A)', () => {
   assert.equal(
     buildMailto(ADDRESS, AUDIT_SUBJECT, AUDIT_BODY),
-    'mailto:contact@syncflow.example?subject=Free%20site%20audit%20request&body=Website%20URL%3A%0D%0A%0D%0AWhat%20matters%20most%20%28speed%20%2F%20SEO%20%2F%20mobile%20%2F%20redesign%29%3A%0D%0A',
+    'mailto:contact@syncflow.example?subject=Free%20site%20analysis%20request&body=Website%20URL%3A%0D%0A%0D%0AWhat%20matters%20most%20%28speed%20%2F%20SEO%20%2F%20mobile%20%2F%20redesign%29%3A%0D%0A',
   );
 });
 
-test('the audit request says what the owner decided, word for word', () => {
-  assert.equal(AUDIT_SUBJECT, 'Free site audit request');
+test('the analysis request says what the owner decided, word for word ("analysis", not "audit": docs/adr/0040 §7b)', () => {
+  assert.equal(AUDIT_SUBJECT, 'Free site analysis request');
   assert.equal(AUDIT_BODY, 'Website URL:\n\nWhat matters most (speed / SEO / mobile / redesign):\n');
 });
 
-test('a URL parser reads the audit link back as the same subject and the same body, with CRLF line breaks', () => {
+test('a URL parser reads the analysis link back as the same subject and the same body, with CRLF line breaks', () => {
   const href = buildMailto(ADDRESS, AUDIT_SUBJECT, AUDIT_BODY);
   const url = new URL(href);
   assert.equal(url.protocol, 'mailto:');

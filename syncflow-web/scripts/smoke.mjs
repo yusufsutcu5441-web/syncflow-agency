@@ -151,23 +151,23 @@ const mailLinks = (markup) =>
     const url = new URL(raw);
     return { raw, to: decodeURIComponent(url.pathname), subject: url.searchParams.get('subject'), body: url.searchParams.get('body') };
   });
-const AUDIT = { subject: 'Free site audit request', body: 'Website URL:\n\nWhat matters most (speed / SEO / mobile / redesign):\n' };
+const AUDIT = { subject: 'Free site analysis request', body: 'Website URL:\n\nWhat matters most (speed / SEO / mobile / redesign):\n' };
 // The body travels with CRLF line breaks (RFC 6068, %0D%0A): compare it with the text's own LF.
 const isAudit = (link) => link.to === CONTACT && link.subject === AUDIT.subject && link.body?.replace(/\r\n/g, '\n') === AUDIT.body;
-// The exact tail of the audit link: subject and body percent-encoded, every line break %0D%0A (tests/delivery/mailto.test.mjs proves the encoder; this proves the page uses it).
-const AUDIT_QUERY = '?subject=Free%20site%20audit%20request&body=Website%20URL%3A%0D%0A%0D%0AWhat%20matters%20most%20%28speed%20%2F%20SEO%20%2F%20mobile%20%2F%20redesign%29%3A%0D%0A';
+// The exact tail of the analysis link: subject and body percent-encoded, every line break %0D%0A (tests/delivery/mailto.test.mjs proves the encoder; this proves the page uses it).
+const AUDIT_QUERY = '?subject=Free%20site%20analysis%20request&body=Website%20URL%3A%0D%0A%0D%0AWhat%20matters%20most%20%28speed%20%2F%20SEO%20%2F%20mobile%20%2F%20redesign%29%3A%0D%0A';
 if (CONTACT) {
   check(`the contact address comes from NEXT_PUBLIC_CONTACT_EMAIL and is published (mailto ${CONTACT})`, mailLinks(html).some((link) => link.to === CONTACT));
   const hero = /<section[^>]*id="top"[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
   const footer = /<footer[\s\S]*?<\/footer>/.exec(html)?.[0] ?? '';
-  // The hero's primary action scrolls to the showcase and its mail link is the plain address; the audit request is in the footer and the phone bar
-  // (22.11.2026, docs/adr/0038 §10; the briefing form that used to be the primary action was deleted on 30.11.2026, docs/adr/0039).
+  // Prototype D3 (30.11.2026, docs/adr/0040 §7): the hero's primary action IS the free site analysis request (the mail with subject and prompts), and the
+  // footer carries the same link; the phone bar is gone. (Until then the hero's mail link was the plain address and the request lived in the footer and the bar.)
   check(
-    'the hero carries a plain mail link to the address (its quiet second action) and the footer carries the free site audit request',
-    mailLinks(hero).some((link) => link.to === CONTACT) && mailLinks(footer).some(isAudit),
+    'the hero\u2019s primary action and the footer both carry the free site analysis request',
+    mailLinks(hero).some(isAudit) && mailLinks(footer).some(isAudit),
     `hero ${mailLinks(hero).length} mail link(s), footer ${mailLinks(footer).length}`,
   );
-  check('the audit link is percent-encoded to the letter and its line breaks are %0D%0A (a bare %0A never appears)', mailLinks(footer).filter(isAudit).every((link) => link.raw === `mailto:${CONTACT}${AUDIT_QUERY}`) && mailLinks(footer).some(isAudit), mailLinks(footer).find(isAudit)?.raw ?? 'no audit link in the footer');
+  check('the analysis link is percent-encoded to the letter and its line breaks are %0D%0A (a bare %0A never appears)', mailLinks(footer).filter(isAudit).every((link) => link.raw === `mailto:${CONTACT}${AUDIT_QUERY}`) && mailLinks(footer).some(isAudit), mailLinks(footer).find(isAudit)?.raw ?? 'no analysis link in the footer');
   // The address is also plain text beside the main mail calls to action, for a visitor whose browser opens no mail program (hero while the form is off, footer always).
   const flat = (markup) => markup.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   check('the address is also plain text next to the call to action: in the hero and in the footer', flat(hero).includes(CONTACT) && flat(footer).includes(CONTACT), `hero ${flat(hero).includes(CONTACT)}, footer ${flat(footer).includes(CONTACT)}`);

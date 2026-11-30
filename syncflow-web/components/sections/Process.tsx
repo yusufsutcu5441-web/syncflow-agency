@@ -1,28 +1,37 @@
 import { getTranslations } from 'next-intl/server';
-import { SectionHead } from '@/components/ui/SectionHead';
+import { SECTION_IDS } from '@/lib/site';
 
 /**
- * "Process": three steps and no promise of a time or a price (CLAUDE.md: nothing the studio cannot keep). All text comes from the
- * `Process` messages, so it follows the page language.
+ * "Process" (prototype D3, docs/adr/0040 §7.5): three surface boxes, each opened by a large italic numeral in the accent colour, a title
+ * and two sentences. No duration and no day is promised anywhere in them (CLAUDE.md: nothing the studio cannot keep). The numerals are
+ * the same two-digit form as the captions of the concept studies, so the page counts one way.
  */
 export async function Process() {
   const t = await getTranslations('Process');
-  const steps = [
-    { n: '01', title: t('s1Title'), text: t('s1Text') },
-    { n: '02', title: t('s2Title'), text: t('s2Text') },
-    { n: '03', title: t('s3Title'), text: t('s3Text') },
-  ] as const;
+  const steps = ([1, 2, 3] as const).map((n) => ({ n: `0${n}`, title: t(`s${n}Title`), text: t(`s${n}Text`) }));
 
   return (
-    <section id="process" className="section" aria-labelledby="process-title">
+    <section id={SECTION_IDS.process} className="section process" aria-labelledby="process-title">
       <div className="container-x">
-        <SectionHead id="process-title" label={t('label')} title={t('title')} subtitle={t('subtitle')} />
-        <ol className="mt-14 grid gap-px overflow-hidden rounded-2xl border border-line bg-[var(--color-line)] md:mt-20 md:grid-cols-3">
-          {steps.map((s) => (
-            <li key={s.n} className="bg-[var(--color-ground)] p-7 md:p-10">
-              <span className="label">{s.n}</span>
-              <h3 className="text-title mt-6">{s.title}</h3>
-              <p className="body-muted mt-4">{s.text}</p>
+        <p className="eyebrow" data-enter="">
+          <span className="eyebrow-rule" aria-hidden="true" />
+          {t('label')}
+        </p>
+        <h2 id="process-title" className="text-headline mt-6 max-w-[16em]" data-enter="">
+          {t('title')}
+        </h2>
+        <p className="lead mt-6 max-w-[34em]" data-enter="">
+          {t('subtitle')}
+        </p>
+
+        <ol className="process-grid">
+          {steps.map((step) => (
+            <li key={step.n} className="process-box" data-enter="">
+              <span className="numeral" aria-hidden="true">
+                {step.n}
+              </span>
+              <h3 className="text-title">{step.title}</h3>
+              <p className="body-muted mt-4">{step.text}</p>
             </li>
           ))}
         </ol>

@@ -10,10 +10,11 @@
  *  - The address keeps its readable characters (letters, digits and @ . + _ - ~); anything else is percent-encoded, so an address that carries a
  *    ? & # % or = cannot change the shape of the link.
  *
- * The free site audit request (docs/adr/0035-sales-ready-release.md): the subject and the two prompts of the body are English on purpose, the inbox is
+ * The free site analysis request (docs/adr/0035-sales-ready-release.md; "audit" became "analysis" everywhere on 30.11.2026, docs/adr/0040 §7b): the subject and
+ * the two prompts of the body are English on purpose, the inbox is
  * read in English whatever language the page is in. Only the button label is translated (Contact.auditCta).
  */
-export const AUDIT_SUBJECT = 'Free site audit request';
+export const AUDIT_SUBJECT = 'Free site analysis request';
 export const AUDIT_BODY = 'Website URL:\n\nWhat matters most (speed / SEO / mobile / redesign):\n';
 
 

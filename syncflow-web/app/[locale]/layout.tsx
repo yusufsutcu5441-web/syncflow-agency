@@ -3,12 +3,9 @@ import { notFound } from 'next/navigation';
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
 import { preload } from 'react-dom';
 import type { ReactNode } from 'react';
-import { CinemaStage } from '@/components/cinema/CinemaStage';
-import { Experience } from '@/components/Experience';
 import { ClientI18nProvider } from '@/components/i18n/ClientI18n';
 import { Footer } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
-import { StickyCta } from '@/components/layout/StickyCta';
 import { isOpenLocale, OPEN_LOCALES } from '@/i18n/launch';
 import { LOCALE_LABELS, routing, type AppLocale } from '@/i18n/routing';
 import { pick } from '@/lib/pick';
@@ -95,9 +92,6 @@ export default async function LocaleLayout({ children, params }: Props) {
   return (
     <html lang={LOCALE_LABELS[locale].hreflang} dir={LOCALE_LABELS[locale].dir}>
       <body>
-        {/* The cinema layer: a CSS fallback here, the WebGL canvas (desktop only) on <body> behind #site-root. */}
-        <CinemaStage />
-
         <a href="#main" className="skip-link">
           {a11y('skip')}
         </a>
@@ -108,11 +102,8 @@ export default async function LocaleLayout({ children, params }: Props) {
             <Header />
             {children}
             <Footer />
-            <StickyCta />
           </ClientI18nProvider>
         </div>
-
-        <Experience />
       </body>
     </html>
   );

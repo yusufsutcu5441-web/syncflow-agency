@@ -26,7 +26,7 @@ export function Photo({
   className?: string;
   style?: CSSProperties;
 }) {
-  // The generated manifest is ; widen it so an empty slot (no files) is a real case for the type checker too.
+  // The generated manifest is `as const`; widen it so an empty slot (no files) is a real case for the type checker too.
   const entry = PHOTOS[name] as PhotoEntry | undefined;
   if (!entry || entry.avif.length === 0) {
     return (

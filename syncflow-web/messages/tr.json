@@ -22,19 +22,21 @@
     "studio": "Stüdyo",
     "process": "Süreç",
     "contact": "İletişim",
-    "technical": "Teknik"
+    "technical": "Teknik",
+    "analysis": "Ücretsiz analiz"
   },
   "Hero": {
     "eyebrow": "Dijital mimari stüdyosu — 2026’dan beri",
-    "title1": "Hızı mühendislikle kurulmuş",
-    "title2": "lüks web siteleri.",
+    "title1": "Lüks web siteleri,",
+    "title2": "*mimari bir titizlikle.*",
     "subtitle": "SyncFlow, lüks ve yüksek performanslı web siteleri tasarlayan bir stüdyo. Elle kodlanır, sıradan görünmeyi göze alamayan markalar için yapılır.",
     "focus": "Odağımız: gayrimenkul firmaları. Hızlı, çok dilli emlak siteleri.",
     "analysisCta": "Ücretsiz site analizi isteyin",
     "ctaSecondary": "Çalışmaları gör",
     "scroll": "Kaydır",
     "pending": "ölçülecek",
-    "measured": "Ölçüm {date} · {tool} · {profile}"
+    "measured": "Ölçüm {date} · {tool} · {profile}",
+    "primaryCta": "Ücretsiz analiz isteyin"
   },
   "Film": {
     "label": "Sinematik tanıtım filmi",
@@ -85,7 +87,7 @@
     "c3Link": "Bu puanın nasıl ölçüldüğünü görün"
   },
   "Showcase": {
-    "label": "02 — Vitrin",
+    "label": "Konsept çalışmalar",
     "titleThree": "Üç sektör.\nTek bir sessizlik standardı.",
     "subtitle": "Ölçülülük, son işlemdir. Her sektör kendi tonunda konuşur; standart asla değişmez.",
     "stripLabel": "Sektör vitrini, yana kaydırın",
@@ -100,39 +102,55 @@
       "title": "Bir mülk değil, bir yaşam sahnesi.",
       "text": "Denize bakan bir konut ekrandan satın alınmaz; hissedilir. Yavaş, sinematik bir karşılama, planda incelenmiş gün ışığı ve doğrudan yöneticilerinize ulaşan bir talep.",
       "overlay": "Fiyat talep üzerine",
-      "videoLabel": "Kurgusal bir gayrimenkul firmasının konsept web sitesi; masaüstü ve mobil kaydırma kaydı"
+      "videoLabel": "Kurgusal bir gayrimenkul firmasının konsept web sitesi; masaüstü ve mobil kaydırma kaydı",
+      "frameName": "REZİDANSLAR",
+      "frameLinks": "Koleksiyon · Bilgi al",
+      "frameLine": "Gürültü yapması gerekmeyen adresler.",
+      "frameFoot": "Randevuyla özel gezi"
     },
     "clinic": {
       "tag": "Özel klinikler",
       "title": "Güven, ilk saniyede kurulur.",
       "text": "Estetik, diş ve longevity klinikleri için: satış reyonu değil, sakin bir dijital karşılama. Hekim profilleri ve ürkütmeden yönlendiren, hastanın başlattığı bir randevu.",
       "overlay": "Özel görüşme planlayın",
-      "videoLabel": "Kurgusal bir kliniğin konsept web sitesi; masaüstü ve mobil kaydırma kaydı"
+      "videoLabel": "Kurgusal bir kliniğin konsept web sitesi; masaüstü ve mobil kaydırma kaydı",
+      "frameName": "KLİNİK",
+      "frameLinks": "Hekimler · Bilgi al",
+      "frameLine": "Sakin bir karşılama; satış alanı değil.",
+      "frameFoot": "Randevuyla görüşme"
     },
     "law": {
       "tag": "Kurumsal hukuk ve danışmanlık",
       "title": "Müvekkilin ilk okuduğu şey ketumluktur.",
       "text": "Hukuk büroları, danışmanlık yapıları ve özel sermaye (private equity) kuruluşları için: ölçülü, kesin bir varlık. Çalışma alanı ve ortak sayfaları, gizli bir talep ve her kelimesini sizin onayladığınız bir yapı; çünkü mesleğinizi düzenleyen reklam ve iletişim kurallarını uygulamak sizin sorumluluğunuzdadır.",
       "overlay": "Gizli talep",
-      "videoLabel": "Kurgusal bir hukuk bürosunun konsept web sitesi; masaüstü ve mobil kaydırma kaydı"
+      "videoLabel": "Kurgusal bir hukuk bürosunun konsept web sitesi; masaüstü ve mobil kaydırma kaydı",
+      "frameName": "BÜRO",
+      "frameLinks": "Çalışma alanları · Bilgi al",
+      "frameLine": "Bir müşterinin ilk okuduğu şey ketumluktur.",
+      "frameFoot": "Randevuyla gizli görüşme"
     },
     "breakdown": "Mimari inceleme",
     "breakdownFor": "Mimari inceleme: {sector}",
     "breakdownClose": "Kapat",
     "breakdownLoading": "İnceleme yükleniyor…",
     "breakdownError": "İnceleme yüklenemedi.",
-    "breakdownOpenPage": "Sayfa olarak aç"
+    "breakdownOpenPage": "Sayfa olarak aç",
+    "caption": "{n} — {sector}. Konsept çalışma; müşteri değil.",
+    "sectorEstate": "Gayrimenkul",
+    "sectorClinic": "Klinikler",
+    "sectorLaw": "Hukuk"
   },
   "Process": {
     "label": "Süreç",
-    "title": "Üç adım. Sizden tek istenen, karar vermek.",
+    "title": "Üç sakin adım.",
     "subtitle": "Teknik ayrıntıyı biz taşırız; siz yalnızca taslağa bakıp onaylarsınız.",
-    "s1Title": "Analiz",
-    "s1Text": "Mevcut siteniz ve sektörünüzdeki rakipler incelenir. Neyin işe yaramadığı size yazılı olarak, sade bir dille sunulur.",
-    "s2Title": "Taslak",
-    "s2Text": "Sektörünüze özel bir taslak çalışma hazırlanır. Siz onaylamadan hiçbir şey yayına çıkmaz.",
-    "s3Title": "Yayın",
-    "s3Text": "Onayladığınız site yayına alınır; hızı ve erişilebilirliği ölçülerek, ölçüm sonuçlarıyla birlikte teslim edilir."
+    "s1Title": "Brief",
+    "s1Text": "Kısa bir görüşme; WhatsApp’ta ya da telefonla. Mevcut sitenizi okur, gerçek bir telefonda ölçeriz.",
+    "s2Title": "Yapım",
+    "s2Text": "Elle yazılır, gerçek cihazlarda gözden geçirilir. Her sayfa aynı sessizlik standardına bağlıdır.",
+    "s3Title": "Ölçüm",
+    "s3Text": "Aynı araç, önce ve sonra, yazılı olarak. Sıfatları değil sayıları görürsünüz."
   },
   "Speed": {
     "label": "Hız kanıtı",
@@ -142,7 +160,15 @@
     "perfMobile": "Performans, mobil",
     "lcp": "İlk büyük içerik (LCP)",
     "cls": "Düzen kayması (CLS)",
-    "note": "{tool} ile canlı sitede (syncflow.agency) ölçüldü, {date}. Masaüstü {desktop} koşunun, mobil {mobile} koşunun medyanı; tek makine, laboratuvar verisi."
+    "note": "{tool} ile canlı sitede (syncflow.agency) ölçüldü, {date}. Masaüstü {desktop} koşunun, mobil {mobile} koşunun medyanı; tek makine, laboratuvar verisi.",
+    "summaryLabel": "Teknik",
+    "summaryTitle": "Hız, tarihiyle birlikte.",
+    "nDesktop": "Lighthouse masaüstü",
+    "nMobile": "Lighthouse mobil",
+    "nLcp": "İlk büyük içerik (LCP)",
+    "nCls": "Düzen kayması (CLS)",
+    "footnote": "Kendi sitemiz, {date} tarihinde Lighthouse ile ölçüldü.",
+    "method": "Yöntem ve ayrıntı"
   },
   "Closing": {
     "manifesto1": "Adı işin kendisi olan birine, mimari gibi kurulmuş bir ev yakışır:",
@@ -156,11 +182,16 @@
     "linkedin": "LinkedIn",
     "instagram": "Instagram",
     "whatsapp": "WhatsApp",
-    "auditNote": "Mevcut sitenizin yazılı analizi. Ücretsiz, bağlayıcı değil."
+    "auditNote": "Mevcut sitenizin yazılı analizi. Ücretsiz, bağlayıcı değil.",
+    "title": "Adı işin kendisi olan birine, *mimari* gibi kurulmuş bir ev yakışır.",
+    "sub": "Sessiz, kesin ve kolay unutulmayan. Gerisi gürültüdür.",
+    "whatsappCta": "WhatsApp’tan yaz"
   },
   "Technical": {
     "label": "Teknik ayrıntılar",
-    "lead": "Sayfanın kalanı mühendisler ve geliştiriciler için yazıldı: site nasıl kuruldu ve üzerinde ne ölçüldü."
+    "lead": "Sayfanın kalanı mühendisler ve geliştiriciler için yazıldı: site nasıl kuruldu ve üzerinde ne ölçüldü.",
+    "pageTitle": "Teknik",
+    "pageLead": "Bu site nasıl kuruldu ve üzerinde ne ölçüldü: film, mimari kartları, stüdyo notları ve Lighthouse kaydı, tarihleriyle."
   },
   "Footer": {
     "studio": "Stüdyo",
@@ -174,7 +205,7 @@
     "legal": "Hukuki",
     "privacy": "Gizlilik",
     "imprint": "Künye",
-    "rights": "© {year} syncflow.agency — Karanlıkta inşa edilir.",
+    "rights": "© {year} SyncFlow",
     "measured": "Söz değil, ölçüm.",
     "top": "Yukarı çık",
     "draft": "Bu dil taslak bir çeviridir ve henüz yayında değildir.",
@@ -197,7 +228,7 @@
     "home": "Ana sayfaya dön"
   },
   "Contact": {
-    "auditCta": "Ücretsiz 1 sayfalık site analizi isteyin",
+    "auditCta": "Ücretsiz site analizi isteyin",
     "ctaTitle": "Stüdyoya yazın.",
     "ctaText": "Ne kurduğunuzu kısa bir notla iletin."
   },
@@ -285,7 +316,7 @@
     "m3Title": "Arızada kapalı kal. Rol yapma.",
     "m3Text": "Bir parça eksikse sistem reddeder ve bunu söyler. Kimsenin almadığı bir mesaja asla “alındı” demez.",
     "m4Title": "Varsayılan olarak sessizlik.",
-    "m4Text": "Çerez yok, analitik yok; üçüncü taraf yalnızca bot denetiminin gerektiği yerde. Bir müşterinin bize söylediğini bir insan okur, bir izleyici değil.",
+    "m4Text": "Çerez yok, analitik yok, üçüncü taraftan hiçbir şey yüklenmez. Bir müşterinin bize söylediğini bir izleyici değil, bir insan okur.",
     "factsLabel": "Bu sayfada denetlenebilir",
     "proofLabel": "Ölçülen performans",
     "proof": "Lighthouse performansı: mobil {mobile} · masaüstü {desktop}.",
@@ -435,5 +466,15 @@
     "profileDesktop": "masaüstü ön ayarı, canlı üretim (syncflow.agency), {runs} koşunun medyanı",
     "profileMobile": "mobil ön ayarı (412×823), simüle yavaş 4G, 4× CPU yavaşlatma, canlı üretim (syncflow.agency), iki sayfada tek oturumda {runs} koşunun medyanı",
     "profileFrame": "1280×800, başsız Chrome, 60 Hz, CPU yavaşlatma yok"
+  },
+  "Difference": {
+    "label": "Fark",
+    "title": "Şablon değil. Hazır editör değil. Tek bir marka için elle yazılmış bir site.",
+    "i1Title": "Elle yazılır",
+    "i1Text": "Şablon yok, sayfa oluşturucu yok. Her satır tek bir marka için yazılır; ödünç bir şey, fazlalık yok.",
+    "i2Title": "Tarihle ölçülür",
+    "i2Text": "Hız bir sıfat değil, bir sayıdır. Bizimki aşağıda yayında. Sizinki önce ve sonra, yazılı olarak ölçülür.",
+    "i3Title": "Sessiz tasarım",
+    "i3Text": "Hak etmediği yerde hiçbir şey hareket etmez. Sadelik son dokunuştur ve kurması en zor olandır."
   }
 }

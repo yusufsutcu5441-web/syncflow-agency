@@ -18,8 +18,8 @@
   },
   "Hero": {
     "eyebrow": "デジタルアーキテクチャ・スタジオ — 2026年設立",
-    "title1": "闇の中で築く。",
-    "title2": "液体のように動く。",
+    "title1": "Luxury websites,",
+    "title2": "built like *architecture.*",
     "ctaSecondary": "ショーケース",
     "scroll": "スクロール",
     "pending": "計測予定",
@@ -70,7 +70,7 @@
     "c3Caption": "{tool}、{profile}、{date}。"
   },
   "Showcase": {
-    "label": "02 — ショーケース",
+    "label": "Concept studies",
     "stripLabel": "業界別ショーケース、横にスクロール",
     "prev": "前のプロジェクト",
     "next": "次のプロジェクト",
@@ -115,7 +115,7 @@
     "legal": "法務",
     "privacy": "プライバシー",
     "imprint": "事業者情報",
-    "rights": "© {year} syncflow.agency — 闇の中で築く。",
+    "rights": "© {year} SyncFlow",
     "measured": "約束ではなく、計測。",
     "top": "ページの先頭へ",
     "draft": "この言語は下書きの翻訳であり、まだ公開されていません。"
