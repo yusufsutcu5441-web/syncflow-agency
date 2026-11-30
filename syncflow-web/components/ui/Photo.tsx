@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { PHOTOS, type PhotoName } from '@/lib/photos';
+import { PHOTOS, type PhotoEntry, type PhotoName } from '@/lib/photos';
 
 /**
  * One photograph of the site (prototype D3, docs/adr/0040 §4.4): a plain <picture> with the AVIF and WebP files scripts/build-photos.mjs
@@ -26,7 +26,8 @@ export function Photo({
   className?: string;
   style?: CSSProperties;
 }) {
-  const entry = PHOTOS[name];
+  // The generated manifest is ; widen it so an empty slot (no files) is a real case for the type checker too.
+  const entry = PHOTOS[name] as PhotoEntry | undefined;
   if (!entry || entry.avif.length === 0) {
     return (
       <div
@@ -41,7 +42,7 @@ export function Photo({
   const srcset = (files: readonly { w: number; file: string }[]) => files.map((f) => `${f.file} ${f.w}w`).join(', ');
   const largest = entry.avif[entry.avif.length - 1];
   const fallback = entry.webp[entry.webp.length - 1];
-  const small = phone ? PHOTOS[phone] : undefined;
+  const small = phone ? (PHOTOS[phone] as PhotoEntry | undefined) : undefined;
   return (
     <picture data-photo={name}>
       {small && small.avif.length > 0 ? <source media="(max-width: 47.99rem)" type="image/avif" srcSet={srcset(small.avif)} sizes="100vw" width={small.width} height={small.height} /> : null}
