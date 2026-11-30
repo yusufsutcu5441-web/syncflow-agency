@@ -19,9 +19,9 @@ no client, measurement or promise is written over them (docs/adr/0040 §4).
 - S1: [GES3XxdSWEg](https://unsplash.com/photos/leaf-shadows-on-beige-wall-GES3XxdSWEg) by Pawel Czerwinski — leaf shadows on beige plaster
 - S1: [CLQdnZI4En4](https://unsplash.com/photos/clay-vessel-in-arched-wall-niche-CLQdnZI4En4) by Rafael Peier — clay vessel in an arched niche
 - S2: [mcSZ1pNmUNU](https://unsplash.com/photos/a-house-on-a-hill-surrounded-by-trees-and-rocks-mcSZ1pNmUNU) by juan verdaguer aguerrebehere — wood and concrete house on a hill; original 2500 px, under the 3200 px floor
-- S2: [ylyn5r4vxcA](https://unsplash.com/photos/white-and-brown-house-near-swimming-pool-ylyn5r4vxcA) by Alejandra Cifre González — white villa with a pool, daylight
+- S2: [ylyn5r4vxcA](https://unsplash.com/photos/white-and-brown-house-near-swimming-pool-ylyn5r4vxcA) by Alejandra Cifre González — pale villa with a pool, daylight
 - S3: [Os53eXcWy2I](https://unsplash.com/photos/a-neutral-toned-sofa-with-a-textured-vase-Os53eXcWy2I) by Caroline Badran — neutral sofa and a textured vase
-- S3: [djO5sA6hGrU](https://unsplash.com/photos/sunlight-illuminates-a-white-vase-on-a-tiled-surface-djO5sA6hGrU) by Seyed Amir Mohammad Tabatabaee — a white vase in sunlight
+- S3: [djO5sA6hGrU](https://unsplash.com/photos/sunlight-illuminates-a-white-vase-on-a-tiled-surface-djO5sA6hGrU) by Seyed Amir Mohammad Tabatabaee — a pale vase in sunlight
 - S4: [VUA2-9HUiNI](https://unsplash.com/photos/books-on-shelves-with-warm-lighting-VUA2-9HUiNI) by Maria Pozniak — shelves with warm backlighting
 - S4: [fgRfcOw7OKk](https://unsplash.com/photos/stone-corridor-with-arched-ceilings-fgRfcOw7OKk) by Christophe Eyquem — stone arcade at night; tagged historic building, so possibly a recognisable site
 - S5: [KlQXHZHVKWo](https://unsplash.com/photos/light-casting-shadow-on-textured-wall-and-surface-KlQXHZHVKWo) by sunny — warm plaster with a patch of light

@@ -85,12 +85,12 @@ export async function loadSpecimen(slug: SpecimenSlug, locale: AppLocale): Promi
       baseline: [t(`${key}.m1`), t(`${key}.m2`), t(`${key}.m3`)],
     },
     note: t(`${key}.note`),
-    how: { title: b('howTitle'), text: b('howText'), link: b('howLink'), href: withLocale('/#how-we-built-it', locale) },
+    how: { title: b('howTitle'), text: b('howText'), link: b('howLink'), href: withLocale('/teknik#how-we-built-it', locale) },
     cta: {
       ...(await closingCta(locale)),
       back: b('back'),
       // The way back is the Lighthouse card of the Architecture section, where the specimen is linked from (the Studio's specimen cards are gone: docs/adr/0038, 0039).
-      backHref: withLocale('/#architecture', locale),
+      backHref: withLocale('/teknik#architecture', locale),
     },
   };
 }

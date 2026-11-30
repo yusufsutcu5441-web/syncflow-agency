@@ -38,9 +38,9 @@ export async function Studio() {
         };
 
   const principles = [
-    { index: 'I', title: t('p1Title'), text: t('p1Text'), link: t('p1Link'), href: `/#${SECTION_IDS.architecture}` },
+    { index: 'I', title: t('p1Title'), text: t('p1Text'), link: t('p1Link'), href: `/teknik#${SECTION_IDS.architecture}` },
     { index: 'II', title: t('p2Title'), text: t('p2Text'), link: t('p2Link'), href: '/privacy' },
-    { index: 'III', title: t('p3Title'), text: t('p3Text'), link: t('p3Link'), href: '/#how-we-built-it' },
+    { index: 'III', title: t('p3Title'), text: t('p3Text'), link: t('p3Link'), href: '/teknik#how-we-built-it' },
   ];
 
   // The manifesto is a set of working rules, each one something this page or its repository does (docs/adr/0025-honest-trust-signals.md); it names
@@ -189,6 +189,7 @@ export async function Studio() {
                 <details key={index} className="note" open={position === 0}>
                   <summary className="note-summary">
                     <span className="label note-index">{index}</span>
+                    {' '}
                     <span className="note-head">
                       <span className="note-title text-title">{title}</span>
                       <span className="body-muted note-lead">{summary}</span>

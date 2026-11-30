@@ -2,15 +2,13 @@
 """
 Font coverage guard (needs: pip install fonttools brotli).
 
-The site ships one text face as two self-hosted subsets (public/fonts, built by scripts/build-fonts.py, docs/adr/0022):
-  inter-display-latin-v1.woff2    Basic Latin, Latin-1 and the typographic marks the copy draws (EN, DE, FR, ES, most of TR)
-  inter-display-turkish-v1.woff2  Only the Turkish letters outside that set: G-breve, I-dot, S-cedilla (and Y-diaeresis)
-plus Syne (public/fonts, the film's chapter words in capitals, fetched when the film is near).
+The site ships two self-hosted faces (public/fonts, from the fontsource packages, docs/adr/0040 §3.2): Bodoni Moda for every headline, number and
+the italic accent word (latin + latin-ext, upright and italic) and Jost for every word of text and interface (latin + latin-ext; a cyrillic file for
+a future Russian page), plus Syne (the film's chapter words in capitals, on /teknik, fetched when the film is near).
 
-This script fails when any character used in the Latin-script messages (en tr de fr es) is in neither Inter Display file, because
-that character would silently render in the fallback font, and when a chapter word is not covered by Syne once capitalised. The
-character set of the subset is deliberately narrow (about 26 KB): when copy needs a new character, add it to LATIN in
-scripts/build-fonts.py and to the unicode-range in app/globals.css, then rebuild. Run it whenever you add a language or change copy:
+This script fails when any character used in the Latin-script messages (en tr de fr es) is missing from Jost (latin + latin-ext) or from Bodoni
+Moda (latin + latin-ext), because any string may be set in either face and a missing glyph would silently render in the fallback; and when a
+chapter word is not covered by Syne once capitalised. Run it whenever you add a language or change copy:
     python scripts/check-fonts.py
 """
 import glob
@@ -18,6 +16,9 @@ import json
 import os
 import re
 import sys
+
+# The console of a Turkish Windows is cp1254: the report prints characters outside it (the missing ones), so write UTF-8.
+sys.stdout.reconfigure(encoding='utf-8')
 
 from fontTools.ttLib import TTFont
 
@@ -31,17 +32,20 @@ def cmap(*names):
     return out
 
 
-latin = cmap('inter-display-latin-v1.woff2')
-turkish = cmap('inter-display-turkish-v1.woff2')
-covered = latin | turkish
-turkish_only = turkish - latin
+jost_latin = cmap('jost-latin-v1.woff2')
+jost = jost_latin | cmap('jost-latin-ext-v1.woff2')
+bodoni = cmap('bodoni-moda-latin-v1.woff2', 'bodoni-moda-latin-ext-v1.woff2')
+bodoni_italic = cmap('bodoni-moda-latin-italic-v1.woff2', 'bodoni-moda-latin-ext-italic-v1.woff2')
+# A character counts as covered only when BOTH families (and the italic) have it: any string may be set in any of them.
+covered = jost & bodoni & bodoni_italic
+turkish_only = jost - jost_latin
 syne = cmap('syne-latin-v1.woff2', 'syne-latin-ext-v1.woff2')
 
-# Arabic, Chinese and Japanese are set in system font stacks on purpose (app/globals.css :lang rules), so Inter Display is not
-# expected to cover them. These symbols are drawn by the system symbol font if Inter lacked them; listing them keeps that a
-# decision instead of a silent fallback (Inter Display has all three, so today they are covered by the face itself).
+# Arabic, Chinese and Japanese are set in system font stacks on purpose (app/globals.css :lang rules), so the two faces are not
+# expected to cover them. These symbols are drawn by the system symbol font if a face lacked them; listing them keeps that a
+# decision instead of a silent fallback.
 SYSTEM_FONT_LOCALES = {'ar', 'zh', 'ja'}
-SYMBOL_FALLBACK = {'⌘'}  # keyboard hint: not in the subset, drawn by the system symbol font
+SYMBOL_FALLBACK = {'⌘', '≤'}  # keyboard hint and the less-or-equal sign (a tolerance in the studio notes): neither face has them; the system symbol font draws them
 
 missing = {}
 turkish_use = {}
@@ -77,9 +81,9 @@ if missing:
         print('NOT COVERED: %r U+%04X in %s' % (ch, ord(ch), ', '.join(sorted(locales))))
     sys.exit(1)
 
-print('OK: every character in the Latin-script messages (en tr de fr es) is covered by the Inter Display Latin or Turkish file.')
+print('OK: every character in the Latin-script messages (en tr de fr es) is in Jost and in Bodoni Moda (latin + latin-ext, italic included).')
 for locale, chars in sorted(turkish_use.items()):
-    print('  %s uses glyphs from the Turkish file: %s' % (locale, ''.join(sorted(chars))))
+    print('  %s uses glyphs from the latin-ext files: %s' % (locale, ''.join(sorted(chars))))
 
 # ── Syne (docs/adr/0014) only sets the film's chapter words, in capitals, so it is checked against exactly those. ──
 gaps = {}

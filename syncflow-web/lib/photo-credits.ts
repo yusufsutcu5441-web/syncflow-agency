@@ -125,11 +125,11 @@ export const PHOTO_ALTERNATIVES: Record<PhotoSlot, readonly { id: string; photog
   ],
   S2: [
     { id: 'mcSZ1pNmUNU', photographer: 'juan verdaguer aguerrebehere', pageUrl: 'https://unsplash.com/photos/a-house-on-a-hill-surrounded-by-trees-and-rocks-mcSZ1pNmUNU', note: 'wood and concrete house on a hill; original 2500 px, under the 3200 px floor' },
-    { id: 'ylyn5r4vxcA', photographer: 'Alejandra Cifre González', pageUrl: 'https://unsplash.com/photos/white-and-brown-house-near-swimming-pool-ylyn5r4vxcA', note: 'white villa with a pool, daylight' },
+    { id: 'ylyn5r4vxcA', photographer: 'Alejandra Cifre González', pageUrl: 'https://unsplash.com/photos/white-and-brown-house-near-swimming-pool-ylyn5r4vxcA', note: 'pale villa with a pool, daylight' },
   ],
   S3: [
     { id: 'Os53eXcWy2I', photographer: 'Caroline Badran', pageUrl: 'https://unsplash.com/photos/a-neutral-toned-sofa-with-a-textured-vase-Os53eXcWy2I', note: 'neutral sofa and a textured vase' },
-    { id: 'djO5sA6hGrU', photographer: 'Seyed Amir Mohammad Tabatabaee', pageUrl: 'https://unsplash.com/photos/sunlight-illuminates-a-white-vase-on-a-tiled-surface-djO5sA6hGrU', note: 'a white vase in sunlight' },
+    { id: 'djO5sA6hGrU', photographer: 'Seyed Amir Mohammad Tabatabaee', pageUrl: 'https://unsplash.com/photos/sunlight-illuminates-a-white-vase-on-a-tiled-surface-djO5sA6hGrU', note: 'a pale vase in sunlight' },
   ],
   S4: [
     { id: 'VUA2-9HUiNI', photographer: 'Maria Pozniak', pageUrl: 'https://unsplash.com/photos/books-on-shelves-with-warm-lighting-VUA2-9HUiNI', note: 'shelves with warm backlighting' },

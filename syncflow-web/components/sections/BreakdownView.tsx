@@ -18,14 +18,15 @@ export function BreakdownView({ data, variant, onAnchor }: { data: BreakdownData
   const Heading = variant === 'page' ? 'h2' : 'h3';
   const hashOf = (href: string) => href.slice(href.indexOf('#') + 1);
 
-  // In the dialog a link to a section of the home page closes the dialog and lets the page scroll there; on the page it is a plain link.
+  // In the dialog a link to a section of the HOME page ("/#showcase", "/tr#showcase") closes the dialog and lets the page scroll there; a link to another
+  // page (the technical page's notes since docs/adr/0040, a legal page) and a link on the breakdown's own page stay plain links.
   // A mail link (the closing action while the briefing form is not offered, lib/server/cta.ts) is a plain anchor in both.
   const anchor = (href: string, className: string, children: ReactNode) =>
     href.startsWith('mailto:') ? (
       <a href={href} className={className}>
         {children}
       </a>
-    ) : variant === 'dialog' && onAnchor ? (
+    ) : variant === 'dialog' && onAnchor && /^\/(?:[a-z]{2})?#/.test(href) ? (
       <a
         href={`#${hashOf(href)}`}
         className={className}

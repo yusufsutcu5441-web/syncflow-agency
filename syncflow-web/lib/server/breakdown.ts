@@ -88,7 +88,7 @@ export async function loadBreakdown(slug: BreakdownSlug, locale: AppLocale): Pro
       baseline: [t(`${slug}.m1`), t(`${slug}.m2`), t(`${slug}.m3`)],
     },
     note: t(`${slug}.note`),
-    how: { title: t('howTitle'), text: t('howText'), link: t('howLink'), href: withLocale('/#how-we-built-it', locale) },
+    how: { title: t('howTitle'), text: t('howText'), link: t('howLink'), href: withLocale('/teknik#how-we-built-it', locale) },
     cta: {
       ...(await closingCta(locale)),
       back: t('back'),

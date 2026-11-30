@@ -59,8 +59,9 @@ export async function GET(request: Request) {
     inter,
     zh ? chinese : undefined,
   ]);
-  const line1 = hero('title1');
-  const line2 = hero('title2');
+  // The hero marks its accent word with asterisks (components/ui/AccentText.tsx); the card has no italic face and draws the words plain.
+  const line1 = hero('title1').replace(/\*/g, '');
+  const line2 = hero('title2').replace(/\*/g, '');
 
   const lockup = BRAND.lockupHorizontal;
   // Latin type is set tight; Han characters are drawn on a square grid and want no tracking and a little more leading.

@@ -62,5 +62,19 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }));
   });
 
-  return [...home, ...breakdowns, ...specimens];
+  // The technical page (docs/adr/0040 §8): the film, the architecture cards, the Lighthouse record and the studio notes moved there from the home page.
+  const technicalUrl = (locale: AppLocale) => `${SITE_URL}${withLocale('/teknik', locale)}`;
+  const technical = OPEN_LOCALES.map((locale) => ({
+    url: technicalUrl(locale),
+    changeFrequency: 'monthly' as const,
+    priority: locale === routing.defaultLocale ? 0.7 : 0.6,
+    alternates: {
+      languages: {
+        ...Object.fromEntries(OPEN_LOCALES.map((code) => [LOCALE_LABELS[code].hreflang, technicalUrl(code)])),
+        'x-default': technicalUrl(routing.defaultLocale),
+      },
+    },
+  }));
+
+  return [...home, ...technical, ...breakdowns, ...specimens];
 }

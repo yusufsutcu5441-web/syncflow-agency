@@ -51,7 +51,7 @@ export async function Showcase() {
                   <div className="work-photo">
                     <Photo name={card.photo} alt="" sizes="(min-width: 64rem) 30vw, (min-width: 48rem) 45vw, 100vw" className="work-img" />
                   </div>
-                  <div className="work-top" aria-hidden="true">
+                  <div className="work-top label" aria-hidden="true">
                     <span className="work-name">{card.name}</span>
                     <span className="work-links">{t(`${card.slug}.frameLinks`)}</span>
                   </div>

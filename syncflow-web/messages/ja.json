@@ -67,7 +67,8 @@
     "c3BestPractices": "ベストプラクティス",
     "c3Seo": "SEO",
     "c3Detail": "デスクトップ：CLS {cls}、LCP {lcp}、TBT {tbt}。モバイル（低速4Gを模擬、CPU 4倍低速化）：パフォーマンス {mobile}。",
-    "c3Caption": "{tool}、{profile}、{date}。"
+    "c3Caption": "{tool}、{profile}、{date}。",
+    "c2Text": "Scrolling and transitions follow the display’s own frame rhythm. On this technical page, on desktops with a mouse or trackpad, Lenis eases the scroll; the home page, the breakdowns and every touch device keep their native, immediate scroll. The page moves like an extension of your hand, not under it."
   },
   "Showcase": {
     "label": "Concept studies",
@@ -99,7 +100,7 @@
     "contactTitle": "次の一手は、あなたの番です。",
     "emailLabel": "メールでご連絡ください",
     "copy": "コピー",
-    "copied": "コピーしました ✓",
+    "copied": "コピーしました",
     "copyLabel": "メールアドレスをコピー",
     "linkedin": "LinkedIn",
     "instagram": "Instagram",
@@ -145,7 +146,30 @@
     "studioSite": {
       "m1": "Lighthouse 13.5 · 本番環境",
       "m2": "412×823 · 低速 4G · 4× CPU",
-      "m3": "1280×800 · 60 Hz · フレームサンプラー"
+      "m3": "1280×800 · 60 Hz · フレームサンプラー",
+      "title": "This site, held to a measured performance budget",
+      "metaDescription": "Specimen 01: the engineering of syncflow.agency as a benchmark. A cookie-less site under an enforced Content-Security-Policy, held to measured Lighthouse, layout-shift and frame-cadence budgets. Research and development, not client work.",
+      "scenario": "Can a public website set no cookies, run no analytics, load nothing from a third party, let only the scripts it signed run, and still hold a measured Lighthouse performance budget on desktop and on a throttled phone? This site is the specimen: the studio’s own front door, built to the tolerances it sells.",
+      "c1": "Trust boundary: the browser is told exactly which scripts may run. Every script carries a one-time nonce under an enforced Content-Security-Policy and nothing else executes; the one API route the site keeps, the reader of the breakdown dialog, is rate-limited per address and answers an unknown slug or language with a plain 404.",
+      "c2": "Data minimisation: no cookies, no analytics, nothing stored in the browser, nothing loaded from a third party. The policy allows no outside script, font, image or media, so there is no third party the code could load.",
+      "p2Lead": "One rendering path that keeps the framework off the critical path, and no server-side pipeline at all.",
+      "s1": "Contact: every call to action is a plain mail link built from the one configured address, with the address printed beside it as text. There is no form, no delivery route and no server that could answer “received” for a message nobody got.",
+      "s2": "Rendering: server-rendered pages under an enforced Content-Security-Policy with a nonce per request. The framework starts after the first contentful paint behind a single loader script, so the first paint does not wait for it. On the technical page the long sections below the fold are drawn on demand against a measured placeholder height.",
+      "s3": "Photographs and films: five licensed photographs served as AVIF with WebP behind them, each with its space reserved and a byte budget per slot; the films are pre-rendered loops the device decodes in hardware, fetched only when they are about to play.",
+      "v1": "Before every release a design audit, an HTTP smoke test and a real-browser flow in two viewports run against a production build; a live check runs after the release. The gate prints its own counts; none is quoted here.",
+      "v2": "Accessible names are read from the browser’s own accessibility tree across pages and viewports (nothing glued, nothing lost). The Content-Security-Policy is exercised in a real browser (no violations, no console errors). The share card is rendered and checked in every language the site is published in.",
+      "v3": "Layout movement is tested as it happens: a scroll of the whole page, top to bottom and back, records no layout shift; the sections drawn on demand are compared pixel by pixel with and without their placeholder; and a two-second delay on every font file is held to a layout shift of zero.",
+      "p3Note": "Lab data: one machine, one location, the gate’s own browser. No claim is made about field data.",
+      "r3": "An enforced policy means a missing setting produces an error instead of a quiet success: a build that cannot name its mailbox prints no mail link rather than a dead one, and says so at build time."
     }
+  },
+  "Technical": {
+    "dates": "Each measurement below carries its own date. The Lighthouse record is from {lighthouse}. The frame-time record is from {frames}: it was taken on an earlier build of this site and has not been repeated since.",
+    "pageLead": "How this site is built and what was measured on it: the film, the architecture cards, the Lighthouse record and the studio notes, each with its date."
+  },
+  "Studio": {
+    "n3Title": "Lenis smooth scroll on this page, within tolerances",
+    "n3s1": "It runs on this technical page only, starts only for a mouse-like pointer and never when the visitor prefers reduced motion. Both conditions are watched live, so a hybrid laptop or a changed setting switches it on or off without a reload. The home page and the breakdowns keep the native scroll, and touch devices never download the library.",
+    "n3s3": "Every dialog scrolls natively. After a jump, focus and the address end up where a native anchor would leave them."
   }
 }

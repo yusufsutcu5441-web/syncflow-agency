@@ -49,15 +49,17 @@ export async function Hero() {
                 <Arrow />
               </a>
             ) : null}
-            <Link href={withLocale(`/#${SECTION_IDS.showcase}`, locale)} prefetch={false} className="link-quiet">
-              {t('ctaSecondary')}
-            </Link>
-            {/* The address as plain text beside the mail action: a visitor whose browser opens no mail program can still copy it. */}
-            {write ? (
-              <bdi dir="ltr" className="hero-address select-all">
-                {CONTACT_EMAIL}
-              </bdi>
-            ) : null}
+            <div className="hero-actions-row">
+              <Link href={withLocale(`/#${SECTION_IDS.showcase}`, locale)} prefetch={false} className="link-quiet">
+                {t('ctaSecondary')}
+              </Link>
+              {/* The address as plain text beside the mail action: a visitor whose browser opens no mail program can still copy it. */}
+              {write ? (
+                <bdi dir="ltr" className="hero-address select-all">
+                  {CONTACT_EMAIL}
+                </bdi>
+              ) : null}
+            </div>
           </div>
         </div>
       </div>

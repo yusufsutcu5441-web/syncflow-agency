@@ -86,9 +86,9 @@
   font-style: normal;
   font-weight: 400;
   src: local('Georgia');
-  size-adjust: 102.1%;
-  ascent-override: 110.19%;
-  descent-override: 39.18%;
+  size-adjust: 102.9%;
+  ascent-override: 109.33%;
+  descent-override: 38.87%;
   line-gap-override: 0%;
 }
 @font-face {
@@ -96,9 +96,9 @@
   font-style: normal;
   font-weight: 500;
   src: local('Georgia');
-  size-adjust: 104.2%;
-  ascent-override: 107.97%;
-  descent-override: 38.39%;
+  size-adjust: 104.5%;
+  ascent-override: 107.66%;
+  descent-override: 38.28%;
   line-gap-override: 0%;
 }
 @font-face {
@@ -116,9 +116,9 @@
   font-style: normal;
   font-weight: 300;
   src: local('Arial');
-  size-adjust: 92.7%;
-  ascent-override: 115.43%;
-  descent-override: 40.45%;
+  size-adjust: 92.5%;
+  ascent-override: 115.68%;
+  descent-override: 40.54%;
   line-gap-override: 0%;
 }
 @font-face {
@@ -126,9 +126,9 @@
   font-style: normal;
   font-weight: 400;
   src: local('Arial');
-  size-adjust: 95.9%;
-  ascent-override: 111.57%;
-  descent-override: 39.1%;
+  size-adjust: 93.6%;
+  ascent-override: 114.32%;
+  descent-override: 40.06%;
   line-gap-override: 0%;
 }
 @font-face {
@@ -136,9 +136,9 @@
   font-style: normal;
   font-weight: 500;
   src: local('Arial');
-  size-adjust: 100%;
-  ascent-override: 107%;
-  descent-override: 37.5%;
+  size-adjust: 96.6%;
+  ascent-override: 110.77%;
+  descent-override: 38.82%;
   line-gap-override: 0%;
 }
 @font-face {
@@ -166,17 +166,12 @@
   line-gap-override: 0%;
 }
 /* ───────────────────────────────────────────────────────────────────────────────────────────────
-   SyncFlow design tokens (docs/adr/0007). Blueprint structure ("Dark Monolith & Fluid Precision", docs/adr/0006) on the
-   B1/v2 brand colour system (brand/README.md), moved to the WARM ANTHRACITE family on the owner's order (25.11.2026,
-   docs/adr/0038 section 22): the cool near-black read as cold, so every dark is now warm charcoal-brown (R > G > B) and
-   every light is warm platin. The ladder keeps the exact brightness steps of the old one (bg +7 luma to layer 1, +6 to
-   layer 2; text 213 luma above the bg), so nothing gains or loses emphasis. Champagne is untouched.
-   There is still no pure black and no pure white anywhere: every dark bottoms at anthracite #1C1915, every light tops
-   at warm platin #F4EEE3. Glass edges keep their 10 % / 25 % weights, tinted with the warm platin instead of pure white
-   so the lines sit in the same family (the 24.11 white lines were approved on the cool canvas; same owner, new order).
-   Contrast on the worst surface (the glass film over layer 2), WCAG 2.x, computed by faz2-denetim section 2 on every run:
-   platin 12.0:1 · muted (platin 78 %) 7.9:1 · faint (platin 68 %) 6.4:1 · anthracite on champagne 10.3:1. Nothing below
-   4.5:1 carries text, and the audit fails if a token drops under it (owner's design review, 24.11.2026, item D).
+   SyncFlow design tokens: prototype D3 "Taş ve Işık" (docs/adr/0040), on the structure of docs/adr/0007. The colours are generated
+   into app/palette.css from lib/palette.ts (the one source; every text pair is computed above WCAG AA there): warm stone ground, one
+   copper accent, a dark slab for the technical summary and the footer, and the film ground that the rendered films carry inside them.
+   Hairlines are the line token; a veil or a glow is a token mixed with transparency (color-mix), never a second hex. Fonts: Bodoni Moda
+   for headlines and numbers, Jost for text and interface, both self-hosted with measured fallbacks (the block above); Syne only for the
+   film's chapter words on /teknik. Corners are nearly square (stone, not glass); the language trigger keeps the one pill.
    ─────────────────────────────────────────────────────────────────────────────────────────────── */
 @theme {
   /* Colours: app/palette.css (generated from lib/palette.ts). The hairlines are the line token itself: no translucent copies of a colour. */
@@ -428,32 +423,32 @@ html[lang='ar'] ::after {
   }
   /* --cv is the section's height as measured (border box); the placeholder is the CONTENT box, so the section's own padding comes off.
      The values are the heights measured on the studio-only page (English, content-visibility off, 412 / 820 / 1440 px wide; docs/adr/0038 §24).
-     Since prototype D3 (docs/adr/0040) the home page has no skipped section (it is short); Architecture and Studio keep theirs for /teknik and are
-     re-measured there. */
+     Since prototype D3 (docs/adr/0040) the home page has no skipped section (it is short); Architecture and Studio live on /teknik and were re-measured
+     there on the D3 type (30.11.2026, English, content-visibility off, 412 / 820 / 1440 px): the values below. */
   .cv-architecture,
   .cv-studio {
     --cv-pad: calc(2 * var(--space-section));
   }
   .cv-architecture {
-    --cv: 2834px;
+    --cv: 2930px;
   }
   .cv-studio {
-    --cv: 5271px;
+    --cv: 5541px;
   }
   @media (min-width: 48rem) {
     .cv-architecture {
-      --cv: 2352px;
+      --cv: 2440px;
     }
     .cv-studio {
-      --cv: 4205px;
+      --cv: 4446px;
     }
   }
   @media (min-width: 64rem) {
     .cv-architecture {
-      --cv: 2275px;
+      --cv: 2344px;
     }
     .cv-studio {
-      --cv: 3413px;
+      --cv: 3601px;
     }
   }
   /* A jump to an anchor needs the real height of everything above its target. lib/cv.ts sets data-cv-prime on those sections for the length
@@ -782,7 +777,7 @@ html[lang='ar'] ::after {
     width: 240%;
     aspect-ratio: 1;
     translate: -50% -50%;
-    background: conic-gradient(from 0deg, transparent 0deg 292deg, rgb(244 238 227 /0.1) 292deg, rgb(244 238 227 /0.95) 352deg, transparent 360deg);
+    background: conic-gradient(from 0deg, transparent 0deg 292deg, color-mix(in srgb, var(--color-slab-ink) 10%, transparent) 292deg, color-mix(in srgb, var(--color-slab-ink) 95%, transparent) 352deg, transparent 360deg);
     animation: beam-spin 8s linear infinite;
   }
   .beam-card .beam-body {
@@ -838,10 +833,10 @@ html[lang='ar'] ::after {
     pointer-events: none;
     border-radius: inherit;
     background:
-      linear-gradient(to top, rgb(28 25 21) 0, transparent 18px),
-      linear-gradient(to bottom, rgb(28 25 21) 0, transparent 18px),
-      linear-gradient(to right, rgb(28 25 21) 0, transparent 18px),
-      linear-gradient(to left, rgb(28 25 21) 0, transparent 18px);
+      linear-gradient(to top, var(--color-film) 0, transparent 18px),
+      linear-gradient(to bottom, var(--color-film) 0, transparent 18px),
+      linear-gradient(to right, var(--color-film) 0, transparent 18px),
+      linear-gradient(to left, var(--color-film) 0, transparent 18px);
   }
   /* The film fades in over its still once its first frame is decoded (components/media/SceneVideo.tsx sets data-on), and a pass of soft light
      crosses the frame when a fine pointer enters its card. Both move only opacity and translate, so they stay on the compositor; will-change
@@ -859,7 +854,7 @@ html[lang='ar'] ::after {
     inset: 0;
     z-index: 1;
     pointer-events: none;
-    background: linear-gradient(105deg, transparent 38%, rgb(244 238 227 /0.075) 50%, transparent 62%);
+    background: linear-gradient(105deg, transparent 38%, color-mix(in srgb, var(--color-slab-ink) 7.5%, transparent) 50%, transparent 62%);
     opacity: 0;
     translate: -70% 0;
   }
@@ -899,7 +894,7 @@ html[lang='ar'] ::after {
     width: 2.25rem;
     height: 2.25rem;
     border-color: var(--color-line);
-    background: rgb(28 25 21 /0.55);
+    background: color-mix(in srgb, var(--color-film) 55%, transparent);
   }
   .badge {
     position: absolute;
@@ -909,7 +904,7 @@ html[lang='ar'] ::after {
     padding: 0.25rem 0.6rem;
     border-radius: var(--radius-pill);
     border: 1px solid var(--color-line);
-    background: rgb(28 25 21 /0.55);
+    background: color-mix(in srgb, var(--color-film) 55%, transparent);
     color: var(--color-muted);
   }
 
@@ -1072,7 +1067,7 @@ html.lenis body {
     inset: 0;
     overflow: clip;
     background:
-      radial-gradient(110% 70% at 78% 0%, rgb(43 38 32 /0.85), transparent 62%),
+      radial-gradient(110% 70% at 78% 0%, color-mix(in srgb, var(--color-film) 85%, transparent), transparent 62%),
       radial-gradient(80% 60% at 8% 100%, rgb(35 32 28 /0.9), transparent 58%);
     transition: opacity 1.4s ease;
   }
@@ -1153,8 +1148,8 @@ html.lenis body {
     position: absolute;
     inset: 0;
     /* A mask reads only the alpha channel, so the opaque stop is written in the page's own ground (the audit bans #000 even here). */
-    mask-image: linear-gradient(to bottom, transparent 0, rgb(28 25 21) 16svh);
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0, rgb(28 25 21) 16svh);
+    mask-image: linear-gradient(to bottom, transparent 0, var(--color-film) 16svh);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, var(--color-film) 16svh);
   }
   body:has(> .cinema-canvas[data-live]) .film-posters {
     display: none;
@@ -1165,13 +1160,13 @@ html.lenis body {
     inset: 0;
     pointer-events: none;
     background:
-      linear-gradient(90deg, rgb(28 25 21 /0.88) 0%, rgb(28 25 21 /0.6) 36%, transparent 70%),
-      linear-gradient(0deg, rgb(28 25 21 /0.82) 0%, transparent 44%);
+      linear-gradient(90deg, color-mix(in srgb, var(--color-film) 88%, transparent) 0%, color-mix(in srgb, var(--color-film) 60%, transparent) 36%, transparent 70%),
+      linear-gradient(0deg, color-mix(in srgb, var(--color-film) 82%, transparent) 0%, transparent 44%);
   }
   [dir='rtl'] .film-scrim {
     background:
-      linear-gradient(270deg, rgb(28 25 21 /0.88) 0%, rgb(28 25 21 /0.6) 36%, transparent 70%),
-      linear-gradient(0deg, rgb(28 25 21 /0.82) 0%, transparent 44%);
+      linear-gradient(270deg, color-mix(in srgb, var(--color-film) 88%, transparent) 0%, color-mix(in srgb, var(--color-film) 60%, transparent) 36%, transparent 70%),
+      linear-gradient(0deg, color-mix(in srgb, var(--color-film) 82%, transparent) 0%, transparent 44%);
   }
   /* A size container: the chapter word is sized from the container's width (cqw) and its letter count, so it fits whatever the
      language and is never broken across lines. */
@@ -1360,20 +1355,20 @@ html.lenis body {
   17% {
     translate: -7px 0;
     text-shadow:
-      -3px 0 rgb(212 197 169 / 0.7),
-      3px 0 rgb(244 238 227 /0.45);
+      -3px 0 color-mix(in srgb, var(--color-slab-accent) 70%, transparent),
+      3px 0 color-mix(in srgb, var(--color-slab-ink) 45%, transparent);
   }
   34% {
     translate: 9px 0;
     text-shadow:
-      3px 0 rgb(212 197 169 / 0.7),
-      -3px 0 rgb(244 238 227 /0.45);
+      3px 0 color-mix(in srgb, var(--color-slab-accent) 70%, transparent),
+      -3px 0 color-mix(in srgb, var(--color-slab-ink) 45%, transparent);
   }
   51% {
     translate: -4px 0;
     text-shadow:
-      -2px 0 rgb(212 197 169 / 0.6),
-      2px 0 rgb(244 238 227 /0.4);
+      -2px 0 color-mix(in srgb, var(--color-slab-accent) 60%, transparent),
+      2px 0 color-mix(in srgb, var(--color-slab-ink) 40%, transparent);
   }
   68% {
     translate: 5px 0;
@@ -1382,8 +1377,8 @@ html.lenis body {
   84% {
     translate: -2px 0;
     text-shadow:
-      -1px 0 rgb(212 197 169 / 0.5),
-      1px 0 rgb(244 238 227 /0.3);
+      -1px 0 color-mix(in srgb, var(--color-slab-accent) 50%, transparent),
+      1px 0 color-mix(in srgb, var(--color-slab-ink) 30%, transparent);
   }
   100% {
     translate: 0 0;
@@ -1642,7 +1637,7 @@ html.lenis body {
     padding: 1rem 1.1rem 1.1rem;
     border: 1px solid var(--color-line);
     border-radius: 16px;
-    background: rgb(244 238 227 /0.02);
+    background: color-mix(in srgb, var(--color-slab-ink) 2%, transparent);
   }
   .bd-tile dd {
     margin: 0;
@@ -1714,7 +1709,7 @@ html.lenis body {
     place-items: center;
   }
   .bd-dialog::backdrop {
-    background: rgb(28 25 21 /0.84);
+    background: color-mix(in srgb, var(--color-film) 84%, transparent);
   }
   @media (min-width: 48rem) and (hover: hover) {
     .bd-dialog::backdrop {
@@ -1756,7 +1751,7 @@ html.lenis body {
     height: 2.5rem;
     border-radius: 50%;
     border: 1px solid var(--color-line);
-    background: rgb(28 25 21 /0.72);
+    background: color-mix(in srgb, var(--color-film) 72%, transparent);
     color: var(--color-ink);
     cursor: pointer;
     pointer-events: auto;
@@ -1945,17 +1940,39 @@ html:has(.bd-dialog[open]) {
     height: 100%;
     object-fit: cover;
   }
+  /* The veil rises from the foot: opaque enough under the headline and the eyebrow for the slab ink to read at 4.5:1 over the stone
+     (measured, scripts/browser-flow.mjs "d3"), clear over the top quarter where the header sits in ink. The phone copy climbs higher,
+     so its veil does too. */
   .hero-veil {
     position: absolute;
     inset: 0;
-    background: linear-gradient(to top, color-mix(in srgb, var(--color-slab) 88%, transparent) 0%, color-mix(in srgb, var(--color-slab) 62%, transparent) 36%, transparent 74%);
+    background: linear-gradient(
+      to top,
+      color-mix(in srgb, var(--color-slab) 92%, transparent) 0%,
+      color-mix(in srgb, var(--color-slab) 86%, transparent) 44%,
+      color-mix(in srgb, var(--color-slab) 76%, transparent) 66%,
+      color-mix(in srgb, var(--color-slab) 38%, transparent) 82%,
+      transparent 94%
+    );
+  }
+  @media (max-width: 47.99rem) {
+    .hero-veil {
+      background: linear-gradient(
+        to top,
+        color-mix(in srgb, var(--color-slab) 94%, transparent) 0%,
+        color-mix(in srgb, var(--color-slab) 88%, transparent) 45%,
+        color-mix(in srgb, var(--color-slab) 76%, transparent) 72%,
+        color-mix(in srgb, var(--color-slab) 40%, transparent) 86%,
+        transparent 96%
+      );
+    }
   }
   .hero-copy {
     position: relative;
     z-index: 1;
   }
   .hero .eyebrow {
-    color: var(--color-slab-muted);
+    color: var(--color-slab-ink);
   }
   .hero .eyebrow-rule {
     background: var(--color-slab-accent);
@@ -1970,34 +1987,34 @@ html:has(.bd-dialog[open]) {
   .hero-line {
     display: block;
   }
+  /* The copy is one left-aligned column (eyebrow, headline, lead, focus, actions): nothing in it is end-aligned, so a word that is a few
+     pixels wider in the fallback face moves no neighbour while the fonts arrive. */
   .hero-foot {
-    display: grid;
-    gap: 2rem 3rem;
-    align-items: end;
     margin-top: 2.5rem;
-  }
-  @media (min-width: 64rem) {
-    .hero-foot {
-      grid-template-columns: minmax(0, 34em) minmax(0, 1fr);
-    }
-    .hero-actions {
-      justify-content: flex-end;
-    }
   }
   .hero-lead {
     max-width: 34em;
     color: var(--color-slab-ink);
   }
+  /* 22em: the line wraps to two at every phone width in the fallback face and in Jost alike (one line sat exactly at its limit and flipped
+     when the font arrived: a layout shift). */
   .hero-focus {
+    max-width: 22em;
     margin-top: 0.75rem;
     font-size: 0.9375rem;
     color: var(--color-slab-muted);
   }
   .hero-actions {
+    display: grid;
+    justify-items: start;
+    gap: 1.25rem;
+    margin-top: 2rem;
+  }
+  .hero-actions-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 1rem 1.75rem;
+    gap: 0.75rem 1.75rem;
   }
   .hero .btn-primary {
     color: var(--color-ink);
@@ -2078,8 +2095,8 @@ html:has(.bd-dialog[open]) {
     inset: 0;
     pointer-events: none;
     background:
-      linear-gradient(to top, color-mix(in srgb, var(--color-slab) 86%, transparent) 0%, color-mix(in srgb, var(--color-slab) 40%, transparent) 34%, transparent 58%),
-      linear-gradient(to bottom, color-mix(in srgb, var(--color-slab) 55%, transparent) 0%, transparent 28%);
+      linear-gradient(to top, color-mix(in srgb, var(--color-slab) 92%, transparent) 0%, color-mix(in srgb, var(--color-slab) 84%, transparent) 24%, color-mix(in srgb, var(--color-slab) 50%, transparent) 44%, transparent 64%),
+      linear-gradient(to bottom, color-mix(in srgb, var(--color-slab) 86%, transparent) 0%, color-mix(in srgb, var(--color-slab) 62%, transparent) 16%, transparent 36%);
   }
   .work-top,
   .work-bottom {
@@ -2087,17 +2104,14 @@ html:has(.bd-dialog[open]) {
     inset-inline: 1.5rem;
     z-index: 1;
   }
+  /* The top line carries the label recipe (class "label"); here only its place and its colour over the photograph. */
   .work-top {
     top: 1.4rem;
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     gap: 1rem;
-    font-family: var(--font-ui);
-    font-size: 0.6875rem;
-    font-weight: 500;
-    letter-spacing: var(--tracking-label);
-    text-transform: uppercase;
+    color: var(--color-slab-ink);
   }
   .work-name {
     font-family: var(--font-display);
@@ -2115,10 +2129,11 @@ html:has(.bd-dialog[open]) {
     line-height: 1.2;
     text-wrap: balance;
   }
+  /* The foot line in the slab ink, not the muted tone: over a photograph only the ink reaches 4.5:1 (measured); the size keeps the hierarchy. */
   .work-foot {
     margin-top: 0.75rem;
     font-size: 0.8125rem;
-    color: var(--color-slab-muted);
+    color: var(--color-slab-ink);
   }
   .work-caption {
     display: flex;
@@ -2410,6 +2425,17 @@ html:has(.bd-dialog[open]) {
   .footer-base {
     margin-top: 2.5rem;
   }
+}
+
+/* ── The technical page (/teknik, docs/adr/0040 §8): the film, the architecture cards, the Lighthouse record and the studio notes, with the
+   cinema layer and the enhancement scripts mounted there alone. Every section but the film paints the ground itself, so the fixed cinema
+   layer (and its CSS fallback) shows through the film's stage and nowhere else. ── */
+main[data-technical] > :not(.film) {
+  position: relative;
+  background: var(--color-ground);
+}
+.technical-lead {
+  padding: calc(var(--header-h) + 4rem) 0 3.5rem;
 }
 
 /* ── Motion (brief §5): CSS alone. One-time keyframes for the hero (M2); scroll-driven timelines for the parallax, the header and the

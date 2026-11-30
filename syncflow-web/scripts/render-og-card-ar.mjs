@@ -30,6 +30,8 @@ if (!chrome) {
 
 const messages = JSON.parse(readFileSync(join(root, 'messages', 'ar.json'), 'utf8'));
 const strings = [messages.Hero.title1, messages.Hero.title2, messages.Meta.ogSubtitle];
+// The hero marks its accent word with asterisks (components/ui/AccentText.tsx); the card draws the words plain. The hash below stays over the raw strings.
+const plain = (s) => s.replace(/\*/g, '');
 const font = readFileSync(join(root, 'assets', 'og-noto-sans-arabic-600.ttf')).toString('base64');
 const lockup = BRAND.lockupHorizontal;
 const logoHeight = 44;
@@ -58,8 +60,8 @@ const html = `<!doctype html>
   <div class="card">
     <svg width="${logoWidth}" height="${logoHeight}" viewBox="${lockup.viewBox}"><path d="${lockup.d}" fill="${BRAND_COLORS.platin}" fill-rule="evenodd"/></svg>
     <div>
-      <div class="headline">${strings[0]}<br><span class="second">${strings[1]}</span></div>
-      <div class="subtitle">${strings[2]}</div>
+      <div class="headline">${plain(strings[0])}<br><span class="second">${plain(strings[1])}</span></div>
+      <div class="subtitle">${plain(strings[2])}</div>
     </div>
     <div class="domain">syncflow.agency</div>
   </div>

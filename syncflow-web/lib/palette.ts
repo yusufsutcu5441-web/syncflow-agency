@@ -25,6 +25,9 @@ export const PALETTE = {
   slabInk: '#F3EBDB',
   slabMuted: '#BFB29A',
   slabAccent: '#E3BE86',
+  /** The ground the films and the pre-rendered stills were produced on (docs/adr/0038 §22): not a colour of the page, the colour INSIDE
+      the media. Only the film stage and the mats of the clip frames use it, so a film meets its own ground within encoder noise. */
+  film: '#1C1915',
 } as const;
 
 export type PaletteRole = keyof typeof PALETTE;
@@ -41,6 +44,7 @@ export const PALETTE_VARS: Record<PaletteRole, string> = {
   slabInk: '--color-slab-ink',
   slabMuted: '--color-slab-muted',
   slabAccent: '--color-slab-accent',
+  film: '--color-film',
 };
 
 /** The pairs that carry text, and the surface each is read on. Every one must reach CONTRAST_FLOOR. */
