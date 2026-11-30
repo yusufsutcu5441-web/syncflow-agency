@@ -880,7 +880,6 @@ if (process.env.STRESS) {
   check(`page flood from one address gets 429 (${blocked} blocked of 250)`, blocked > 0);
 }
 
-mock?.close();
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length}/${results.length} checks passed${failed.length ? `, ${failed.length} FAILED` : ''}`);
 process.exit(failed.length ? 1 : 0);
