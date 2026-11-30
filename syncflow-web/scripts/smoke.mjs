@@ -815,7 +815,11 @@ section('Release hygiene: no placeholder, no draft banner, no price, no promise 
 {
   // The raw HTML always carries "$" and "[" (React's flight data, JavaScript arrays); what counts is the text a visitor reads, so scripts and styles are removed first.
   const PLACEHOLDER = /\[[A-ZÇĞİÖŞÜ][A-ZÇĞİÖŞÜ ,.:/&'’-]{2,}\]/;
-  const DRAFT_BANNER = /Draft:|Taslak:|have a lawyer review|avukata inceletin|\bTODO\b|lorem ipsum/i;
+  // The English TODO marker is matched in capitals only: the Spanish word "todo" (every, all) is ordinary text on the Spanish pages, which this
+  // check reads in every build since docs/adr/0039 (until then it ran on the English and Turkish build only). Everything else stays case-insensitive.
+  const DRAFT_WORDS = /Draft:|Taslak:|have a lawyer review|avukata inceletin|lorem ipsum/i;
+  const TODO_MARKER = /\bTODO\b/;
+  const DRAFT_BANNER = { test: (text) => DRAFT_WORDS.test(text) || TODO_MARKER.test(text), hit: (text) => text.match(DRAFT_WORDS)?.[0] ?? text.match(TODO_MARKER)?.[0] };
   const AMOUNT = /[$€₺£]\s?\d|\d\s?[$€₺£]|\b\d[\d.,]*\s?(?:USD|EUR|AED|TRY)\b/;
   const PROMISE = /within 24 hours|24 saat içinde|mutual NDA|karşılıklı (?:bir )?NDA|\binvoiced\b|faturalı|seven languages|7 languages|yedi dil/i;
   const DEAD_CTA = /Start a [Bb]riefing|Strategic Briefing|Briefing Başlat|Stratejik Briefing|Start with a briefing|Send the briefing/;
@@ -836,7 +840,7 @@ section('Release hygiene: no placeholder, no draft banner, no price, no promise 
       res.status !== 200 && `status ${res.status}`,
       (locale === 'en' || locale === 'tr') && RETURN_PROMISE.test(shown) && `return promise ${shown.match(RETURN_PROMISE)?.[0]}`,
       PLACEHOLDER.test(shown) && `placeholder ${shown.match(PLACEHOLDER)?.[0]}`,
-      DRAFT_BANNER.test(shown) && `draft notice ${shown.match(DRAFT_BANNER)?.[0]}`,
+      DRAFT_BANNER.test(shown) && `draft notice ${DRAFT_BANNER.hit(shown)}`,
       AMOUNT.test(shown) && `amount ${shown.match(AMOUNT)?.[0]}`,
       PROMISE.test(shown) && `promise ${shown.match(PROMISE)?.[0]}`,
       DEAD_CTA.test(shown) && `briefing call to action ${shown.match(DEAD_CTA)?.[0]}`,
