@@ -32,7 +32,7 @@ Sahibin 28.11.2026 tarihli talimatı (`strateji/site-yama/CC-PROMPT-KOK-KESME.md
 | 6 · `0f29859` bayrak + yer tutucu + docs | `lib/flags.ts` | beş bölümden `data-lean`; `globals.css` tek `--cv` kümesi (ölçülmüş yalın değerler); `release-verify.mjs` iki derleme yalnız dil farkıyla; `.env.example` (7 blok); `docs/deployment.md`, `README.md`, `docs/media-sources.md`, `CLAUDE.md` notu |
 | `3aa183c` | — | 2. grubun erken kapattığı CSS bölüm yorumu (derleme hatası) |
 
-**Toplam (`pre-kok-kesme..HEAD`):** 127 dosya, **+543 / −13.807 satır**, 72 dosya silindi.
+**Toplam (`pre-kok-kesme..HEAD`, ADR dahil):** 128 dosya, **+614 / −13.809 satır**, 72 dosya silindi; 11 commit.
 
 **Korunan:** Hero, Film, Showcase (estate, clinic, law), üç kırılım sayfası, `specimens/studio-site` (Lighthouse kanıtı), Mimari kart I–III, Stüdyo'nun geri kalanı, Process, Speed, Technical, Closing, privacy ve imprint (kısa bildirimler), `lib/metrics.ts` (değerlere dokunulmadı), i18n ve 7 dil, `lib/market.ts` (pazar adres parametresi), `lib/mailto.ts`/`lib/contact.ts` (ücretsiz analiz postası), `lib/security/{csp,rate-limit}.ts`, `NEXT_PUBLIC_LAUNCHED_LOCALES` (dokunulmadı), `strateji/` ve kök `.gitignore` satırı (push'a girmez).
 
@@ -48,7 +48,16 @@ Kural: bir kontrol yalnız kodu silindiği için çıkar. Silinen kontroller: pi
 
 Önce (kapı 7, `357dedd`, 12 adım): check 0 hata/1 uyarı; denetim **257 geçti / 1 uyarı / 0 hata / 4 bilgi**; teslim **41**; mimari **65**; smoke FEATURE **229/229**; qa-csp 12 ziyaret 0 hata; FEATURE tarayıcı **406/406**; RELEASE derleme; smoke RELEASE **196/196**; RELEASE tarayıcı **97/97**.
 
-Sonra (kök kesme, `3aa183c`): check 0 hata/1 uyarı; denetim **198 geçti / 1 uyarı / 0 hata / 3 bilgi** (−59 kontrol: silinen kodun kontrolleri); teslim **10** (mailto; −31: SMTP 16 + Telegram 8 + pilot/outbound 15, hepsi silinen modüllerin testleri — sayı önce 41 idi); mimari adımı yok (−65 test, lib/arch ile); smoke FEATURE **209/209** (önce 229: form/API/fiyat/pilot/lojistik kontrolleri gitti, bazı bayrak-kapalı kontrolleri her derlemeye girdi); qa-csp 12 ziyaret 0 hata; FEATURE tarayıcı **207/207** (önce 406: , , , , ,  grupları ve fail-safe numune sayfası gitti;  artık FEATURE'da da koşuyor); RELEASE derleme; smoke RELEASE **197/197** (önce 196); RELEASE tarayıcı **97/97** (aynı). Üç koşu: 1) 9/11 — iki smoke adımı, 'in kendi iki kusuru (API bölümü silinirken alınan  başlığı; silinen sahte alıcıya kalan ), düzeltildi (, ); 2) 10/11 — FEATURE smoke 208/209: sürüm hijyeni taraması yedi dilde ilk kez koşunca İspanyolca "todo" kelimesini  ile TODO işareti saydı; kök neden taramanın verisi, İngilizce TODO işareti artık yalnız büyük harfle aranıyor, gerisi aynı (); 3) **11/11** (prizde, 60 sn CPU %27,4; 1. ve 2. koşu pildeydi).
+Sonra (kök kesme, `3b9c2dd`; üçüncü koşu, 30.11.2026 ~16:20–16:38, prizde, 60 sn CPU ortalaması %27,4): check 0 hata/1 uyarı; denetim **198 geçti / 1 uyarı / 0 hata / 3 bilgi**
+(−59 kontrol: yalnız silinen kodun kontrolleri); teslim **10** (mailto kodlayıcısı; önce 41: SMTP 16 + Telegram 8 + pilot 8 + outbound 7 testi silinen modüllerle gitti);
+mimari adımı yok (65 test `lib/arch` ile gitti); smoke FEATURE **209/209** (önce 229: form, API, fiyat, pilot ve lojistik kontrolleri gitti; eskiden yalnız bayrak kapalıyken
+koşan kontroller her derlemeye girdi); qa-csp 12 ziyaret 0 hata; FEATURE tarayıcı **207/207** (önce 406: `sims`, `integration`, `briefing`, `drawing`, `cta`, `scope` grupları
+ve fail-safe numune sayfası gitti; `studioonly` artık FEATURE derlemesinde de koşuyor); RELEASE derleme; smoke RELEASE **197/197** (önce 196); RELEASE tarayıcı **97/97** (aynı).
+
+Üç koşu gerekti: 1) 9/11 — iki smoke adımı, `smoke.mjs`'in kendi iki kusuru (API bölümü silinirken birlikte alınan `mediaTypes` tanımı; silinen sahte alıcıya kalan
+`mock?.close()`), düzeltildi (`3678207`, `6bb5564`); 2) 10/11 — FEATURE smoke 208/209: sürüm hijyeni taraması yedi dilde ilk kez koşunca İspanyolca "todo" kelimesini
+`/\bTODO\b/i` ile TODO işareti saydı; kök neden taramanın verisiydi, İngilizce TODO işareti artık yalnız büyük harfle aranıyor, kalan kalıp ve eşik aynı (`3b9c2dd`);
+3) **11/11**. Birinci ve ikinci koşu pildeydi (sahibin pil kısıtı Lighthouse içindir; kapı koşuldu, durum burada yazılı); üçüncüsü prizde.
 
 Düşüşlerin tek sebebi silinen kodun testleridir (§4). Derleme boyutu (gönderilen en+tr derlemesi, `.next/`): `static` 867.465 → **786.313 B** (−%9,4), `server` 14.997.851 → **11.193.877 B** (−%25,4).
 
