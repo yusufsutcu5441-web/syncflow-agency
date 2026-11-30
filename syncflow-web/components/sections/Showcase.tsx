@@ -7,7 +7,6 @@ import { SectionHead } from '@/components/ui/SectionHead';
 import type { AppLocale } from '@/i18n/routing';
 import { breakdownPath } from '@/lib/breakdown';
 import { writeHref } from '@/lib/contact';
-import { SHOW_ENTERPRISE } from '@/lib/flags';
 import { withLocale } from '@/lib/i18n-paths';
 import { SECTION_IDS } from '@/lib/site';
 import { BreakdownHost } from './BreakdownHost';
@@ -35,7 +34,7 @@ export async function Showcase() {
   const mail = writeHref();
 
   return (
-    <section id={SECTION_IDS.showcase} className="section cv cv-showcase" data-lean={SHOW_ENTERPRISE ? undefined : ''} aria-labelledby="showcase-title">
+    <section id={SECTION_IDS.showcase} className="section cv cv-showcase" aria-labelledby="showcase-title">
       <div className="container-x">
         <SectionHead id="showcase-title" label={t('label')} title={t('titleThree')} subtitle={t('subtitle')} />
       </div>

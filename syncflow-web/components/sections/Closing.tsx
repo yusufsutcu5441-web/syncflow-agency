@@ -2,7 +2,6 @@ import { ArrowUpRight } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { MaskText } from '@/components/ui/MaskText';
 import { auditHref, HAS_CONTACT } from '@/lib/contact';
-import { SHOW_ENTERPRISE } from '@/lib/flags';
 import { CONTACT_EMAIL, SECTION_IDS, SOCIAL } from '@/lib/site';
 import { CopyEmail } from './CopyEmail';
 
@@ -22,7 +21,7 @@ export async function Closing() {
   ];
 
   return (
-    <section id={SECTION_IDS.contact} className="section cv cv-closing pb-24 md:pb-32" data-lean={SHOW_ENTERPRISE ? undefined : ''} aria-labelledby="closing-title">
+    <section id={SECTION_IDS.contact} className="section cv cv-closing pb-24 md:pb-32" aria-labelledby="closing-title">
       <div className="container-x">
         <p id="closing-title" className="text-headline max-w-5xl" data-reveal="words">
           <MaskText>{`${t('manifesto1')} ${t('manifesto2')}`}</MaskText>

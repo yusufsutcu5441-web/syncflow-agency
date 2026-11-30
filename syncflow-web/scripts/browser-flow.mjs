@@ -66,8 +66,7 @@ if (!CONTACT) {
   console.error('Set NEXT_PUBLIC_CONTACT_EMAIL to the address the server under test was built with (the mail links name it); see the note at the top of this file.');
   process.exit(2);
 }
-// The enterprise layer (docs/adr/0038) is a build switch: the groups that drive its simulators, drawing and specimen cards need a build with it on (release:verify's FEATURE build);
-// the 'studioonly' group needs one with it off (the shipped site). Run with the same NEXT_PUBLIC_SHOW_ENTERPRISE the server was built with.
+// No build switch exists since docs/adr/0039 (30.11.2026); the two builds of release:verify differ in their public languages only.
 // The public languages of the server under test. Default: the seven capital-centre languages of the FEATURE build (what every group below was written for); the shipped RELEASE build has English and
 // Turkish only, and release:verify runs the groups that suit it with EXPECT_LOCALES=en,tr (docs/adr/0038). A language list in a group is cut to the public ones; a closed language answers 404 by design.
 const PUBLIC_LANGS = (process.env.EXPECT_LOCALES ?? 'en,tr,ar,de,fr,es,zh').split(',').map((s) => s.trim()).filter(Boolean);

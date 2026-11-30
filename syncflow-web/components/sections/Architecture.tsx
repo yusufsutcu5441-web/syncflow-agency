@@ -5,7 +5,6 @@ import { getFormatter, getLocale, getTranslations } from 'next-intl/server';
 import { SceneVideo } from '@/components/media/SceneVideo';
 import { SectionHead } from '@/components/ui/SectionHead';
 import type { AppLocale } from '@/i18n/routing';
-import { SHOW_ENTERPRISE } from '@/lib/flags';
 import { withLocale } from '@/lib/i18n-paths';
 import { formatMeasuredAt, FRAME_SERIES, LIVE_RUNS, METRICS } from '@/lib/metrics';
 import { SECTION_IDS } from '@/lib/site';
@@ -38,7 +37,7 @@ export async function Architecture() {
   ] as const;
 
   return (
-    <section id={SECTION_IDS.architecture} className="section cv cv-architecture" data-lean={SHOW_ENTERPRISE ? undefined : ''} aria-labelledby="architecture-title">
+    <section id={SECTION_IDS.architecture} className="section cv cv-architecture" aria-labelledby="architecture-title">
       <div className="container-x grid gap-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20">
         <div className="lg:sticky lg:top-32 lg:self-start">
           <SectionHead id="architecture-title" label={t('label')} title={t('title')} subtitle={t('introFront')} />

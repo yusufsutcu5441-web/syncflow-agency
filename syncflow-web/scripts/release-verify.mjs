@@ -9,8 +9,8 @@
  * The host's own variables are DELIBERATELY not set here: the gate proves the build that ships with a reserved test mailbox. No key of the owner is read or
  * needed. Exit code 1 when any step fails; a server it started is always stopped.
  *
- * Two builds are proven (docs/adr/0035-sales-ready-release.md, docs/adr/0039-root-cut.md). The FEATURE build has the seven capital-centre languages and the
- * remaining switch on; the RELEASE build is what ships by default: English and Turkish only, every call to action a mail link; it gets the HTTP smoke test
+ * Two builds are proven (docs/adr/0035-sales-ready-release.md, docs/adr/0039-root-cut.md). The FEATURE build has the seven capital-centre languages; the
+ * RELEASE build is what ships by default: English and Turkish only, every call to action a mail link; it gets the HTTP smoke test
  * in its own mode. The briefing form, the investment bands and the delivery stack the earlier gates proved were deleted on 30.11.2026. The mailbox is a reserved test
  * address, never a real one.
  */
@@ -30,16 +30,15 @@ const rows = [];
 
 // A build of what ships: none of the host's own values, whatever this machine's shell has set.
 const CLEAN = { ...process.env };
-for (const name of ['CSP_MODE', 'DEFER_FRAMEWORK', 'NEXT_PUBLIC_CONTACT_EMAIL', 'NEXT_PUBLIC_SHOW_ENTERPRISE', 'NEXT_PUBLIC_LAUNCHED_LOCALES', 'NEXT_PUBLIC_PREVIEW_LOCALES', 'EXPECT_LOCALES']) delete CLEAN[name];
+for (const name of ['CSP_MODE', 'DEFER_FRAMEWORK', 'NEXT_PUBLIC_CONTACT_EMAIL', 'NEXT_PUBLIC_LAUNCHED_LOCALES', 'NEXT_PUBLIC_PREVIEW_LOCALES', 'EXPECT_LOCALES']) delete CLEAN[name];
 const MAILBOX = 'gate@example.test'; // a reserved test domain (RFC 2606): the gate never uses a real address
 const SEVEN = 'en,tr,ar,de,fr,es,zh';
-// SHOW_ENTERPRISE (docs/adr/0038-studio-only-site.md) is on in the FEATURE build too: the simulators, Drawing 01, the specimen cards, /pilot and /outbound stay proven there; the RELEASE build is
-// the studio-only site that ships.
-const FEATURE_BUILD = { ...CLEAN, NEXT_PUBLIC_CONTACT_EMAIL: MAILBOX, NEXT_PUBLIC_SHOW_ENTERPRISE: 'true', NEXT_PUBLIC_LAUNCHED_LOCALES: SEVEN };
+// No release switch exists since docs/adr/0039-root-cut.md (30.11.2026): the two builds differ in their public languages only.
+const FEATURE_BUILD = { ...CLEAN, NEXT_PUBLIC_CONTACT_EMAIL: MAILBOX, NEXT_PUBLIC_LAUNCHED_LOCALES: SEVEN };
 const RELEASE_BUILD = { ...CLEAN, NEXT_PUBLIC_CONTACT_EMAIL: MAILBOX };
-// What a browser can prove about the shipped page (no form, no simulator, no enterprise cards, English and Turkish only): the groups of scripts/browser-flow.mjs that do not drive the briefing form, the
-// simulators, Drawing 01 or the Studio specimen cards (anchors and deeplink assume the FEATURE build and its #briefing link), plus 'studioonly' (the two-fact row, the Lighthouse
-// evidence link and its way back). The CLS walk, typography, the showcase dialog and pages, the framework start and the cinema layer run here on the page that ships.
+// What a browser proves about the shipped page (English and Turkish only): the groups of scripts/browser-flow.mjs that do not depend on the seven-language build
+// (anchors and deeplink walk every language). The CLS walk, typography, the showcase dialog and pages, the studio-only checks, the framework start and the cinema layer run
+// here on the page that ships.
 // 24.11.2026 (docs/adr/0038 §13): 'accname' (what a screen reader reads where two blocks meet) and 'privacy' (no cookie, nothing stored, nothing from a third party) are claims about the page that
 // ships, so they run against the RELEASE build as well, not only the FEATURE one. The same day (§16, §17): 'language' (nothing stands in front of the page, the footer links every language without a
 // script, the header menu builds itself) and 'poster' (every showcase card shows its still, never a black frame) are claims about the shipped page too. 27.11.2026 (§23): so are 'chapters' (one
@@ -94,12 +93,12 @@ async function serve(port, env, label) {
 let server;
 try {
   step('type check, lint and message parity (npm run check)', npm, ['run', 'check'], { shell: true });
-  step('design audit with a production build of the FEATURE build (faz2-denetim --build; every switch on)', node, ['faz2-denetim.mjs', '--build'], { env: FEATURE_BUILD });
+  step('design audit with a production build of the FEATURE build (faz2-denetim --build; seven languages)', node, ['faz2-denetim.mjs', '--build'], { env: FEATURE_BUILD });
   step('the mail-link encoder contract tests (npm run delivery:verify)', npm, ['run', 'delivery:verify'], { shell: true });
 
   if (rows.every((row) => row.ok)) {
-    // The audit just built the FEATURE build into .next: the form, the bands and the seven languages, placeholders as shipped (no delivery variables).
-    const started = await serve(PORT, FEATURE_BUILD, 'FEATURE build, placeholders as shipped: no delivery variables');
+    // The audit just built the FEATURE build into .next: the seven languages, with the gate's reserved mailbox.
+    const started = await serve(PORT, FEATURE_BUILD, 'FEATURE build, seven languages');
     server = started.child;
     if (started.up) {
       step('HTTP smoke test of the FEATURE build (scripts/smoke.mjs)', node, ['scripts/smoke.mjs', BASE], { env: { ...FEATURE_BUILD, EXPECT_LOCALES: SEVEN } });
@@ -109,9 +108,9 @@ try {
     server.kill();
     server = undefined;
 
-    // What ships by default: every switch off. Its own build, then the HTTP smoke test in its own mode.
-    if (step('production build of the RELEASE build (every switch off: English and Turkish, no form, no price)', npm, ['run', 'build'], { env: RELEASE_BUILD, shell: true })) {
-      const release = await serve(PORT + 1, RELEASE_BUILD, 'RELEASE build, every switch off');
+    // What ships by default: English and Turkish. Its own build, then the HTTP smoke test in its own mode.
+    if (step('production build of the RELEASE build (English and Turkish)', npm, ['run', 'build'], { env: RELEASE_BUILD, shell: true })) {
+      const release = await serve(PORT + 1, RELEASE_BUILD, 'RELEASE build, English and Turkish');
       server = release.child;
       if (release.up) {
         step('HTTP smoke test of the RELEASE build (scripts/smoke.mjs)', node, ['scripts/smoke.mjs', `http://localhost:${PORT + 1}`], { env: RELEASE_BUILD });

@@ -4,7 +4,6 @@ import { getLocale, getNow, getTranslations } from 'next-intl/server';
 import { isDraftLocale, OPEN_LOCALES } from '@/i18n/launch';
 import { LOCALE_LABELS, type AppLocale } from '@/i18n/routing';
 import { auditHref } from '@/lib/contact';
-import { SHOW_ENTERPRISE } from '@/lib/flags';
 import { withLocale } from '@/lib/i18n-paths';
 import { Flag } from '@/components/ui/Flag';
 import { Logo } from '@/components/ui/Logo';
@@ -30,7 +29,7 @@ export async function Footer() {
   const here = (id: string) => withLocale(`/#${id}`, locale);
 
   return (
-    <footer className="cv cv-footer relative overflow-hidden pt-20 max-md:pb-20 md:pt-28" data-lean={SHOW_ENTERPRISE ? undefined : ''}>
+    <footer className="cv cv-footer relative overflow-hidden pt-20 max-md:pb-20 md:pt-28">
       <div className="container-x">
         {/* Two columns from the smallest width (27.11.2026, docs/adr/0038 §23): one stacked column of 44 px touch rows made the
             phone footer ~1.5 screens tall; paired up it reads in one. */}

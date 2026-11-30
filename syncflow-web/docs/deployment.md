@@ -41,17 +41,11 @@ NEXT_PUBLIC_ önekliler **derleme anında gömülür** (değişince yeniden dağ
 
 | Ad | Durum | Ne yapar |
 |---|---|---|
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | **Tanımlı** (Production + Preview) | Cloudflare Turnstile site anahtarı (herkese açık) |
-| `TURNSTILE_SECRET_KEY` | **Tanımlı** (Sensitive, Production + Preview) | Bot denetiminin sunucu doğrulaması; API belirteçsiz isteği 403 ile reddeder |
-| `SMTP_USER`, `SMTP_PASSWORD` (+ `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_FROM`, `BRIEFING_INBOX`) | **Yer tutucu: tanımsız** | Girilirse (ve `CONTACT_WEBHOOK_URL` yoksa) başvuru düz metin e-posta olarak SMTP ile gider ([ADR 0027](adr/0027-optional-smtp-delivery.md)); form "gönder" moduna geçer |
-| `CONTACT_WEBHOOK_URL`, `CONTACT_WEBHOOK_SECRET` | **Yer tutucu: tanımsız** | Tercih edilen yol: imzalı webhook → n8n → Gmail ([n8n-briefing.md](n8n-briefing.md)); tanımlıysa SMTP kullanılmaz |
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (+ `TELEGRAM_API_BASE`, yalnızca test) | **Tanımlı** (yalnızca Production; jeton Sensitive; 19.10.2026) | Ücretsiz, n8n'siz üçüncü yol ([ADR 0034](adr/0034-telegram-lead-alert.md), [go-live-checklist.md](go-live-checklist.md) yol C): webhook ya da SMTP varken yalnızca uyarı (ad, e-posta, mesaj yok) ve o yol başarısız olursa tüm başvuru; tek başına tüm başvuru. Geçerli bir çift girilince form "gönder" moduna geçer. Telegram rıza satırında ve gizlilik metninde işleyici olarak adlandırılmıştır |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `SMTP_*`, `BRIEFING_INBOX`, `CONTACT_WEBHOOK_*`, `TELEGRAM_*` | **Kullanılmıyor** (30.11.2026) | Briefing formunun bot denetimi ve teslim yolları formla silindi ([ADR 0039](adr/0039-root-cut.md)); kod bu değişkenleri okumaz. Vercel'de tanımlı duranlar (Turnstile, Telegram) güvenle silinebilir |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Tanımsız | Paylaşımlı hız sınırı; yokken örnek başına bellek (bir kez uyarır) |
 | `NEXT_PUBLIC_SITE_URL` | Tanımsız | Varsayılan `https://syncflow.agency` (canonical, hreflang, OG, site haritası) |
 | `NEXT_PUBLIC_CONTACT_EMAIL` | **Girilmeli** (Production + Preview; 22.10.2026) | Sitenin tek iletişim adresi: her `mailto:` bağlantısı, iletişim satırı, künye ve yapılandırılmış veri bundan gelir. **Kodda yazılı değildir.** Yoksa derlemede hiçbir e-posta bağlantısı olmaz (derleme uyarır); push'tan ÖNCE girin ya da girdikten sonra yeniden dağıtın |
-| `NEXT_PUBLIC_SHOW_PRICING` | Tanımsız (= kapalı) | `true`: briefing formunun yatırım basamakları görünür. Kapalıyken sitede hiçbir tutar yoktur; `lib/pricing.ts` değişmez ([ADR 0035](adr/0035-sales-ready-release.md)). 24.11.2026'ya kadar dil kapısındaki para birimi etiketlerini de çizerdi; o kapı artık yok ([ADR 0038 §16](adr/0038-studio-only-site.md)) |
-| `NEXT_PUBLIC_BRIEFING_ENABLED` | Tanımsız (= kapalı) | `true` **ve** `SHOW_PRICING=true`: briefing formu, bağlantıları ve `POST /api/briefing` açılır; açılınca uzun hukuki taslak (yer tutuculu) geri gelir. Kapalıyken form yoktur ve `/api/briefing` her yöntemde 404 verir |
-| `NEXT_PUBLIC_SHOW_ENTERPRISE` | Tanımsız (= kapalı) | `true`: kurumsal katman geri gelir (Mimari IV–VI simülatör kartları, Studio'daki Drawing 01 / HMAC-AES olgusu / beşinci manifesto satırı / numune kartları, Hero'daki "Outbound pilot" bandı, footer linki, `/pilot`, `/outbound`, `/specimens/fail-safe-queue`). Kapalıyken bunlar çizilmez ve üç sayfa ana sayfaya **301** verir (`next.config.mjs`); `/specimens/studio-site` her iki durumda yayındadır ([ADR 0038](adr/0038-studio-only-site.md)) |
+| `NEXT_PUBLIC_SHOW_PRICING`, `NEXT_PUBLIC_BRIEFING_ENABLED`, `NEXT_PUBLIC_SHOW_ENTERPRISE` | **Yok** (30.11.2026) | Üç sürüm bayrağı ve arkalarındaki katman (form + fiyat, kurumsal katman, pilot/outbound, lojistik) depodan silindi ([ADR 0039](adr/0039-root-cut.md)); hiçbir değer geri getirmez. Geri dönüş yalnız git ile: `git checkout pre-kok-kesme -- <yol>` |
 | `NEXT_PUBLIC_LAUNCHED_LOCALES` | Tanımsız | Varsayılan `en,tr` (22.10.2026, ADR 0035); diğer diller 404. Yedi sermaye merkezi dilini açmak: `en,tr,ar,de,fr,es,zh` |
 | `CSP_MODE` | Tanımsız | Varsayılan: uygulanan CSP; `report-only` acil geri alma anahtarı |
 | `DEFER_FRAMEWORK` | Tanımsız | `off` çerçeve ertelemesini kapatır |
@@ -66,7 +60,7 @@ Hiçbir gizli değer depoya girmez (`.env*` yoksayılır, yalnızca `.env.exampl
 
 ## 5. Yayın akışı
 
-1. **Yerelde kapı:** `npm run release:verify` (iki derleme, 12 adım: gönderilen kapalı derleme artık gerçek tarayıcıyla da ölçülür, [ADR 0038](adr/0038-studio-only-site.md); sessiz makinede 16–18 dakika, yoğun makinede daha uzun; `-- --quick` hızlı kümedir). Hepsi yeşil olmadan commit "hazır" sayılmaz. Bir adım düşerse kapı düşen satırları ve tam çıktının dosya yolunu yazar.
+1. **Yerelde kapı:** `npm run release:verify` (iki derleme, 11 adım — 30.11.2026'ya kadar 12: mimari sözleşme testleri kök kesmeyle silindi, [ADR 0039](adr/0039-root-cut.md); gönderilen derleme gerçek tarayıcıyla da ölçülür, [ADR 0038](adr/0038-studio-only-site.md); sessiz makinede 16–18 dakika, yoğun makinede daha uzun; `-- --quick` hızlı kümedir). Hepsi yeşil olmadan commit "hazır" sayılmaz. Bir adım düşerse kapı düşen satırları ve tam çıktının dosya yolunu yazar.
 2. **Yayın:** `git push origin main`; Vercel yaklaşık 30–60 saniyede yayınlar. Durum: `https://api.github.com/repos/yusufsutcu5441-web/syncflow-agency/commits/<sha>/status` ya da panel.
 3. **Canlıda doğrula:** `NEXT_PUBLIC_CONTACT_EMAIL=<panelde girdiğiniz adres> node scripts/live-check.mjs https://syncflow.agency` (varsayılan sürümde bayraklar kapalı, diller `en,tr`; form açıkken `NEXT_PUBLIC_SHOW_PRICING=true NEXT_PUBLIC_BRIEFING_ENABLED=true EXPECT_LOCALES=…` da verilir; hata sıfır olmalı), `npm run qa:csp -- https://syncflow.agency`. `npm run qa:browser` **form açık derlemeyi** sürer (varsayılan sürümde form gruplarının sürecek bir şeyi yoktur). Site her adrese dakikada 30 API isteği ve 10 dakikada 5 briefing POST'u sınırı koyar; `live-check` 3 POST yapar, art arda çok sık koşmayın (429 uyarı olarak raporlanır, hata değildir).
 4. **Değişken girdikten sonra:** panelden Redeploy ya da boş commit; `NEXT_PUBLIC_*` yeni derleme ister.
@@ -79,14 +73,12 @@ Hiçbir gizli değer depoya girmez (`.env*` yoksayılır, yalnızca `.env.exampl
 | Kod | `git revert <sha>` + `git push origin main`; ya da `git checkout release-2026-10-19` ile kilitli sürümden dal açmak |
 | Çerçeve ertelemesi sorun çıkarırsa | `DEFER_FRAMEWORK=off` + yeniden dağıtım |
 | CSP bir kaynağı engellerse | `CSP_MODE=report-only` + yeniden dağıtım |
-| Teslim sorun çıkarırsa | SMTP/webhook/Telegram değişkenlerini silmek: form dürüst taslak moduna döner |
 | Beş yeni dili açmak (varsayılan kapalı) | `NEXT_PUBLIC_LAUNCHED_LOCALES=en,tr,ar,de,fr,es,zh` + yeniden dağıtım |
-| Kurumsal katmanı, `/pilot` ve `/outbound`'u geri getirmek | `NEXT_PUBLIC_SHOW_ENTERPRISE=true` + yeniden dağıtım ([ADR 0038](adr/0038-studio-only-site.md); 301'i görmüş tarayıcılar yönlendirmeyi bir süre hatırlar) |
-| Formu ve fiyatı geri getirmek | `NEXT_PUBLIC_SHOW_PRICING=true` ve `NEXT_PUBLIC_BRIEFING_ENABLED=true` + yeniden dağıtım (önce uzun hukuki taslağın yer tutucuları doldurulur) |
+| Kök kesmeyi geri almak (30.11.2026, [ADR 0039](adr/0039-root-cut.md)) | `git checkout pre-kok-kesme -- <yol>` ile dosyayı geri al, kapıyı koş; eski adresler o güne kadar sabit 301 kalır |
 
 ## 7. Sürüm kapısı sonuçları
 
-`npm run release:verify` (`scripts/release-verify.mjs`): teslim ve bot denetimi değişkenleri **bilerek tanımsız**, sunucuda yalnızca Cloudflare'in her zaman geçen test gizli anahtarı. Her sürümün sonucu kendi etiketine aittir; **farklı etiketten sayı alıntılanmaz.**
+`npm run release:verify` (`scripts/release-verify.mjs`): sunucunun kendi değişkenleri **bilerek tanımsız**, posta kutusu ayrılmış bir test adresi (30.11.2026'ya kadar teslim ve bot denetimi değişkenleri de böyleydi; o katman silindi, [ADR 0039](adr/0039-root-cut.md)). Her sürümün sonucu kendi etiketine aittir; **farklı etiketten sayı alıntılanmaz.**
 
 ### 7.0 `main` + ADR 0035, satışa hazır sürüm ve düzeltme turu (etiketsiz; yerel, 22.10.2026, 906 sn)
 

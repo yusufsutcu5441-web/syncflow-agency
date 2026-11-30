@@ -365,7 +365,10 @@ html[lang='ar'] ::after {
     content-visibility: auto;
     contain-intrinsic-block-size: auto calc(var(--cv, 1200px) - var(--cv-pad, 0px));
   }
-  /* --cv is the section's height as measured (border box); the placeholder is the CONTENT box, so the section's own padding comes off. */
+  /* --cv is the section's height as measured (border box); the placeholder is the CONTENT box, so the section's own padding comes off.
+     The values are the heights measured on the studio-only page (English, content-visibility off, 412 / 820 / 1440 px wide; docs/adr/0038 §24). Until
+     30.11.2026 a second set, under data-lean, held them while the enterprise layer could still be switched on; that layer is deleted (docs/adr/0039), so
+     one set is the page. */
   .cv-architecture,
   .cv-showcase,
   .cv-studio {
@@ -378,20 +381,20 @@ html[lang='ar'] ::after {
     --cv-pad: 10rem;
   }
   .cv-architecture {
-    --cv: 7512px;
+    --cv: 2834px;
   }
   .cv-showcase {
-    --cv: 1256px;
+    --cv: 1204px;
   }
   .cv-studio {
-    --cv: 7820px;
+    --cv: 5271px;
   }
   .cv-closing {
-    --cv: 839px;
+    --cv: 755px;
   }
   .cv-footer {
-    /* 27.11.2026 (§23): the phone footer went from one stacked link column to two; 29.11.2026 (§24): re-measured at 412 / 820 / 1440 on both builds. */
-    --cv: 1235px;
+    /* 27.11.2026 (§23): the phone footer went from one stacked link column to two; 29.11.2026 (§24): re-measured at 412 / 820 / 1440. */
+    --cv: 927px;
   }
   @media (min-width: 48rem) {
     .cv-closing {
@@ -401,91 +404,35 @@ html[lang='ar'] ::after {
       --cv-pad: 7rem;
     }
     .cv-architecture {
-      --cv: 5683px;
-    }
-    .cv-showcase {
-      --cv: 1248px;
-    }
-    .cv-studio {
-      --cv: 6710px;
-    }
-    .cv-closing {
-      --cv: 874px;
-    }
-    .cv-footer {
-      --cv: 1059px;
-    }
-  }
-  @media (min-width: 64rem) {
-    .cv-architecture {
-      --cv: 5681px;
-    }
-    .cv-showcase {
-      --cv: 1557px;
-    }
-    .cv-studio {
-      --cv: 4959px;
-    }
-    .cv-closing {
-      --cv: 1048px;
-    }
-    .cv-footer {
-      --cv: 769px;
-    }
-  }
-  /* The studio-only site (docs/adr/0038) draws shorter Architecture and Studio sections (no simulator cards, no Drawing 01, no specimen cards): components/sections/Architecture.tsx and Studio.tsx set
-     data-lean on them while SHOW_ENTERPRISE is off, and their placeholders are the heights measured on that page (English, content-visibility off, 412 / 820 / 1440 px wide), so the page does not change
-     length when they are drawn. The values above stay for the build with the enterprise layer on. (An attribute, not a class: faz2-denetim.mjs reads the literal `cv cv-<name>` class string.)
-     29.11.2026 (docs/adr/0038 §24): every value above and below was re-measured the same way on both builds after the page went into the buyer's order. Until then
-     #architecture was the first skipped section and nothing sat above it; now three placeholders do, and a stale one moves where its link lands (the anchor
-     check allows 3 px). Showcase, Closing and the footer differ between the two builds as well (card count, the briefing link, the language list), so they
-     carry data-lean and their own values here too. */
-  .cv-architecture[data-lean] {
-    --cv: 2834px;
-  }
-  .cv-studio[data-lean] {
-    --cv: 5271px;
-  }
-  .cv-showcase[data-lean] {
-    --cv: 1204px;
-  }
-  .cv-closing[data-lean] {
-    --cv: 755px;
-  }
-  .cv-footer[data-lean] {
-    --cv: 927px;
-  }
-  @media (min-width: 48rem) {
-    .cv-architecture[data-lean] {
       --cv: 2352px;
     }
-    .cv-studio[data-lean] {
-      --cv: 4205px;
-    }
-    .cv-showcase[data-lean] {
+    .cv-showcase {
       --cv: 1220px;
     }
-    .cv-closing[data-lean] {
+    .cv-studio {
+      --cv: 4205px;
+    }
+    .cv-closing {
       --cv: 808px;
     }
-    .cv-footer[data-lean] {
+    .cv-footer {
       --cv: 787px;
     }
   }
   @media (min-width: 64rem) {
-    .cv-architecture[data-lean] {
+    .cv-architecture {
       --cv: 2275px;
     }
-    .cv-studio[data-lean] {
-      --cv: 3413px;
-    }
-    .cv-showcase[data-lean] {
+    .cv-showcase {
       --cv: 1557px;
     }
-    .cv-closing[data-lean] {
+    .cv-studio {
+      --cv: 3413px;
+    }
+    .cv-closing {
       --cv: 983px;
     }
-    .cv-footer[data-lean] {
+    .cv-footer {
       --cv: 694px;
     }
   }

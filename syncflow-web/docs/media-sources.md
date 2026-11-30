@@ -1,6 +1,6 @@
 # Film kaynakları
 
-Sitedeki sahne filmlerinin kaynakları. **27.11.2026'dan beri** (ADR 0038 bölüm 23) yayındaki adlar `estate-5`, `clinic-5`, `law-5`, `monolith-5`, `logistics-2`'dir ve depo ayrıca üç **dikey telefon sürümü** taşır (`estate-m-5`, `clinic-m-5`, `law-m-5`; henüz hiçbir bileşen kullanmaz). Beş yayın filminden dördü sahibin 27.11.2026 teslimidir ve **zemini doğrudan sayfanın `#1c1915`'i ile üretilmiştir** (derecelendirme adımı yok); `logistics-2`, bölüm 22'nin derecelendirmesiyle kalan Remotion türevidir. Eski kuşakların kayıtları aşağıda, tarih düşürülerek duruyor.
+Sitedeki sahne filmlerinin kaynakları. **27.11.2026'dan beri** (ADR 0038 bölüm 23) yayındaki adlar `estate-5`, `clinic-5`, `law-5`, `monolith-5`'tir (`logistics-2` ve Remotion sahnesi 30.11.2026'da lojistik kırılımıyla silindi, ADR 0039) ve depo ayrıca üç **dikey telefon sürümü** taşır (`estate-m-5`, `clinic-m-5`, `law-m-5`; henüz hiçbir bileşen kullanmaz). Beş yayın filminden dördü sahibin 27.11.2026 teslimidir ve **zemini doğrudan sayfanın `#1c1915`'i ile üretilmiştir** (derecelendirme adımı yok); `logistics-2`, bölüm 22'nin derecelendirmesiyle kalan Remotion türevidir. Eski kuşakların kayıtları aşağıda, tarih düşürülerek duruyor.
 
 ## Yayındaki filmler — 27.11.2026 teslimi (`syncflow-klipler-v3.zip`, bölüm 23)
 

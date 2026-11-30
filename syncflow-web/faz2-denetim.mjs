@@ -920,16 +920,15 @@ const G12 = "12. Üretim performansı (kurumsal kanıt 30.11.2026'da silindi, AD
 /* ───────── 13) Satışa hazır sürüm (docs/adr/0035): bayraklar, kodda e-posta yok, sözler yok ───────── */
 const G13 = "13. Satışa hazır sürüm (ADR 0035)";
 {
-  const need = ["lib/flags.ts", "lib/contact.ts", "lib/site.ts", "lib/server/cta.ts", "components/sections/LegalNotice.tsx", "app/[locale]/page.tsx"];
+  const need = ["lib/contact.ts", "lib/site.ts", "lib/server/cta.ts", "components/sections/LegalNotice.tsx", "app/[locale]/page.tsx"];
   const lost = need.filter((f) => !exists(f));
   if (lost.length) add(G13, "FAIL", `dosya yok: ${lost.join(", ")}`);
   else {
     const code = (f) => stripComments(read(f));
-    // 1-2) Fiyat ve briefing bayrakları, form bölümü ve /api/briefing 30.11.2026'da silindi (ADR 0039): depoda yoklar ve hiçbir bayrak geri getirmez.
-    const flags = code("lib/flags.ts");
-    !/SHOW_PRICING|BRIEFING_ENABLED/.test(flags) && !exists("app/api/briefing/route.ts") && !exists("components/sections/BriefingSection.tsx") && !/BriefingSection|BRIEFING_ENABLED/.test(code("app/[locale]/page.tsx"))
-      ? add(G13, "PASS", "fiyat ve briefing bayrakları, form bölümü ve /api/briefing depoda yok (ADR 0039)")
-      : add(G13, "FAIL", "fiyat/briefing bayrağı, form bölümü ya da /api/briefing geri gelmiş");
+    // 1-2) Sürüm bayrakları (lib/flags.ts), form bölümü ve /api/briefing 30.11.2026'da silindi (ADR 0039): depoda yoklar ve hiçbir bayrak geri getirmez.
+    !exists("lib/flags.ts") && !exists("app/api/briefing/route.ts") && !exists("components/sections/BriefingSection.tsx") && !/BriefingSection|BRIEFING_ENABLED|SHOW_ENTERPRISE/.test(code("app/[locale]/page.tsx"))
+      ? add(G13, "PASS", "sürüm bayrağı dosyası, form bölümü ve /api/briefing depoda yok (ADR 0039)")
+      : add(G13, "FAIL", "lib/flags.ts, form bölümü ya da /api/briefing geri gelmiş");
     // 3) Kodda e-posta adresi yok: yorumlar dışında app, components, lib, i18n ve proxy.ts'te adres kalıbı geçmez; adres NEXT_PUBLIC_CONTACT_EMAIL'dan gelir.
     const address = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/;
     const files = [...walk(abs("app"), [".ts", ".tsx"]), ...walk(abs("components"), [".tsx", ".ts"]), ...walk(abs("lib"), [".ts", ".tsx"]), ...walk(abs("i18n"), [".ts"]), abs("proxy.ts")].filter((f) => fs.existsSync(f));

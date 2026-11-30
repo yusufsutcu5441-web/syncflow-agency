@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server';
 import { SectionHead } from '@/components/ui/SectionHead';
 import type { AppLocale } from '@/i18n/routing';
-import { SHOW_ENTERPRISE } from '@/lib/flags';
 import { withLocale } from '@/lib/i18n-paths';
 import { formatMeasuredAt, LIVE_RUNS, METRICS } from '@/lib/metrics';
 import { SECTION_IDS } from '@/lib/site';
@@ -100,7 +99,7 @@ export async function Studio() {
   ];
 
   return (
-    <section id={SECTION_IDS.studio} className="section cv cv-studio" data-lean={SHOW_ENTERPRISE ? undefined : ''} aria-labelledby="studio-title">
+    <section id={SECTION_IDS.studio} className="section cv cv-studio" aria-labelledby="studio-title">
       <div className="container-x">
         <SectionHead id="studio-title" label={t('label')} title={t('title')} subtitle={t('lead')} />
 
