@@ -2,7 +2,7 @@
 /**
  * The release gate (docs/deployment.md): every check that must be green before a commit is called production-ready, in one command, on THIS machine.
  *
- *   npm run release:verify               full gate: type + lint + messages, audit with a production build, delivery and architecture contract tests,
+ *   npm run release:verify               full gate: type + lint + messages, audit with a production build, the delivery contract tests,
  *                                        then a production server on :3190 with the HTTP smoke test, the CSP/console check and the complete browser flow
  *   npm run release:verify -- --quick    the same, with the fast browser set (anchors, shift, one simulator pass)
  *
@@ -97,7 +97,6 @@ try {
   step('type check, lint and message parity (npm run check)', npm, ['run', 'check'], { shell: true });
   step('design audit with a production build of the FEATURE build (faz2-denetim --build; every switch on)', node, ['faz2-denetim.mjs', '--build'], { env: FEATURE_BUILD });
   step('delivery contract tests and the mail-link encoder (npm run delivery:verify)', npm, ['run', 'delivery:verify'], { shell: true });
-  step('reference architecture contract tests (npm run arch:verify)', npm, ['run', 'arch:verify'], { shell: true });
 
   if (rows.every((row) => row.ok)) {
     // The audit just built the FEATURE build into .next: the form, the bands and the seven languages, placeholders as shipped (no delivery variables).

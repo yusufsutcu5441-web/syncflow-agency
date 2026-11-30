@@ -494,18 +494,16 @@ const sitemap = await (await get('/sitemap.xml')).text();
 // The breakdowns of this build: since docs/adr/0038 section 12 the logistics one exists only while the enterprise switch is on (lib/breakdown.ts).
 const SLUGS = ENTERPRISE_ON ? ['estate', 'clinic', 'law', 'logistics'] : ['estate', 'clinic', 'law'];
 const breakdownPath = (locale, slug) => (locale === 'en' ? `/showcase/${slug}` : `/${locale}/showcase/${slug}`);
-// The architectural R&D specimens (docs/adr/0032): two pages per language, each in the sitemap with its own alternates.
-const SPEC_SLUGS = ['studio-site', 'fail-safe-queue'];
+// The architectural R&D specimen (docs/adr/0032): one page per language (studio-site), in the sitemap with its own alternates; the fail-safe-queue one was deleted (docs/adr/0039).
+const SPEC_SLUGS = ['studio-site'];
 const specimenPath = (locale, slug) => (locale === 'en' ? `/specimens/${slug}` : `/${locale}/specimens/${slug}`);
-// Since docs/adr/0038 the enterprise layer is a release switch: ON the sitemap lists both specimens; OFF it lists only the studio-site specimen (the Lighthouse evidence).
+// The sitemap lists the one specimen (studio-site, the Lighthouse evidence) in every build.
 // /outbound and /pilot are deleted pages (docs/adr/0039) and are listed in no build.
-const SPEC_LISTED = ENTERPRISE_ON ? SPEC_SLUGS : ['studio-site'];
+const SPEC_LISTED = SPEC_SLUGS;
 check(`sitemap lists ${OPEN.length} locale URLs, ${OPEN.length * SLUGS.length} breakdown URLs, ${OPEN.length * SPEC_LISTED.length} R&D specimen URLs with alternates (and no closed language), and neither /outbound nor /pilot`, (sitemap.match(/<loc>/g) ?? []).length === OPEN.length * (1 + SLUGS.length + SPEC_LISTED.length) && /hreflang="x-default"/.test(sitemap) && !CLOSED.some((l) => new RegExp(`hreflang="${l}"`).test(sitemap)), `${(sitemap.match(/<loc>/g) ?? []).length} entries`);
 check('the sitemap lists neither /pilot nor /outbound', !/\/pilot<\/loc>|\/outbound<\/loc>/.test(sitemap));
-if (!ENTERPRISE_ON) {
-  check('the sitemap lists no fail-safe-queue specimen while the switch is off', !/fail-safe-queue<\/loc>/.test(sitemap));
-  check('the studio-site specimen stays in the sitemap in every public language (the Lighthouse evidence is not redirected)', OPEN.every((l) => sitemap.includes(`${specimenPath(l, 'studio-site')}</loc>`)));
-}
+check('the sitemap lists no fail-safe-queue specimen (deleted, docs/adr/0039)', !/fail-safe-queue<\/loc>/.test(sitemap));
+check('the studio-site specimen stays in the sitemap in every public language (the Lighthouse evidence is not redirected)', OPEN.every((l) => sitemap.includes(`${specimenPath(l, 'studio-site')}</loc>`)));
 // The old outbound identity's pages are deleted (docs/adr/0039); their addresses answer a fixed 301 (not the 308 of `permanent: true`) to the home page of their own language, in
 // every build, query string dropped by the destination. Other languages never had the pages and keep their 404.
 {
@@ -849,13 +847,9 @@ for (const locale of OPEN) {
   }
 }
 check(`all ${OPEN.length * SLUGS.length} breakdown pages (${SLUGS.length} specimens x ${OPEN.length} languages): 200, one h1, the four parts, canonical, structured data, hreflang, indexable, the published numbers and none of the forbidden claims`, breakdownFailures.length === 0, breakdownFailures.slice(0, 3).join(' | '));
-/* ── The architectural R&D specimens (docs/adr/0032-rd-specimens.md): two pages in every language ─────────────────────────────────── */
+/* ── The architectural R&D specimen (docs/adr/0032-rd-specimens.md): one page in every language (the fail-safe-queue one was deleted, docs/adr/0039) ─── */
 {
   const fs = await import('node:fs');
-  // What the reference queue does on its scenarios is read from the file the contract tests keep equal to the code (docs/architecture/examples/scenarios.json).
-  const scenarios = JSON.parse(fs.readFileSync(new URL('../docs/architecture/examples/scenarios.json', import.meta.url), 'utf8'));
-  const sum = (key) => scenarios.reduce((n, r) => n + r[key], 0);
-  const queue = { n: scenarios.length, accepted: sum('accepted'), lost: sum('lost'), dead: sum('deadLettered'), dropped: sum('duplicatesDroppedAtReceiver') + sum('duplicatesDroppedAtQueue'), twice: scenarios.reduce((n, r) => n + (r.appliedAtReceiver - r.appliedDistinct), 0) };
   // No frame-budget figure the site has not measured: the measured cadence is 16.7 ms (60 Hz); "14 ms" would be a number nobody measured.
   const UNMEASURED = /\b14\s?ms\b|14\s?毫秒|14\s?مللي|14\s?milisegundos/i;
   const decode = (text) => text.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
@@ -864,8 +858,8 @@ check(`all ${OPEN.length * SLUGS.length} breakdown pages (${SLUGS.length} specim
   const problems = [];
   for (const locale of OPEN) {
     const m = JSON.parse(fs.readFileSync(new URL(`../messages/${locale}.json`, import.meta.url), 'utf8')).Specimen;
-    // Off (docs/adr/0038) the fail-safe-queue specimen is a 301 (checked above); the studio-site one stays a full page.
-    for (const [slug, key] of [['studio-site', 'studioSite'], ['fail-safe-queue', 'failSafeQueue']].filter(([s]) => SPEC_LISTED.includes(s))) {
+    // One specimen since docs/adr/0039 (the fail-safe-queue one was deleted with the enterprise layer): the studio-site page, the Lighthouse evidence.
+    for (const [slug, key] of [['studio-site', 'studioSite']]) {
       const path = specimenPath(locale, slug);
       const res = await get(path);
       const body = await res.text();
@@ -883,14 +877,11 @@ check(`all ${OPEN.length * SLUGS.length} breakdown pages (${SLUGS.length} specim
       const ld = Boolean(page) && page.url.endsWith(path);
       const words = [m.note, m[key].title, m[key].scenario, m[key].r1Title, m.p1Title, m.p2Title, m.p3Title, m.impactTitle].map((s) => normalise(s));
       const missing = words.filter((w) => !text.includes(w));
-      const numbers =
-        slug === 'studio-site'
-          ? text.includes(`${perfDesktop} · ${perfMobile}`) && /16[.,]7 · 16[.,]9/.test(text) && /0[.,]00/.test(text)
-          : new RegExp(`${queue.accepted}`).test(text) && text.includes(String(queue.n)) && new RegExp(`${queue.dropped}`).test(text) && new RegExp(`${queue.dead}\\s`).test(text);
+      const numbers = text.includes(`${perfDesktop} · ${perfMobile}`) && /16[.,]7 · 16[.,]9/.test(text) && /0[.,]00/.test(text);
       // While the briefing form is off, Specimen 01 (the pipeline of that form) is labelled a reference architecture, not a form a visitor can use (docs/adr/0035);
       // a language without the key shows the English label (lib/merge-messages.ts).
       const enSpecimen = JSON.parse(fs.readFileSync(new URL('../messages/en.json', import.meta.url), 'utf8')).Specimen;
-      const labelled = BRIEFING_ON || slug !== 'studio-site' || text.includes(normalise(m.studioSite.tagReference ?? enSpecimen.studioSite.tagReference));
+      const labelled = BRIEFING_ON || text.includes(normalise(m.studioSite.tagReference ?? enSpecimen.studioSite.tagReference));
       const ok = res.status === 200 && /<h1\b/.test(body) && ids.every(Boolean) && canonical && ld && hreflangs >= OPEN.length + 1 && !/noindex/.test(body) && missing.length === 0 && labelled && numbers && !FORBIDDEN_IN_BREAKDOWN.test(text) && !UNMEASURED.test(text) && !UNBACKED_ON_PAGES.test(text);
       if (!ok) problems.push(`${locale}/${slug}: status ${res.status}, parts ${ids.join('')}, canonical ${canonical}, ld ${ld}, hreflang ${hreflangs}, missing ${missing.map((w) => w.slice(0, 20)).join('|')}, reference label ${labelled}, numbers ${numbers}`);
     }
@@ -898,8 +889,7 @@ check(`all ${OPEN.length * SLUGS.length} breakdown pages (${SLUGS.length} specim
   check(`all ${OPEN.length * SPEC_LISTED.length} R&D specimen pages (${SPEC_LISTED.length} specimen${SPEC_LISTED.length === 1 ? '' : 's'} x ${OPEN.length} languages): 200, one h1, the four parts, canonical, structured data, hreflang, indexable, their translated texts, the measured or computed figures, and no unmeasured frame budget, certification or SLA claim`, problems.length === 0, problems.slice(0, 3).join(' | '));
   const home = await (await get('/?m=us')).text();
   const cards = [...home.matchAll(/data-specimen="([a-z-]+)"/g)].map((x) => x[1]);
-  if (ENTERPRISE_ON) check('the home page (Studio) links to both R&D specimens', SPEC_SLUGS.every((slug) => cards.includes(slug)) && SPEC_SLUGS.every((slug) => home.includes(`href="/specimens/${slug}"`)), cards.join(','));
-  else {
+  {
     // Owner decision on D2 (docs/adr/0038): the Studio cards are gone, but the studio-site page, the Lighthouse evidence, must not be an orphan: the Lighthouse card links to it.
     const evidence = [...home.matchAll(/<a\b[^>]*data-lighthouse-evidence[^>]*>/g)].map((m) => m[0]);
     check('the home page has no R&D specimen card, and the Lighthouse card links to the studio-site specimen (its only link on the page)', cards.length === 0 && !home.includes('id="specimens"') && !home.includes('/specimens/fail-safe-queue') && evidence.length === 1 && /href="\/specimens\/studio-site"/.test(evidence[0]) && (home.match(/href="\/specimens\/studio-site"/g) ?? []).length === 1, `${cards.join(',')} ${evidence.join(' ')}`);
@@ -927,10 +917,7 @@ if (CONTACT && !BRIEFING_ON) {
   const UNBACKED = /SOC ?2|ISO ?27001|GDPR[- ](?:compliant|certified)|compliant with (?:the )?GDPR|DSGVO[- ]konform|conforme (?:au |al |con el )?(?:RGPD|GDPR)|符合\s?GDPR|GDPR\s?合规|\b99[.,]9\d?\s?%|\bSLA\s*(?:of|:)\s*\d|\buptime\s*(?:of|:)\s*\d/i;
   const missing = [];
   const claims = [];
-  const drawing = [];
   const gone = [];
-  const RATE_DRAWN = '5 req / 10 min';
-  const BUDGET_DRAWN = '2 attempts, < 9.5 s';
   // A language without a key shows the English text (lib/merge-messages.ts).
   const enStudio = JSON.parse(fs.readFileSync(new URL('../messages/en.json', import.meta.url), 'utf8')).Studio;
   for (const locale of OPEN) {
@@ -938,40 +925,28 @@ if (CONTACT && !BRIEFING_ON) {
     const page = await get(locale === 'en' ? '/' : `/${locale}`);
     const raw = await page.text();
     const text = normalise(decode(stripTags(raw)));
-    // With the form off, Drawing 01 (its path) is a reference architecture and says so; with the form on it is the form's own path and carries no such label (docs/adr/0035).
     // The second fact names the bot check of the form only while the form exists.
-    const reference = text.includes(normalise(`${messages.Studio.referenceLabel ?? enStudio.referenceLabel} — ${messages.Studio.drawingLabel}`));
-    if (ENTERPRISE_ON && reference === BRIEFING_ON) drawing.push(`${locale}: the "reference architecture" label is ${reference ? 'shown' : 'missing'} while the form is ${BRIEFING_ON ? 'on' : 'off'}`);
     if (!text.includes(normalise(BRIEFING_ON ? messages.Studio.f2Text : (messages.Studio.f2TextNoForm ?? enStudio.f2TextNoForm)))) missing.push(`${locale}: the second fact (${BRIEFING_ON ? 'with' : 'without'} the form)`);
     if (!BRIEFING_ON && text.includes(normalise(messages.Studio.f2Text))) claims.push(`${locale}: the second fact still names the bot check of a form that is off`);
     // The founding statement (docs/adr/0031) and what each budget level typically includes (the form draws all of it, a level shown on a choice).
     // With the form off none of the form's strings is on the page. The chips about a mutual NDA and a 24-hour answer are never shown (docs/adr/0035).
     const scope = BRIEFING_ON ? ['scopeTitle', 'scopeNote', 't1s1', 't1s2', 't1s3', 't2s1', 't2s2', 't2s3', 't3s1', 't3s2', 't3s3'].map((key) => messages.Briefing.budget[key]) : [];
-    // Studio-only site (docs/adr/0038): the manifesto has four lines (no m5, "Four lines" title) and the facts are two (no f1, the HMAC / AES one); with the switch on it is the earlier five lines and three facts.
-    const studioKeys = ENTERPRISE_ON ? ['manifestoTitle', 'm1Title', 'm3Title', 'm5Title', 'f1Name', 'f2Name', 'f3Name', 'foundingLabel', 'founding'] : ['manifestoTitleFour', 'm1Title', 'm2Title', 'm3Title', 'm4Title', 'f2Name', 'f3Name', 'foundingLabel', 'founding'];
+    // Studio-only site (docs/adr/0038, 0039): the manifesto has four lines and the facts are two (the fifth line and the HMAC / AES fact went with the enterprise layer).
+    const studioKeys = ['manifestoTitleFour', 'm1Title', 'm2Title', 'm3Title', 'm4Title', 'f2Name', 'f3Name', 'foundingLabel', 'founding'];
     const wanted = [...studioKeys.map((key) => messages.Studio[key] ?? enStudio[key]), ...(BRIEFING_ON ? [messages.Briefing.chipPrivacy] : []), ...scope];
     for (const line of wanted) if (!text.includes(normalise(line))) missing.push(`${locale}: ${line.slice(0, 30)}`);
     for (const key of ['chipNda', 'chipPerson']) if (text.includes(normalise(messages.Briefing[key]))) claims.push(`${locale}: ${key}`);
     if (UNBACKED.test(text)) claims.push(locale);
-    if (ENTERPRISE_ON) {
-      // Drawing 01 (docs/adr/0028): its translated frame, both layouts named for assistive technology, and the annotations the sheet is made of.
-      for (const key of ['drawingLabel', 'drawingTitle', 'drawingLead', 'drawingLegend']) if (!text.includes(normalise(messages.Studio[key]))) drawing.push(`${locale}: ${key}`);
-      const named = decode(raw).split(`aria-label="${messages.Studio.drawingAlt}"`).length - 1;
-      if (named !== 2) drawing.push(`${locale}: ${named} svg(s) carry the translated description (want 2: wide and narrow)`);
-      for (const piece of ['ONE ROUTE · /api/briefing', 'FAILS CLOSED', RATE_DRAWN, BUDGET_DRAWN]) if (!text.includes(piece)) drawing.push(`${locale}: "${piece}" missing from the sheet`);
-    } else {
-      // The same pieces, checked the other way round: none of Drawing 01, the HMAC / AES fact, the fifth line, the five-lines title or the specimens block is on the page.
-      for (const key of ['drawingTitle', 'drawingLegend', 'f1Name', 'm5Title', 'manifestoTitle', 'specimensTitle']) if (text.includes(normalise(messages.Studio[key] ?? enStudio[key]))) gone.push(`${locale}: ${key} is still on the page`);
+    {
+      // Nothing of the enterprise layer is on the page: no Drawing 01 (deleted with it, docs/adr/0039), no specimen card or block, two facts in two columns.
       for (const piece of ['ONE ROUTE · /api/briefing', 'FAILS CLOSED']) if (text.includes(piece)) gone.push(`${locale}: "${piece}" (Drawing 01) is still on the page`);
       if (raw.includes('data-specimen=') || raw.includes('id="specimens"')) gone.push(`${locale}: the specimens block is still on the page`);
       if ((raw.match(/<li class="fact"/g) ?? []).length !== 2 || !/class="facts mt-5" data-count="2"/.test(raw)) gone.push(`${locale}: the facts are not two (data-count="2")`);
-      if (reference) gone.push(`${locale}: the "reference architecture" label is on a Drawing 01 that is not drawn`);
     }
   }
-  check(ENTERPRISE_ON ? `the manifesto and the three checkable facts${BRIEFING_ON ? ', the briefing chip and its budget scope' : ''} are on the home page in all ${OPEN.length} languages` : `the four-line manifesto and the two checkable facts${BRIEFING_ON ? ', the briefing chip and its budget scope' : ''} are on the home page in all ${OPEN.length} languages (docs/adr/0038)`, missing.length === 0, missing.slice(0, 3).join(' | '));
-  if (!ENTERPRISE_ON) check(`the enterprise parts of the Studio are gone in all ${OPEN.length} languages: no Drawing 01, no HMAC / AES fact, no fifth manifesto line, no "five lines" title, no specimen cards, two facts in two columns`, gone.length === 0, gone.slice(0, 3).join(' | '));
+  check(`the four-line manifesto and the two checkable facts${BRIEFING_ON ? ', the briefing chip and its budget scope' : ''} are on the home page in all ${OPEN.length} languages (docs/adr/0038)`, missing.length === 0, missing.slice(0, 3).join(' | '));
+  check(`the enterprise parts of the Studio are gone in all ${OPEN.length} languages: no Drawing 01, no specimen cards, two facts in two columns (docs/adr/0038, 0039)`, gone.length === 0, gone.slice(0, 3).join(' | '));
   check('no home page carries a SOC 2, ISO 27001, GDPR-compliant, 99.9 % or SLA claim, a mutual NDA or a 24-hour answer (a studio cannot back them from code)', claims.length === 0, claims.join(', '));
-  if (ENTERPRISE_ON) check(`Drawing 01 (the briefing path) is on the home page in all ${OPEN.length} languages: translated heading, legend and description on both layouts, English sheet annotations`, drawing.length === 0, drawing.slice(0, 3).join(' | '));
 }
 check(`the estate breakdown names no location in any of the ${OPEN.length} public languages (docs/adr/0038 section 12: the film shows neither Istanbul nor the Bosphorus)`, placeHits.length === 0, placeHits.slice(0, 3).join(', '));
 check('every breakdown says it is a specimen, not client work', (await Promise.all(SLUGS.map(async (slug) => (await (await get(breakdownPath('en', slug))).text()).includes('not client work')))).every(Boolean));
@@ -1006,7 +981,7 @@ for (const locale of OPEN) {
   const nav = (page.match(/<nav[^>]*class="[^"]*lg:flex[^"]*"[\s\S]*?<\/nav>/) ?? [''])[0];
   const ok =
     page.includes('id="studio"') && page.includes('id="how-we-built-it"') && (page.match(/<details class="note"/g) ?? []).length === 3 &&
-    (ENTERPRISE_ON ? page.includes('data-sim="queue"') && page.includes('data-sim="security"') : !page.includes('data-sim=')) && (page.match(/data-breakdown-link/g) ?? []).length === SLUGS.length && (page.match(/data-card-hit/g) ?? []).length === SLUGS.length &&
+    !page.includes('data-sim=') && (page.match(/data-breakdown-link/g) ?? []).length === SLUGS.length && (page.match(/data-card-hit/g) ?? []).length === SLUGS.length &&
     // The header's four words are now the buyer's (27.11.2026, docs/adr/0038 §24): the technical reading is reached through
     // #technical, and #studio keeps its own anchor and its footer link. Both are asserted, so this is stricter than the old line.
     nav.includes('#technical') && nav.includes('#process') && nav.includes('#contact') && /href="[^"]*#studio"/.test(page) &&
@@ -1016,19 +991,18 @@ for (const locale of OPEN) {
     !FORBIDDEN_IN_BREAKDOWN.test(normalise(stripTags(page)));
   if (!ok) homeFailures.push(locale);
 }
-check(`the home page, in every language: Studio with its three notes, ${ENTERPRISE_ON ? 'both simulators drawn idle' : 'no simulator at all (docs/adr/0038)'}, ${SLUGS.length} breakdown pills (the only links) + ${SLUGS.length} card hit areas (plain elements, no empty link), SVG flags (no emoji), the four buyer nav links (work, process, contact, technical) with #studio still linked on the page, lazy stills and no video poster attribute`, homeFailures.length === 0, `failing: ${homeFailures.join(', ')}`);
+check(`the home page, in every language: Studio with its three notes, no simulator at all (docs/adr/0038, 0039), ${SLUGS.length} breakdown pills (the only links) + ${SLUGS.length} card hit areas (plain elements, no empty link), SVG flags (no emoji), the four buyer nav links (work, process, contact, technical) with #studio still linked on the page, lazy stills and no video poster attribute`, homeFailures.length === 0, `failing: ${homeFailures.join(', ')}`);
 const enHome = normalise(stripTags((await pageAs('/?m=us')).page));
 check('the Studio text states zero defects as a method, never as a guarantee, and promises no NDA and no answer time (docs/adr/0035)', /Zero defects, as a method/.test(enHome) && /never a promise we could sign/.test(enHome) && !/\bNDA\b/.test(enHome) && !/within 24 hours/i.test(enHome) && !/guarantee/i.test(enHome.slice(enHome.indexOf('Exact by habit'), enHome.indexOf('Exact by habit') + 6000)));
 check('the Studio engineering notes state the real tolerances (pixel ratio 1.25, 24 ms, 1.2 s, 88 px, 16.7 ms)', ['1.25', '24 ms', '1.2 s', '88 px', '16.7 ms'].every((t) => enHome.includes(t)));
-check(ENTERPRISE_ON ? 'the old still failover schematic is gone: the card holds the live simulator instead' : 'the old still failover schematic is gone, and no simulator card says "a model of the pattern" (the enterprise cards are not drawn)', !enHome.includes('A schematic of the pattern, not a measurement') && enHome.includes('A model of the pattern, not a measurement of a real system') === ENTERPRISE_ON);
-check(ENTERPRISE_ON ? 'the security simulator says it uses throwaway keys, names no certification and no partnership' : 'no security simulator text on the page: no throwaway keys, no partnership disclaimer of a product list', ENTERPRISE_ON ? /throwaway keys/.test(enHome) && /no partnership with the products named is implied/.test(enHome) : !/throwaway keys/.test(enHome) && !/no partnership with the products named is implied/.test(enHome));
+check('the old still failover schematic is gone, and no simulator card says "a model of the pattern" (the enterprise cards are deleted)', !enHome.includes('A schematic of the pattern, not a measurement') && !enHome.includes('A model of the pattern, not a measurement of a real system'));
+check('no security simulator text on the page: no throwaway keys, no partnership disclaimer of a product list', !/throwaway keys/.test(enHome) && !/no partnership with the products named is implied/.test(enHome));
 
-section('Production performance and enterprise proof (docs/adr/0021)');
+section('Production performance (docs/adr/0021; the enterprise proof was deleted 30.11.2026, docs/adr/0039)');
 {
   const MARKET_OF = { en: 'us', tr: 'tr', ar: 'me', de: 'dach', fr: 'fr', es: 'wealth', zh: 'asia' };
-  const INTEGRATION_TITLE = { en: 'One event, four systems', tr: 'Tek olay, dört sistem', ar: 'حدث واحد، أربعة أنظمة', de: 'Ein Ereignis, vier Systeme', fr: 'Un événement, quatre systèmes', es: 'Un evento, cuatro sistemas', zh: '一个事件，四个系统' };
   const SECTIONS = ['architecture', 'showcase', 'studio', ...(BRIEFING_ON ? ['briefing'] : []), 'closing', 'footer'];
-  const bad = { skipped: [], complete: [], flags: [], integration: [], menu: [], ghosts: [] };
+  const bad = { skipped: [], complete: [], flags: [], integration: [], menu: [] };
   for (const locale of OPEN) {
     const raw = (await pageAs(locale === 'en' ? '/?m=us' : `/${locale}?m=${MARKET_OF[locale]}`)).page;
     const cv = raw.match(/class="[^"]*\bcv\b[^"]*"/g) ?? [];
@@ -1039,22 +1013,17 @@ section('Production performance and enterprise proof (docs/adr/0021)');
     // Flags: one empty element each, never an inline SVG.
     // One flag per public language in the footer, plus the one on the header's language trigger.
     if (!((raw.match(/<span class="flag" data-flag="/g) ?? []).length >= OPEN.length + 1 && !/<svg[^>]*data-flag/.test(raw))) bad.flags.push(locale);
-    // The integration model: drawn for the first system on the server, in the page's language, with the first event id in its payload.
-    if (ENTERPRISE_ON ? !(raw.includes('data-sim="integration"') && raw.includes(INTEGRATION_TITLE[locale]) && raw.includes('SyncflowEventId__c') && raw.includes('3f2a9c1e-7b4d-4e0a-9d51-6c8b2a7e1f40') && (locale === 'en' || !raw.includes('One event, four systems'))) : raw.includes('data-sim=') || raw.includes('SyncflowEventId__c') || raw.includes(INTEGRATION_TITLE[locale])) bad.integration.push(locale);
+    // No integration model and no simulator in the server page (deleted, docs/adr/0039).
+    if (raw.includes('data-sim=') || raw.includes('SyncflowEventId__c') || raw.includes('One event, four systems')) bad.integration.push(locale);
     // The language menu is built on first interest, so it is not in the server's page, and the trigger names no menu that does not exist yet.
     if (raw.includes('class="lang-menu"') || /class="lang-trigger"[^>]*aria-controls/.test(raw)) bad.menu.push(locale);
-    // Every simulator line that changes keeps the room of its longest alternative: the invisible alternatives are out of the accessibility tree.
-    const ghosts = raw.match(/<span class="reserve-ghost"[^>]*>/g) ?? [];
-    // Off (docs/adr/0038) there is no simulator, so the "at least 30" count is an ON-only assertion; what stays for every build is that no reserved alternative is ever read out.
-    if (!((!ENTERPRISE_ON || ghosts.length >= 30) && ghosts.every((g) => g.includes('aria-hidden="true"')))) bad.ghosts.push(locale);
   }
   const all = (list) => (list.length === 0 ? '' : `failed in: ${list.join(', ')}`);
   check(`every language: the hero and the film are drawn at once, the ${SECTIONS.length} blocks below them (${SECTIONS.join(', ')}) are skipped until near`, bad.skipped.length === 0, all(bad.skipped));
   check('every language: the page is complete in the first response (no section streamed into a hidden block that a script reveals)', bad.complete.length === 0, all(bad.complete));
   check('every language: flags are one empty element each with a data-flag, none is an inline SVG', bad.flags.length === 0, all(bad.flags));
-  check(ENTERPRISE_ON ? 'every language: the integration model is drawn on the server for the first system, in that language, carrying the event id' : 'every language: no integration model and no simulator is in the server page (docs/adr/0038)', bad.integration.length === 0, all(bad.integration));
+  check('every language: no integration model and no simulator is in the server page (docs/adr/0038, 0039)', bad.integration.length === 0, all(bad.integration));
   check('every language: the header language menu is not in the server page (built on first interest) and its trigger points at nothing yet', bad.menu.length === 0, all(bad.menu));
-  check('every language: the simulators reserve the room of their longest line with invisible alternatives hidden from assistive technology', bad.ghosts.length === 0, all(bad.ghosts));
 
   // 24.11.2026 (docs/adr/0038 §16): with the gate gone the hero's own headline is the largest text of the first screen, and it is
   // in the first response, rising through its masks in CSS alone from the first paint (no script, no fade-in, nothing to wait for).
@@ -1067,10 +1036,7 @@ section('Production performance and enterprise proof (docs/adr/0021)');
   check('the stylesheet skips below-fold blocks (content-visibility: auto with a remembered size), lets anchors and deep links draw what they pass, and carries the eight flags', /content-visibility:auto/.test(css) && /contain-intrinsic-block-size:auto/.test(css) && /\.cv\[data-cv-prime\]/.test(css) && /:has\(:target\)/.test(css) && (css.match(/\.flag\[data-flag=/g) ?? []).length === 8, `stylesheet ${href}`);
   check('the media frame and the cards that hold it clip with overflow: clip (a scroll container counted its zoom as layout shift on right-to-left pages)', /\.frame\{[^}]*overflow:clip/.test(css) && /\.beam-card\{[^}]*overflow:clip/.test(css));
   const enHomeText = normalise(stripTags(home));
-  if (ENTERPRISE_ON) {
-    check('the integration model says what it is: illustrative shapes, not generated from or validated against a vendor system, no partnership, certification or conformance', /Illustrative shapes/.test(enHomeText) && /not generated from, or validated against, a vendor system/.test(enHomeText) && /no partnership, certification or conformance is implied/.test(enHomeText));
-    check('the integration model draws the first system: Salesforce lead, id carried in SyncflowEventId__c, the other three systems named in its tabs', /Salesforce/.test(enHomeText) && /HubSpot/.test(enHomeText) && /Receivables invoice/.test(enHomeText) && /Fields mapped: 10/.test(enHomeText));
-  } else {
+  {
     check('the home page carries no integration model text at all (docs/adr/0038): no illustrative shapes, no field mapping, no vendor tab', !/Illustrative shapes/.test(enHomeText) && !/Fields mapped/.test(enHomeText) && !/Receivables invoice/.test(enHomeText) && !/SyncflowEventId__c/.test(home));
   }
 }

@@ -174,13 +174,13 @@ for (const code of OPEN) {
 }
 for (const p of ['/privacy', '/imprint', '/robots.txt', '/sitemap.xml', '/.well-known/security.txt']) await expect(p, p, 200);
 for (const code of CLOSED) await expect(`${code} is not public`, `/${code}`, 404);
-// One home page, four architectural breakdowns (docs/adr/0020) and two architectural R&D specimens (docs/adr/0032) per public language: 1 + 4 + 2 each.
+// One home page, the breakdowns (docs/adr/0020) and one architectural R&D specimen (docs/adr/0032, studio-site) per public language.
 // /outbound and /pilot are deleted pages (docs/adr/0039): their addresses answer a fixed 301 to the home page of their language in every build.
 // Since docs/adr/0038 the enterprise layer is a release switch. ON: everything above as before. OFF (the studio-only site): one specimen page per language (studio-site, the Lighthouse evidence),
 // and the fail-safe-queue specimen answers a 301 to the home page of its language.
 // Since docs/adr/0038 section 12 the logistics breakdown is part of that layer too: four breakdowns with the switch on, three (estate, clinic, law) on the shipped site, where
 // /showcase/logistics answers a 301 to the showcase of its language.
-const SPEC_LIVE = ENTERPRISE_ON ? ['studio-site', 'fail-safe-queue'] : ['studio-site'];
+const SPEC_LIVE = ['studio-site'];
 const SLUGS_LIVE = ENTERPRISE_ON ? ['estate', 'clinic', 'law', 'logistics'] : ['estate', 'clinic', 'law'];
 // The clip file of a sector (lib/clips.ts): since docs/adr/0038 section 23 the shipped files are the owner-delivered -5 versions, produced
 // directly on the page's #1c1915 ground (new names because /media is cached for a week).
@@ -244,7 +244,7 @@ if (!ENTERPRISE_ON) {
       if (!(res.status === 200 && /<h1\b/.test(html) && parts && html.includes(`rel="canonical" href="${ORIGIN}${path}"`) && !/noindex/.test(html) && !/\b14\s?ms\b/i.test(text))) bad.push(`${path} (${res.status || res.error})`);
     }
   }
-  say(bad.length === 0 ? 'PASS' : 'FAIL', `${ENTERPRISE_ON ? 'both R&D specimen pages' : 'the studio-site specimen page (the Lighthouse evidence)'} answer${ENTERPRISE_ON ? '' : 's'} 200 in all ${OPEN.length} public languages with an h1, the four parts, their canonical and no noindex`, bad.slice(0, 3).join(', '));
+  say(bad.length === 0 ? 'PASS' : 'FAIL', `the studio-site specimen page (the Lighthouse evidence) answers 200 in all ${OPEN.length} public languages with an h1, the four parts, their canonical and no noindex`, bad.slice(0, 3).join(', '));
 }
 
 // The enterprise tier (docs/adr/0019): four showcase cards, the USD 50,000 floor with the three new bands and no USD 25,000 left, the two
@@ -262,8 +262,7 @@ if (!ENTERPRISE_ON) {
     const floorOk = text.includes('$50,000 – $100,000') && text.includes('$100,000 – $250,000') && text.includes('$250,000 +') && !text.includes('$25,000');
     say(floorOk ? 'PASS' : 'FAIL', 'the briefing opens at $50,000 with the three new bands and no $25,000 left');
   }
-  const enterpriseColumns = /Fail-Safe Enterprise Automation/.test(text) && /Deep Enterprise Integrations/.test(text);
-  say(enterpriseColumns === ENTERPRISE_ON && (ENTERPRISE_ON || !/Salesforce|HubSpot|Oracle|\bSAP\b|Zero-Trust Security Flow/.test(text)) ? 'PASS' : 'FAIL', ENTERPRISE_ON ? 'the architecture section carries the two enterprise columns' : 'the architecture section is the front end only: no enterprise column, no vendor names, no zero-trust card (docs/adr/0038)');
+  say(!/Fail-Safe Enterprise Automation|Deep Enterprise Integrations|Salesforce|HubSpot|Oracle|\bSAP\b|Zero-Trust Security Flow/.test(text) ? 'PASS' : 'FAIL', 'the architecture section is the front end only: no enterprise column, no vendor names, no zero-trust card (docs/adr/0038; deleted, docs/adr/0039)');
   say(!/data-pilot-note/.test(html) && !/href="\/(pilot|outbound)\b/.test(html) && !/Outbound pilot/i.test(text) ? 'PASS' : 'FAIL', 'the home page has no "Outbound pilot" band and no link to /pilot or /outbound (deleted, docs/adr/0039)');
   for (const [ext, type] of [['mp4', 'video/mp4'], ['webm', 'video/webm'], ['webp', 'image/webp']]) {
     const clip = await get(`/media/clips/logistics-2.${ext}`, { headers: { range: 'bytes=0-0' } });
@@ -279,7 +278,7 @@ if (!ENTERPRISE_ON) {
   const markup = html.replace(/<script[\s\S]*?<\/script>/g, '');
   const text = markup.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
   say(markup.includes('id="studio"') && (markup.match(/<details class="note"/g) ?? []).length === 3 && /Zero defects, as a method/.test(text) ? 'PASS' : 'FAIL', 'the Studio section is there with its three engineering notes');
-  say((ENTERPRISE_ON ? markup.includes('data-sim="queue"') && markup.includes('data-sim="security"') : !markup.includes('data-sim=') && /<a\b[^>]*data-lighthouse-evidence[^>]*href="\/specimens\/studio-site"|<a\b[^>]*href="\/specimens\/studio-site"[^>]*data-lighthouse-evidence/.test(markup)) ? 'PASS' : 'FAIL', ENTERPRISE_ON ? 'both simulators are on the page (drawn idle; the live chunks load when a card comes near)' : 'no simulator is on the page, and the Lighthouse card links to the studio-site specimen (docs/adr/0038)');
+  say(!markup.includes('data-sim=') && /<a\b[^>]*data-lighthouse-evidence[^>]*href="\/specimens\/studio-site"|<a\b[^>]*href="\/specimens\/studio-site"[^>]*data-lighthouse-evidence/.test(markup) ? 'PASS' : 'FAIL', 'no simulator is on the page, and the Lighthouse card links to the studio-site specimen (docs/adr/0038)');
   say((markup.match(/data-breakdown-link/g) ?? []).length === SLUGS_LIVE.length && (markup.match(/data-card-hit/g) ?? []).length === SLUGS_LIVE.length && !/\sposter="/.test(markup) ? 'PASS' : 'FAIL', `${SLUGS_LIVE.length} cards lead to their breakdown (one link each, plus a text-less hit area that is not a link), and no video carries a poster attribute`);
   say((markup.match(/data-flag=/g) ?? []).length >= OPEN.length + 1 && !/[\u{1F1E6}-\u{1F1FF}]/u.test(markup) ? 'PASS' : 'FAIL', 'the language menu and footer carry SVG flags (no flag emoji)');
 }

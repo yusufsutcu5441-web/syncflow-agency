@@ -6,7 +6,7 @@
  * Faz 5: 7 dil altyapısı (taslak diller uykuda, RTL, yayın listesi), hreflang/sitemap yalnızca yayındaki dillere.
  * 2B-4 (docs/adr/0011): hukuki sayfaların yapısı (KVKK m.10 / GDPR m.13), tarih, rıza bağlantısı; içerik yer tutuculu taslak kalır.
  * 2B-3 (docs/adr/0010): teslimde id + tek yeniden deneme (bütçe < 10 sn), hız sınırı uyarısı, security.txt süresi.
- * 16.10.2026 (docs/adr/0021): üretim performansı (content-visibility, CSS bayraklar, yerleşim kararlılığı, sağdan sola CLS) ve kurumsal kanıt (docs/architecture, lib/arch, sözleşme testleri): bölüm 12.
+ * 16.10.2026 (docs/adr/0021): üretim performansı (content-visibility, CSS bayraklar, yerleşim kararlılığı, sağdan sola CLS) ve kurumsal kanıt (30.11.2026'da silindi, ADR 0039: docs/architecture, lib/arch, sözleşme testleri): bölüm 12.
  * 15.10.2026 (docs/adr/0020): vaka incelemeleri (sayfa + diyalog, yedi dil), Stüdyo bölümü, iki etkileşimli simülatör, SVG bayraklar, 1080p sektör klipleri: bölüm 11.
  * 14.10.2026 (docs/adr/0019): kurumsal katman: asgari tutar USD 50.000 (basamaklar 1×/2×/5×), vitrin dört sektör (lojistik eklendi), Mimari bölümünde iki kurumsal sütun (animasyonlu Border Beam sayısı yine en çok 3).
  * 14.10.2026 (docs/adr/0018): yedi sermaye merkezi = yedi dil (en tr ar de fr es zh) ve yedi pazar, Japonca uykuda. "Yedi dil iddiası yok" kuralı pazarlama metni içindir; seçici bir iddia değildir.
@@ -466,19 +466,10 @@ exists(".env.example") && /TURNSTILE_SECRET_KEY/.test(read(".env.example")) && /
       ? add(G4, "PASS", "Telegram: rıza satırında (Briefing.contact.micro) ve gizlilik metninin işleyici bölümünde (Legal.p5) yedi dilde işleyici olarak adlandırılmış")
       : add(G4, "FAIL", `Telegram kodu var ama işleyici olarak adlandırılmayan dil(ler): ${PUBLIC_LOCALES.filter((l) => !named.includes(l)).join(", ")} (Briefing.contact.micro ve Legal.p5)`);
   }
-  // docs/adr/0028: Çizim 01 (başvuru yolu) kodla aynı rakamları çizer; kopyalama düğmesi dürüst adlandırılır ve elle yedeği vardır.
+  // docs/adr/0028: kopyalama düğmesi dürüst adlandırılır ve elle yedeği vardır (Çizim 01 ve onun rakam kontrolleri 30.11.2026'da silindi, ADR 0039).
   {
     const route = exists("app/api/briefing/route.ts") ? read("app/api/briefing/route.ts") : "";
-    const drawing = exists("components/sections/BriefingDrawing.tsx") ? read("components/sections/BriefingDrawing.tsx") : "";
-    const studio = exists("components/sections/Studio.tsx") ? read("components/sections/Studio.tsx") : "";
     const form = exists("components/sections/Briefing.tsx") ? read("components/sections/Briefing.tsx") : "";
-    const limit = route.match(/STRICT_LIMIT\s*=\s*\{\s*limit:\s*(\d+),\s*windowMs:\s*(\d+)\s*\*\s*60_000/);
-    const drawnRate = drawing.match(/RATE_LIMIT\s*=\s*'(\d+) req \/ (\d+) min'/);
-    limit && drawnRate && limit[1] === drawnRate[1] && limit[2] === drawnRate[2] ? add(G4, "PASS", `Çizim 01: hız sınırı rakamı koddaki ile aynı (${limit[1]} istek / ${limit[2]} dk)`) : add(G4, "FAIL", `Çizim 01'deki hız sınırı (${drawnRate?.slice(1, 3).join("/")}) route.ts STRICT_LIMIT ile (${limit?.slice(1, 3).join("/")}) uyuşmuyor`);
-    const drawnBudget = drawing.match(/DELIVERY_BUDGET\s*=\s*'2 attempts, < ([\d.]+) s'/);
-    const codeBudget = ms("BUDGET_MS");
-    drawnBudget && Number.isFinite(codeBudget) && Math.abs(Number(drawnBudget[1]) * 1000 - codeBudget) < 1 && /second\s*=\s*run\(|outcome\s*=\s*await run\(/.test(del) ? add(G4, "PASS", `Çizim 01: teslim bütçesi koddaki ile aynı (en çok iki deneme, ${codeBudget / 1000} sn)`) : add(G4, "FAIL", `Çizim 01'deki teslim bütçesi (${drawnBudget?.[1]} sn) deliver.ts BUDGET_MS (${codeBudget} ms) ile uyuşmuyor`);
-    /<BriefingDrawing\b/.test(studio) && /role="img"/.test(drawing) && /aria-label=\{label\}/.test(drawing) && !/<script|useEffect|use client/.test(drawing) ? add(G4, "PASS", "Çizim 01: Studio'da, role=img ve çevrilmiş açıklamayla, JavaScript'siz sunucu SVG'si") : add(G4, "FAIL", "Çizim 01: Studio'da değil, role=img/aria-label yok ya da istemci kodu içeriyor");
     /clipboard\.writeText/.test(form) && /execCommand\('copy'\)/.test(form) && /readOnly/.test(form) && /copyFailed/.test(form) ? add(G4, "PASS", "Kopyalama: pano API'si, seçimle kopyalama yedeği ve elle seçilecek salt okunur metin var") : add(G4, "FAIL", "components/sections/Briefing.tsx: kopyalama düğmesinin pano/yedek/elle seçim yolu eksik");
     /"copyText"\s*:\s*"[^"]*[Ee]ncrypt/i.test(read("messages/en.json")) ? add(G4, "FAIL", "Kopyalama düğmesi 'şifreli' diye adlandırılmış: pano metni düz metindir, şifrelenmez") : add(G4, "PASS", "Kopyalama düğmesi dürüst adlandırılmış (düz metin; 'encrypted' denmiyor)");
   }
@@ -488,29 +479,25 @@ exists(".env.example") && /TURNSTILE_SECRET_KEY/.test(read(".env.example")) && /
     const css = exists("app/globals.css") ? read("app/globals.css") : "";
     const form = exists("components/sections/Briefing.tsx") ? read("components/sections/Briefing.tsx") : "";
     /\.scope-ghost\s*\{[^}]*visibility:\s*hidden/.test(css) && /\.scope-ghost,\s*\.scope-live\s*\{[^}]*grid-area:\s*1\s*\/\s*1/.test(css) && /className="scope-ghost" aria-hidden="true"/.test(form) && /className="scope-live" role="status" aria-live="polite"/.test(form) ? add(G4, "PASS", "bütçe adımı: kapsam bloğu tüm varyantları aynı ızgara hücresinde görünmez tutar (yükseklik sabit, CLS 0), görünmez katman ekran okuyucudan gizli, görünen katman polite status") : add(G4, "FAIL", "bütçe adımının kapsam bloğu yükseklik sabitleyen yapıda değil (.scope-ghost visibility:hidden + aynı hücre + aria-hidden / role=status)");
-    const env = exists("lib/arch/envelope.ts") ? read("lib/arch/envelope.ts") : "";
     const csp = exists("lib/security/csp.ts") ? read("lib/security/csp.ts") : "";
     const claims = [
-      [/HMAC/.test(env) && /AES-GCM|AES-256-GCM/.test(env), "HMAC-SHA256 imzası ve AES-256-GCM mühürü (lib/arch/envelope.ts)"],
       [/idempotency-key/i.test(del) && /sha256=/.test(del), "imzalı webhook ve idempotent teslim (lib/server/deliver.ts)"],
       [/CSP_MODE[^=]*=\s*process\.env\.CSP_MODE === 'report-only' \? 'report-only' : 'enforce'/.test(csp), "uygulanan Content-Security-Policy (lib/security/csp.ts)"],
-      [exists("tests/arch") && fs.readdirSync(abs("tests/arch")).length > 0, "kayıp ve çift uygulama için sınanan referans kuyruk (tests/arch)"],
     ];
     const missingClaims = claims.filter(([ok]) => !ok).map(([, what]) => what);
-    missingClaims.length === 0 ? add(G4, "PASS", "kapsam bloğundaki teknik iddiaların hepsinin depoda kodu ve testi var: imza ve mühür, idempotent teslim, uygulanan CSP, sınanan referans kuyruk") : add(G4, "FAIL", `kapsam bloğu depoda karşılığı olmayan bileşen söylüyor: ${missingClaims.join("; ")}`);
+    missingClaims.length === 0 ? add(G4, "PASS", "kapsam bloğundaki teknik iddiaların depoda kodu ve testi var: idempotent teslim, uygulanan CSP (imza/mühür ve referans kuyruk 30.11.2026'da silindi, ADR 0039)") : add(G4, "FAIL", `kapsam bloğu depoda karşılığı olmayan bileşen söylüyor: ${missingClaims.join("; ")}`);
     const lacking = PUBLIC_LOCALES.filter((l) => { const m = readJSON(`messages/${l}.json`); return !(m.Studio?.founding && m.Studio?.foundingLabel && ["t1", "t2", "t3"].every((t) => [1, 2, 3].every((n) => m.Briefing?.budget?.[`${t}s${n}`]))); });
     lacking.length === 0 ? add(G4, "PASS", "kurucu cümlesi ve her düzeyin üç satırı yedi dilde var") : add(G4, "FAIL", `kurucu cümlesi ya da kapsam satırları eksik: ${lacking.join(", ")}`);
   }
-  // docs/adr/0032: iki mimari Ar-Ge numunesi. Rakamları ölçülmüş (lib/metrics.ts) ya da koddan hesaplanmış (lib/arch) olur, metinlerde yazılı rakam yoktur;
-  // sitenin hiçbir metninde ölçülmemiş bir kare bütçesi ("14 ms") ya da kanıtsız sertifika/SLA iddiası bulunmaz; yedi dilde iki sayfa, site haritasında.
+  // docs/adr/0032: mimari Ar-Ge numunesi (studio-site; fail-safe-queue 30.11.2026'da kurumsal katmanla silindi, ADR 0039). Rakamları ölçülmüştür (lib/metrics.ts), metinlerde yazılı rakam yoktur;
+  // sitenin hiçbir metninde ölçülmemiş bir kare bütçesi ("14 ms") ya da kanıtsız sertifika/SLA iddiası bulunmaz; yedi dilde bir sayfa, site haritasında.
   {
     const loader = exists("lib/server/specimen.ts") ? read("lib/server/specimen.ts") : "";
     const sitemap = exists("app/sitemap.ts") ? read("app/sitemap.ts") : "";
     const route = exists("app/[locale]/specimens/[slug]/page.tsx") ? read("app/[locale]/specimens/[slug]/page.tsx") : "";
-    const studio = exists("components/sections/Studio.tsx") ? read("components/sections/Studio.tsx") : "";
     const slugsSrc = exists("lib/specimens.ts") ? read("lib/specimens.ts") : "";
-    /METRICS\.frameMedian/.test(loader) && /METRICS\.lighthousePerformance/.test(loader) && /runScenario/.test(loader) && /SCENARIOS/.test(loader) && !/\b16[.,]7\b|\b16[.,]9\b/.test(loader) ? add(G4, "PASS", "numuneler: rakamlar lib/metrics.ts'den ölçülmüş ya da lib/arch senaryolarından hesaplanmış, yükleyicide yazılı rakam yok") : add(G4, "FAIL", "lib/server/specimen.ts: rakamlar METRICS ve runScenario(SCENARIOS) dışından geliyor ya da yazılı kare süresi var");
-    /SPECIMEN_SLUGS/.test(sitemap) && /robots:\s*\{\s*index:\s*true/.test(route) && /canonical/.test(route) && /languages/.test(route) && /id="specimens"/.test(studio) && /'studio-site'/.test(slugsSrc) && /'fail-safe-queue'/.test(slugsSrc) ? add(G4, "PASS", "numuneler: iki sayfa da site haritasında, canonical + hreflang'lı, indekslenebilir; Studio'da #specimens kartları var") : add(G4, "FAIL", "numune sayfaları site haritasında / canonical + hreflang'da / Studio kartlarında eksik");
+    /METRICS\.frameMedian/.test(loader) && /METRICS\.lighthousePerformance/.test(loader) && !/\b16[.,]7\b|\b16[.,]9\b/.test(loader) ? add(G4, "PASS", "numune: rakamlar lib/metrics.ts'den ölçülmüş, yükleyicide yazılı kare süresi yok") : add(G4, "FAIL", "lib/server/specimen.ts: rakamlar lib/metrics.ts'ten gelmiyor ya da yükleyicide yazılı kare süresi var");
+    /SPECIMEN_SLUGS/.test(sitemap) && /robots:\s*\{\s*index:\s*true/.test(route) && /canonical/.test(route) && /languages/.test(route) && /'studio-site'/.test(slugsSrc) && !/fail-safe-queue'/.test(slugsSrc) ? add(G4, "PASS", "numune: sayfa site haritasında, canonical + hreflang'lı, indekslenebilir; lib/specimens.ts yalnız studio-site'ı tanır") : add(G4, "FAIL", "numune sayfası site haritasında/canonical/hreflang eksik ya da lib/specimens.ts silinmiş fail-safe-queue'yu hâlâ tanıyor");
     const strings = (o, out = []) => { for (const v of Object.values(o ?? {})) typeof v === "string" ? out.push(v) : strings(v, out); return out; };
     const UNMEASURED = /\b14\s?ms\b|14\s?毫秒|14\s?مللي|14\s?milisegundos/i;
     const UNBACKED = /SOC ?2|ISO ?27001|GDPR[- ](?:compliant|certified)|compliant with (?:the )?GDPR|DSGVO[- ]konform|\b99[.,]9\d?\s?%|\bSLA\s*(?:of|:)\s*\d|\buptime\s*(?:of|:)\s*\d|\bour clients?\b.{0,40}\b(?:saw|achieved|reduced|increased|reported)\b/i;
@@ -672,13 +659,6 @@ function bundleGate() {
   engineInInitial.length ? add("8. Sinema katmanı (WebGL, film, dil geçişi)", "FAIL", `WebGL motoru ilk yük parçasında: ${engineInInitial.map((c) => c.file).join(", ")}`)
     : lazyEngine.length ? add("8. Sinema katmanı (WebGL, film, dil geçişi)", "PASS", `WebGL motoru ilk yükte değil, ayrı lazy parça${lazyEngine.length > 1 ? "lar (worker ve ana iş parçacığı yedeği; bir yolda yalnızca biri iner)" : ""}: ${lazyEngine.map((c) => (c.gz / 1024).toFixed(1)).join(" ve ")} KB gzip (shader dahil)`)
       : add("8. Sinema katmanı (WebGL, film, dil geçişi)", "WARN", "WebGL motoru parçası bulunamadı (shader metni işaretçisi değişmiş olabilir)");
-  // Simülatörler (docs/adr/0020): canlı sürümleri yalnızca kartları ekrana yaklaşınca iner; ilk yük parçalarında olmaz.
-  const isSim = (t) => /syncflow-demo-key-not-a-secret/.test(t) || /q-parcel/.test(t);
-  const simInInitial = chunks.filter((c) => initial.has(c.file) && isSim(c.text));
-  const lazySim = chunks.filter((c) => isSim(c.text) && !initial.has(c.file));
-  simInInitial.length ? add("11. Vaka incelemeleri, Stüdyo, simülatörler ve bayraklar", "FAIL", `simülatör ilk yük parçasında: ${simInInitial.map((c) => c.file).join(", ")}`)
-    : lazySim.length ? add("11. Vaka incelemeleri, Stüdyo, simülatörler ve bayraklar", "PASS", `simülatörler ilk yükte değil, ayrı lazy parçalar: ${(lazySim.reduce((s, c) => s + c.gz, 0) / 1024).toFixed(1)} KB gzip`)
-      : add("11. Vaka incelemeleri, Stüdyo, simülatörler ve bayraklar", "WARN", "simülatör parçaları bulunamadı (işaretçi metin değişmiş olabilir)");
   const isDialog = (t) => /bd-dialog/.test(t) && /showModal/.test(t);
   const dialogInInitial = chunks.filter((c) => initial.has(c.file) && isDialog(c.text));
   dialogInInitial.length ? add("11. Vaka incelemeleri, Stüdyo, simülatörler ve bayraklar", "FAIL", `inceleme diyaloğu ilk yük parçasında: ${dialogInInitial.map((c) => c.file).join(", ")}`) : add("11. Vaka incelemeleri, Stüdyo, simülatörler ve bayraklar", "PASS", "inceleme diyaloğunun kodu ilk yük parçalarında değil (ilk üzerine gelişte ya da tıklamada iner)");
@@ -841,7 +821,6 @@ const G11 = "11. Vaka incelemeleri, Stüdyo, simülatörler ve bayraklar";
   const need = [
     "lib/breakdown.ts", "lib/server/breakdown.ts", "app/api/breakdown/route.ts", "app/[locale]/showcase/[slug]/page.tsx", "app/[locale]/showcase/page.tsx",
     "components/sections/BreakdownView.tsx", "components/sections/BreakdownDialog.tsx", "components/sections/BreakdownHost.tsx", "components/sections/Studio.tsx",
-    "components/sim/types.ts", "components/sim/QueueView.tsx", "components/sim/SecurityView.tsx", "components/sim/FailSafeSim.tsx", "components/sim/SecurityFlowSim.tsx", "components/sim/LazySims.tsx",
     "components/ui/Flag.tsx", "app/flags.css", "scripts/build-flags.mjs", "docs/adr/0020-case-study-layer.md",
   ];
   const lost = need.filter((f) => !exists(f));
@@ -911,21 +890,7 @@ const G11 = "11. Vaka incelemeleri, Stüdyo, simülatörler ve bayraklar";
     /data-breakdown-link/.test(showcase) && /<span className="card-hit" data-card-hit="" aria-hidden="true"/.test(showcase) && !/<Link[^>]*className="card-hit"/.test(showcase) && /data-card-hit/.test(host) && /breakdownFor/.test(showcase) ? add(G11, "PASS", "her kart gerçek bir bağlantı (JS'siz de açılır) ve tüm kartı kaplayan, ekran okuyucudan gizli bir isabet alanı taşıyor (metinsiz ikinci bir <a> değil, düz <span>; tıklamayı BreakdownHost görünür bağlantıya yönlendirir)") : add(G11, "FAIL", "vitrin kartında inceleme bağlantısı ya da isabet alanı eksik, ya da isabet alanı metinsiz bir bağlantı");
     /scroll:lock/.test(smooth) ? add(G11, "PASS", "Lenis diyalog açıkken durur (scroll:lock)") : add(G11, "FAIL", "smooth-scroll.ts scroll:lock olayını dinlemiyor");
 
-    // 7) Simülatörler: gerçek Web Crypto (HMAC-SHA256, AES-256-GCM), üçüncü taraf yok, ilk yükte değil (dinamik import), azaltılmış hareket.
-    const sec = code("components/sim/SecurityFlowSim.tsx"), queue = code("components/sim/FailSafeSim.tsx"), lazy = code("components/sim/LazySims.tsx");
-    // ADR 0021: akış kendi kriptosunu yazmaz, testle doğrulanan lib/arch/envelope'u çağırır; gerçek Web Crypto orada çalışır.
-    const env = code("lib/arch/envelope.ts");
-    /crypto\.subtle\.sign\('HMAC'/.test(env) && /name: 'AES-GCM', length: 256/.test(env) && /crypto\.subtle\.decrypt/.test(env) && /timingSafeEqual/.test(env) && /from '@\/lib\/arch\/envelope'/.test(sec) && /signEvent|verifyEnvelope/.test(sec) && /seal\(|open\(/.test(sec) && /prefers-reduced-motion/.test(sec) ? add(G11, "PASS", "güvenlik akışı gerçek Web Crypto çalıştırır (lib/arch/envelope üzerinden, testle doğrulanan aynı kod): HMAC-SHA256 imza, sabit zamanlı karşılaştırma, AES-256-GCM mühürleme ve açma; azaltılmış harekette gecikmesiz") : add(G11, "FAIL", "SecurityFlowSim gerçek HMAC-SHA256/AES-256-GCM çalıştırmıyor");
-    const simImports = [...walk(abs("components/sim"), [".ts", ".tsx"])].flatMap((f) => [...stripComments(fs.readFileSync(f, "utf8")).matchAll(/from\s+'([^'.@][^']*)'/g)].map((m) => `${path.basename(f)}:${m[1]}`)).filter((s) => !/:(react|lucide-react)$/.test(s));
-    simImports.length ? add(G11, "FAIL", `simülatör üçüncü taraf paket içe aktarıyor: ${simImports.join(", ")}`) : add(G11, "PASS", "simülatörlerde react dışında paket yok (Web Crypto tarayıcının kendisi)");
-    /import\('\.\/FailSafeSim'\)/.test(lazy) && /import\('\.\/SecurityFlowSim'\)/.test(lazy) && /IntersectionObserver/.test(lazy) ? add(G11, "PASS", "simülatörler yalnızca kartları ekrana yaklaşınca dinamik import ile iner (IntersectionObserver)") : add(G11, "FAIL", "LazySims simülatörleri dinamik import etmiyor");
-    const staticImport = walk(abs("."), [".ts", ".tsx"]).map(rel).filter((f) => /^(app|components|lib)\//.test(f) && !/^components\/sim\/(LazySims|FailSafeSim|SecurityFlowSim)\.tsx$/.test(f) && /from\s+'(?:@\/components\/sim\/|\.\/)(?:FailSafeSim|SecurityFlowSim)'/.test(stripComments(read(f))));
-    staticImport.length ? add(G11, "FAIL", `canlı simülatör statik içe aktarılıyor (ilk yüke girer): ${staticImport.join(", ")}`) : add(G11, "PASS", "canlı simülatörler hiçbir yerde statik içe aktarılmıyor");
-    /QueueView/.test(queue) && /lost\s*=\s*snap\.accepted - snap\.delivered - waiting - inFlight/.test(queue) && /duplicates/.test(queue) ? add(G11, "PASS", "kuyruk simülatörü 'kayıp'ı modelden hesaplar (kabul edilen eksi hesaba katılanlar) ve mükerrer teslimi (idempotency) sayar") : add(G11, "FAIL", "FailSafeSim kayıp ve mükerrer sayacı eksik");
-    const sim = readJSON("messages/en.json").Sim;
-    /model of the pattern, not a measurement/.test(sim.queue.caption) && /throwaway keys/.test(sim.security.caption) && /no partnership/.test(sim.security.caption) && /does not describe, measure or certify/.test(sim.security.caption) ? add(G11, "PASS", "iki simülatör de kendini 'modeldir, ölçüm değildir' diye etiketliyor; ortaklık ya da sertifika ima edilmez") : add(G11, "FAIL", "simülatör açıklaması model/ölçüm değil uyarısını taşımıyor");
-    const sigCode = code("lib/server/deliver.ts");
-    /sha256=/.test(sigCode) && /sha256=/.test(sec) && /Idempotency|idempotency/i.test(sigCode) ? add(G11, "PASS", "simülatördeki imza biçimi sitenin kendi teslim imzasıyla aynı (sha256=<hex>, idempotency anahtarı): 'aynı desen' cümlesi doğru") : add(G11, "FAIL", "simülatörün imza biçimi lib/server/deliver.ts ile uyuşmuyor ('aynı desen' cümlesi yanlış olur)");
+    // 7) Simülatörler (ADR 0020-0021) 30.11.2026'da kurumsal katmanla silindi (ADR 0039); kontrolleri koduyla gitti.
 
     // 8) Stüdyo: sayfadaki "nasıl yaptık" toleransları koddaki sabitlerle tutuyor (sabit değişirse metin eskir).
     const engine = `${read("lib/cinema/engine.ts")}
@@ -992,15 +957,11 @@ ${read("lib/cinema/core.ts")}`, tokens = read("lib/motion/tokens.ts"), css = rea
 }
 
 /* ───────── 12) Üretim performansı ve kurumsal kanıt (docs/adr/0021) ───────── */
-const G12 = "12. Üretim performansı ve kurumsal kanıt";
+const G12 = "12. Üretim performansı (kurumsal kanıt 30.11.2026'da silindi, ADR 0039)";
 {
   const need = [
     "docs/adr/0021-production-performance-and-enterprise-proof.md", "lib/cv.ts", "lib/enhance/content-visibility.ts", "components/sections/AnchorPrime.tsx",
-    "components/sim/Reserve.tsx", "components/sim/IntegrationView.tsx", "components/sim/IntegrationSim.tsx",
-    "lib/arch/types.ts", "lib/arch/event.ts", "lib/arch/envelope.ts", "lib/arch/queue.ts", "lib/arch/mappers.ts", "lib/arch/simulate.ts", "lib/arch/scenarios.ts", "lib/arch/index.ts",
-    "tests/arch/event.test.ts", "tests/arch/envelope.test.ts", "tests/arch/queue.test.ts", "tests/arch/mappers.test.ts", "tests/arch/docs.test.ts",
-    "docs/architecture/README.md", "docs/architecture/fail-safe-queue.md", "docs/architecture/security-envelope.md", "docs/architecture/integrations.md", "docs/architecture/canonical-event.schema.json",
-    "scripts/arch-verify.mjs", "scripts/browser-flow.mjs", "scripts/perf-gate.mjs", "scripts/perf-budget.json",
+    "scripts/browser-flow.mjs", "scripts/perf-gate.mjs", "scripts/perf-budget.json",
   ];
   const lost = need.filter((f) => !exists(f));
   if (lost.length) add(G12, "FAIL", `ADR 0021 dosyası yok: ${lost.join(", ")}`);
@@ -1045,47 +1006,16 @@ const G12 = "12. Üretim performansı ve kurumsal kanıt";
       ? add(G12, "PASS", "dil menüsü ilk ilgide kurulur (kapalıyken inert ve görünmez, her dilde yazı tipi araması isterdi); tetikleyici olmayan menüyü göstermez")
       : add(G12, "FAIL", "dil menüsü hâlâ yüklemede çiziliyor");
 
-    // 3-4) yerleşim kararlılığı: simülatör boyu, RTL
-    const views = ["components/sim/QueueView.tsx", "components/sim/SecurityView.tsx", "components/sim/IntegrationView.tsx"];
-    const noReserve = views.filter((f) => !/Reserve/.test(code(f)) || !/inert=\{!/.test(code(f))).map((f) => f.split("/").pop());
-    noReserve.length === 0 && /aria-hidden="true"/.test(code("components/sim/Reserve.tsx")) && /\.reserve-ghost\s*\{[^}]*visibility:\s*hidden/.test(css)
-      ? add(G12, "PASS", "üç simülatör de boşta ve canlı aynı boyda: değişen her satır en uzun seçeneğinin yerini tutar (görünmez, erişilebilirlik ağacının dışında), kontrol satırı baştan çizilir ve inert")
-      : add(G12, "FAIL", `simülatör boyu korunmuyor: ${noReserve.join(", ") || "Reserve/ghost kuralı"}`);
+    // 3-4) yerleşim kararlılığı (sağdan sola): medya çerçevesi ve kartlar overflow: clip. Simülatör boyu kontrolleri simülatörlerle silindi (ADR 0039).
     const clip = ["frame", "beam-card", "show-card"].filter((c) => !new RegExp(`\\.${c}\\s*\\{[^}]*overflow:\\s*clip`).test(css));
     clip.length === 0 ? add(G12, "PASS", "medya çerçevesi ve onu taşıyan kartlar overflow: clip kullanır (kaydırma kapsayıcısı sağdan sola sayfada resim yakınlaştırmasını yerleşim kayması saydırıyordu)") : add(G12, "FAIL", `overflow: clip eksik: ${clip.join(", ")}`);
-    /<Reserve live/.test(read("components/sim/QueueView.tsx")) && /key=\{state\.status\}/.test(read("components/sim/QueueView.tsx")) && /key=\{state\.status\}/.test(read("components/sim/SecurityView.tsx"))
-      ? add(G12, "PASS", "canlı satırlar metin değiştirmez, yeni öğe olur (sağdan sola Chrome büyüyen metni yerleşim kayması sayıyordu); canlı bölge kalıcı sarmalayıcıdadır")
-      : add(G12, "FAIL", "canlı durum satırları key ile yeni öğe olmuyor ya da canlı bölge sarmalayıcıda değil");
 
-    // 5) kurumsal kanıt: bağımlılıksız referans, ortak kod, belgeler, testler
-    const archFiles = fs.readdirSync(abs("lib/arch")).filter((f) => f.endsWith(".ts"));
-    const external = archFiles.flatMap((f) => [...stripComments(read(`lib/arch/${f}`)).matchAll(/from\s+['"]([^'"]+)['"]/g)].map((m) => m[1]).filter((spec) => !spec.startsWith("./")).map((spec) => `${f}: ${spec}`));
-    external.length === 0 ? add(G12, "PASS", "lib/arch bağımlılıksızdır (yalnızca kendi dosyaları ve Web Crypto): Node'da, sunucuda ve tarayıcıda aynı kod çalışır") : add(G12, "FAIL", `lib/arch dış içe aktarma yapıyor: ${external.join("; ")}`);
-    const sec = code("components/sim/SecurityFlowSim.tsx");
-    /from '@\/lib\/arch\/envelope'/.test(sec) && !/crypto\.subtle\.(sign|importKey|encrypt|decrypt|generateKey)/.test(sec)
-      ? add(G12, "PASS", "güvenlik akışı simülatörü kendi kriptosunu yazmaz: testle doğrulanan lib/arch/envelope çağrılır")
-      : add(G12, "FAIL", "SecurityFlowSim hâlâ kendi Web Crypto çağrılarını yazıyor");
-    /mapEvent|TARGETS/.test(code("components/sim/IntegrationView.tsx")) && /TARGETS/.test(code("lib/arch/mappers.ts"))
-      ? add(G12, "PASS", "entegrasyon modeli eşlemeyi referans eşleyicilerden hesaplar (belge, sayfa ve testler aynı tabloyu okur)")
-      : add(G12, "FAIL", "entegrasyon modeli lib/arch/mappers kullanmıyor");
-    const t = spawnSync(process.execPath, ["scripts/arch-verify.mjs"], { cwd: ROOT, encoding: "utf8" });
-    const passed = Number((/ℹ pass (\d+)/.exec(t.stdout || "") ?? [])[1] ?? 0);
-    const failedTests = Number((/ℹ fail (\d+)/.exec(t.stdout || "") ?? [])[1] ?? 1);
-    t.status === 0 && passed >= 60 && failedTests === 0 ? add(G12, "PASS", `sözleşme testleri geçti (npm run arch:verify): ${passed} test; kuyruk senaryolarında kayıp 0, tekrar etkisi 0, sıra korunur; belgeler kodla aynı`) : add(G12, "FAIL", "npm run arch:verify başarısız", `${(t.stdout || "").split("\n").filter((l) => /✖|fail/.test(l)).slice(0, 6).join("\n")}\n${(t.stderr || "").slice(0, 400)}`);
-    const en = readJSON("messages/en.json");
-    const integ = en.Sim?.integration;
-    integ && /\{count\}/.test(integ.status) && /\{object\}/.test(integ.status) && /\{field\}/.test(integ.status) && /no partnership, certification or conformance is implied/.test(integ.caption) && /not generated from, or validated against, a vendor system/.test(integ.caption)
-      ? add(G12, "PASS", "entegrasyon modeli altyazısı örnek şekil olduğunu, satıcı sisteminden üretilmediğini/doğrulanmadığını ve ortaklık/sertifika/uyum ima etmediğini söyler; durum cümlesi üç yer tutucu taşır")
-      : add(G12, "FAIL", "Sim.integration altyazısı ya da durum cümlesi eksik");
-    const readme = read("docs/architecture/README.md");
-    ["Implemented in this repository", "Reference implementation, verified by tests", "Not claimed"].every((p) => readme.includes(p)) && /No uptime, availability, throughput, latency, delivery rate or SLA is stated/.test(readme)
-      ? add(G12, "PASS", "docs/architecture üç kanıt katmanını ayırır (depoda uygulanan, testle doğrulanan referans, iddia edilmeyen) ve uptime/SLA/uyum/satıcı sertifikası iddia etmez")
-      : add(G12, "FAIL", "docs/architecture/README.md katmanları ya da 'Not claimed' bölümünü taşımıyor");
+    // 5) kurumsal kanıt (lib/arch, tests/arch, docs/architecture, Sim.integration) 30.11.2026'da silindi (ADR 0039); kontrolleri koduyla gitti.
 
     // 6) QA: betikler ve bütçe
     const pkg = readJSON("package.json");
-    ["arch:verify", "arch:examples", "qa:browser", "qa:browser:quick", "perf:gate", "flags:check"].every((n) => pkg.scripts?.[n]) && pkg.devDependencies?.["puppeteer-core"] && !pkg.dependencies?.["puppeteer-core"]
-      ? add(G12, "PASS", "arch:verify, arch:examples, qa:browser, perf:gate, flags:check betikleri var; puppeteer-core yalnızca devDependency (tarayıcı indirmez, üretim paketine girmez)")
+    ["qa:browser", "qa:browser:quick", "perf:gate", "flags:check"].every((n) => pkg.scripts?.[n]) && pkg.devDependencies?.["puppeteer-core"] && !pkg.dependencies?.["puppeteer-core"]
+      ? add(G12, "PASS", "qa:browser, perf:gate, flags:check betikleri var; puppeteer-core yalnızca devDependency (tarayıcı indirmez, üretim paketine girmez)")
       : add(G12, "FAIL", "package.json betikleri ya da puppeteer-core devDependency eksik");
     const budget = readJSON("scripts/perf-budget.json");
     ["mobile", "desktop"].every((p) => ["dom", "layoutMs", "taskMs", "cls", "fcpMs"].every((k) => typeof budget[p]?.[k] === "number"))
@@ -1128,8 +1058,7 @@ const G13 = "13. Satışa hazır sürüm (ADR 0035)";
       : add(G13, "FAIL", "briefing bölümü ya da /api/briefing bayrağa bağlı değil");
     // 3) Kodda e-posta adresi yok: yorumlar dışında app, components, lib, i18n ve proxy.ts'te adres kalıbı geçmez; adres NEXT_PUBLIC_CONTACT_EMAIL'dan gelir.
     const address = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/;
-    // lib/arch/ is the reference queue's example data (events, mappers), not the site's contact: it is outside this rule.
-    const files = [...walk(abs("app"), [".ts", ".tsx"]), ...walk(abs("components"), [".tsx", ".ts"]), ...walk(abs("lib"), [".ts", ".tsx"]), ...walk(abs("i18n"), [".ts"]), abs("proxy.ts")].filter((f) => fs.existsSync(f) && !rel(f).startsWith("lib/arch/"));
+    const files = [...walk(abs("app"), [".ts", ".tsx"]), ...walk(abs("components"), [".tsx", ".ts"]), ...walk(abs("lib"), [".ts", ".tsx"]), ...walk(abs("i18n"), [".ts"]), abs("proxy.ts")].filter((f) => fs.existsSync(f));
     const hardcoded = files.filter((f) => address.test(stripComments(fs.readFileSync(f, "utf8")))).map(rel);
     hardcoded.length === 0 && /NEXT_PUBLIC_CONTACT_EMAIL/.test(code("lib/site.ts")) ? add(G13, "PASS", "kodda e-posta adresi yazılı değil: tek iletişim adresi NEXT_PUBLIC_CONTACT_EMAIL'dan gelir, bağlantıları lib/contact.ts kurar")
       : add(G13, "FAIL", `kodda yazılı e-posta adresi var ya da lib/site.ts NEXT_PUBLIC_CONTACT_EMAIL'ı okumuyor: ${hardcoded.join(", ")}`);
@@ -1163,11 +1092,11 @@ const G13 = "13. Satışa hazır sürüm (ADR 0035)";
     for (const l of ["en", "tr"]) for (const [k, v] of Object.entries(flat(readJSON(`messages/${l}.json`)))) if (typeof v === "string" && returnPromise.test(v)) returns.push(`${l}:${k}`);
     returns.length === 0 ? add(G13, "PASS", "EN ve TR metinlerinde getiri sözü yok (High-ROI, ROI, yatırım getirisi): vaka sayfasının dördüncü bölümü 'Measured impact' ve etkinin nasıl belirleneceğini anlatır, bir sonuç vaat etmez")
       : add(G13, "FAIL", `ölçülmemiş getiri sözü: ${returns.slice(0, 5).join(", ")}`);
-    // 5c) Form kapalıyken Çizim 01, Numune 01 ve ikinci olgu canlı bir form varmış izlenimi vermez: "Reference architecture" etiketi ve formsuz metin bayrağa bağlıdır.
+    // 5c) Form kapalıyken Numune 01 ve ikinci olgu canlı bir form varmış izlenimi vermez: "Reference architecture" etiketi ve formsuz metin bayrağa bağlıdır (Çizim 01 silindi, ADR 0039).
     const studioSrc = code("components/sections/Studio.tsx"), specimenSrc = code("lib/server/specimen.ts");
-    ["en", "tr"].every((l) => { const m = readJSON(`messages/${l}.json`); return m.Studio?.referenceLabel && m.Studio?.f2TextNoForm && m.Specimen?.studioSite?.tagReference; }) && /BRIEFING_ENABLED \? t\('drawingLabel'\) : `\$\{t\('referenceLabel'\)\}/.test(studioSrc) && /slug === 'studio-site' && !BRIEFING_ENABLED \? sp\('studioSite\.tagReference'\)/.test(studioSrc) && /n === 2 && !BRIEFING_ENABLED \? t\('f2TextNoForm'\)/.test(studioSrc) && /slug === 'studio-site' && !BRIEFING_ENABLED \? t\('studioSite\.tagReference'\)/.test(specimenSrc)
-      ? add(G13, "PASS", "form kapalıyken Çizim 01 ve Numune 01 'Reference architecture' (TR 'Referans mimari') diye etiketlenir ve ikinci olgu bot denetimi olan bir form adlandırmaz")
-      : add(G13, "FAIL", "Çizim 01 / Numune 01 etiketi ya da formsuz ikinci olgu bayrağa bağlı değil");
+    ["en", "tr"].every((l) => { const m = readJSON(`messages/${l}.json`); return m.Studio?.f2TextNoForm && m.Specimen?.studioSite?.tagReference; }) && /n === 2 && !BRIEFING_ENABLED \? t\('f2TextNoForm'\)/.test(studioSrc) && /!BRIEFING_ENABLED \? t\('studioSite\.tagReference'\)/.test(specimenSrc)
+      ? add(G13, "PASS", "form kapalıyken Numune 01 'Reference architecture' (TR 'Referans mimari') diye etiketlenir ve ikinci olgu bot denetimi olan bir form adlandırmaz")
+      : add(G13, "FAIL", "Numune 01 etiketi ya da formsuz ikinci olgu bayrağa bağlı değil");
     // 5d) İletişim adresi, e-posta çağrısının yanında düz metin olarak da görünür (mailto açmayan tarayıcı için): hero (form kapalıyken), footer ve vaka çağrısı.
     /select-all/.test(code("components/sections/Hero.tsx")) && /select-all/.test(code("components/layout/Footer.tsx")) && /data\.cta\.email/.test(code("components/sections/BreakdownView.tsx")) && /email: HAS_CONTACT \? CONTACT_EMAIL : ''/.test(code("lib/server/cta.ts"))
       ? add(G13, "PASS", "adres, e-posta çağrılarının yanında düz metin olarak da görünür (hero, footer, vaka çağrısı; kapanış bölümünde zaten vardı)")

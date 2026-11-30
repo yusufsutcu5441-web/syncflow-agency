@@ -2,15 +2,14 @@
 /**
  * Browser checks against a RUNNING production server (docs/adr/0021-production-performance-and-enterprise-proof.md §6). `npm run smoke` reads
  * the pages over HTTP; this drives a real Chrome (puppeteer-core, a dev dependency that downloads no browser) through what a visitor does and
- * measures what only a browser can show: where an anchor lands, whether anything shifts while scrolling, whether a simulator ever changes
- * height, whether the right-to-left page behaves, whether skipped sections look the same as drawn ones.
+ * measures what only a browser can show: where an anchor lands, whether anything shifts while scrolling, whether the right-to-left page
+ * behaves, whether skipped sections look the same as drawn ones.
  *
  *   npm run build && npm start                       (or: npx next start -p 3100)
  *   npm run qa:browser                               the default set, about four minutes
  *   npm run qa:browser -- http://localhost:3100      another server
- *   npm run qa:browser -- --quick                    the fast set (anchors, shift, one simulator pass), about ninety seconds
- *   npm run qa:browser -- --only=anchors,cls         named groups: language, anchors, deeplink, cls, sims, integration, type, casestudy, briefing, drawing, cta, scope, specimens, studioonly, poster, chapters, coverage, accname, privacy, framework, cinema, parity
- *   npm run qa:browser -- --full                     every language and width for the simulators (about 20 minutes)
+ *   npm run qa:browser -- --quick                    the fast set (anchors, shift), about ninety seconds
+ *   npm run qa:browser -- --only=anchors,cls         named groups: language, anchors, deeplink, cls, type, casestudy, briefing, drawing, cta, scope, specimens, studioonly, poster, chapters, coverage, accname, privacy, framework, cinema, parity
  *   npm run qa:browser -- --parity                   also compare every page with and without content-visibility, pixel by pixel
  *   npm run qa:browser -- --throttle=4               every page runs its CPU 4x slower (QA_CPU_THROTTLE=4 does the same): a loaded machine, to show which checks depend on timing
  *
@@ -31,7 +30,6 @@ const flag = (name) => argv.includes(`--${name}`);
 const option = (name) => argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const BASE = (argv.find((a) => /^https?:/.test(a)) ?? process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const QUICK = flag('quick');
-const FULL = flag('full');
 const OUT = option('out') ?? join(process.cwd(), 'perf-out', 'browser-flow');
 const ONLY = option('only')?.split(',');
 const THROTTLE = Number(option('throttle') ?? process.env.QA_CPU_THROTTLE ?? 1);
@@ -294,125 +292,6 @@ if (want('cls')) {
     check(`${lang} ${label}: layout shift while scrolling is 0.00`, on.cls < 0.005, `CLS ${on.cls.toFixed(4)} (without content-visibility ${off.cls.toFixed(4)})${on.log.length ? `
           shifts: ${on.log.join(' ;; ')}` : ''}`);
     check(`${lang} ${label}: after the scroll the page is as long as the fully drawn page, and the placeholders were within 15 %`, Math.abs(on.finalHeight - off.finalHeight) <= 4 && Math.abs(on.before - off.finalHeight) / off.finalHeight < 0.15, `before ${on.before}px, after ${on.finalHeight}px, fully drawn ${off.finalHeight}px`);
-  }
-}
-
-// ── the simulators: height, behaviour, right to left ─────────────────────────────────────────────────────────────────────────────
-if (want('sims')) {
-  group('The simulators keep one height through every state, and do what they say (docs/adr/0021 §4)');
-  const combos = FULL
-    ? ['en', 'tr', 'ar', 'de', 'fr', 'es', 'zh'].flatMap((lang) => [360, 412, 600, 820, 1024, 1440].map((width) => [lang, width]))
-    : QUICK
-      ? [['ar', 412]]
-      : [['en', 412], ['ar', 412], ['de', 360], ['en', 1440], ['ar', 820]];
-  for (const [lang, width] of combos) {
-    const mobile = width < 700;
-    const { page, errors } = await open(url(lang), { viewport: { width, height: mobile ? 800 : 900, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile } });
-    const heights = { queue: [], security: [] };
-    const sample = async () => {
-      const h = await page.evaluate(() => ({ queue: document.querySelector('.sim[data-sim="queue"]').getBoundingClientRect().height, security: document.querySelector('.sim[data-sim="security"]').getBoundingClientRect().height }));
-      heights.queue.push(h.queue);
-      heights.security.push(h.security);
-    };
-    const watch = async (ms) => {
-      const t0 = Date.now();
-      while (Date.now() - t0 < ms) {
-        await sample();
-        await sleep(70);
-      }
-    };
-    await sample();
-    // A press scrolls the control to the middle of the screen and clicks it in the page: on a phone the sticky call to action covers the bottom edge,
-    // where an automatic scroll would leave the button, and this checks the simulator, not where a finger lands.
-    const press = (kind, index) =>
-      page.evaluate(
-        (k, i) => {
-          const el = document.querySelectorAll(`.sim[data-sim="${k}"] .sim-controls button`)[i];
-          el.scrollIntoView({ block: 'center', behavior: 'instant' });
-          el.click();
-        },
-        kind,
-        index,
-      );
-    await page.evaluate(() => document.querySelector('.sim[data-sim="queue"]').scrollIntoView({ block: 'center', behavior: 'instant' }));
-    await watch(1500);
-    await press('queue', 0);
-    await watch(1800);
-    await press('queue', 1);
-    await watch(2800);
-    const blocked = await page.evaluate(() => ({ parked: document.querySelectorAll('.sim[data-sim="queue"] .q-parcel[data-phase="standby"]').length, flag: document.querySelector('.sim[data-sim="queue"] .q-stage').hasAttribute('data-blocked'), status: document.querySelector('.sim[data-sim="queue"] .sim-status p').textContent }));
-    await press('queue', 1);
-    // The drain takes about five seconds; wait for it rather than for a fixed time (a busy machine is slower), and keep measuring the height.
-    for (let t0 = Date.now(); Date.now() - t0 < 14000; ) {
-      await watch(400);
-      if ((await page.evaluate(() => Number(document.querySelectorAll('.sim[data-sim="queue"] .q-stats dd')[1]?.textContent))) === 5) break;
-    }
-    await watch(500);
-    const done = await page.evaluate(() => [...document.querySelectorAll('.sim[data-sim="queue"] .q-stats dd')].map((d) => Number(d.textContent)));
-    await page.evaluate(() => document.querySelector('.sim[data-sim="security"]').scrollIntoView({ block: 'center', behavior: 'instant' }));
-    await watch(1500);
-    await press('security', 0);
-    await watch(3800);
-    const sent = await page.evaluate(() => ({ rows: [...document.querySelectorAll('.sim[data-sim="security"] .s-readout dd > :first-child')].map((d) => d.textContent), nodes: [...document.querySelectorAll('.sim[data-sim="security"] .s-node')].map((n) => n.dataset.state).join(',') }));
-    await press('security', 1);
-    await watch(2800);
-    const replay = await page.evaluate(() => ({ sig: document.querySelectorAll('.sim[data-sim="security"] .s-readout dd > :first-child')[1].textContent, nodes: [...document.querySelectorAll('.sim[data-sim="security"] .s-node')].map((n) => n.dataset.state).join(',') }));
-    await page.evaluate(() => document.querySelector('.sim[data-sim="security"] .sim-switch').click());
-    await press('security', 0);
-    await watch(3200);
-    const tampered = await page.evaluate(() => ({ cipher: document.querySelectorAll('.sim[data-sim="security"] .s-readout dd > :first-child')[3].textContent, nodes: [...document.querySelectorAll('.sim[data-sim="security"] .s-node')].map((n) => n.dataset.state).join(',') }));
-    const cls = await page.evaluate(() => window.__cls);
-    const spread = (list) => Math.round((Math.max(...list) - Math.min(...list)) * 10) / 10;
-    const tag = `${lang} ${width}px`;
-    check(`${tag}: queue and security simulators keep the same height from idle through every state (${spread(heights.queue)} and ${spread(heights.security)} px)`, spread(heights.queue) <= 1 && spread(heights.security) <= 1, `queue ${Math.round(heights.queue[0])}px, security ${Math.round(heights.security[0])}px`);
-    check(`${tag}: no layout shift during the whole run`, cls < 0.005, `CLS ${cls.toFixed(4)}`);
-    check(`${tag}: blocking the channel parks events in the standby queue; restoring it delivers all five once, none lost`, blocked.flag && blocked.parked >= 1 && done[0] === 5 && done[1] === 5 && done[2] === 0 && done[3] === 0, JSON.stringify({ blocked, done }));
-    check(`${tag}: a message is signed, verified, sealed and delivered; a replay stops at the zero-trust step with the same signature; one altered character is rejected and never sealed`, /^sha256=[0-9a-f]{16}…[0-9a-f]{8}$/.test(sent.rows[1]) && sent.nodes === 'done,done,done,done,done' && replay.sig === sent.rows[1] && replay.nodes.startsWith('done,done,stopped') && tampered.cipher === '—' && tampered.nodes === 'done,done,stopped,skipped,skipped', JSON.stringify({ sent, replay, tampered }));
-    check(`${tag}: no page errors`, errors.length === 0, errors.slice(0, 2).join(' | '));
-    await page.close();
-  }
-}
-
-// ── the integration model ────────────────────────────────────────────────────────────────────────────────────────────────────────
-if (want('integration')) {
-  group('The integration model: four systems, the payload the reference mappers produce, one height (docs/architecture/integrations.md)');
-  const EXPECT = { Salesforce: ['fields', 'SyncflowEventId__c', 'LastName'], HubSpot: ['properties', 'syncflow_event_id', 'lastname'], SAP: ['YY1_SyncflowEventId_SDH', 'SoldToParty'], Oracle: ['attribute1', 'InvoiceNumber'] };
-  for (const [lang, width] of QUICK ? [['en', 1440]] : [['en', 1440], ['ar', 820], ['de', 412]]) {
-    const mobile = width < 700;
-    const { page, errors } = await open(url(lang), { viewport: { width, height: mobile ? 823 : 900, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile } });
-    const idle = await page.evaluate(() => {
-      const el = document.querySelector('.sim[data-sim="integration"]');
-      return { live: el.hasAttribute('data-live'), tabs: el.querySelectorAll('.map-tabs button').length, inert: el.querySelector('.map-tabs').hasAttribute('inert'), lines: el.querySelectorAll('.map-line').length };
-    });
-    check(`${lang} ${width}px: drawn on the server for the first system, tabs reserved but inert`, !idle.live && idle.tabs === 4 && idle.inert && idle.lines >= 8, JSON.stringify(idle));
-    await page.evaluate(() => document.querySelector('.sim[data-sim="integration"]').scrollIntoView({ block: 'center', behavior: 'instant' }));
-    await sleep(1800);
-    const heights = [];
-    const sample = async () => heights.push(await page.evaluate(() => document.querySelector('.sim[data-sim="integration"]').getBoundingClientRect().height));
-    await sample();
-    for (const name of Object.keys(EXPECT)) {
-      await page.evaluate((n) => [...document.querySelectorAll('.sim[data-sim="integration"] .map-tabs button')].find((x) => x.textContent === n).click(), name);
-      for (let i = 0; i < 8; i++) {
-        await sleep(80);
-        await sample();
-      }
-      const shown = await page.evaluate(() => {
-        const sim = document.querySelector('.sim[data-sim="integration"]');
-        return { json: sim.querySelector('.map-code pre').textContent, status: sim.querySelector('.sim-status p').textContent, pressed: [...sim.querySelectorAll('.map-tabs button[aria-pressed="true"]')].map((x) => x.textContent) };
-      });
-      let parsed = null;
-      try {
-        parsed = JSON.parse(shown.json);
-      } catch {
-        /* reported below */
-      }
-      check(`${lang} ${width}px: ${name} shows a valid payload carrying the event id in ${EXPECT[name].at(-2) ?? EXPECT[name][0]}, the tab is marked, the sentence has no placeholder left`, parsed !== null && EXPECT[name].every((key) => shown.json.includes(key)) && shown.pressed.length === 1 && shown.pressed[0] === name && !/[{}]/.test(shown.status), JSON.stringify(shown).slice(0, 300));
-    }
-    const spread = Math.max(...heights) - Math.min(...heights);
-    const cls = await page.evaluate(() => window.__cls);
-    check(`${lang} ${width}px: the card keeps exactly one height idle, live and on every tab, and nothing shifts`, spread <= 0.5 && cls < 0.005, `spread ${spread.toFixed(1)} px, CLS ${cls.toFixed(4)}`);
-    check(`${lang} ${width}px: no page errors`, errors.length === 0, errors.slice(0, 2).join(' | '));
-    await page.close();
   }
 }
 
@@ -861,14 +740,14 @@ if (want('scope')) {
   }
 }
 
-// ── the architectural R&D specimens (docs/adr/0032): two pages in every language ──────────────────────────────────────────────────────
+// ── the architectural R&D specimen (docs/adr/0032): one page in every language (the fail-safe-queue one was deleted, docs/adr/0039) ─────────────
 if (want('specimens')) {
-  group('Architectural R&D specimens: layout shift 0, the right direction, nothing clipped, the in-page navigation lands, the Studio cards lead there');
+  group('The architectural R&D specimen (studio-site): layout shift 0, the right direction, nothing clipped, the in-page navigation lands');
   const profiles = QUICK ? [['desktop', DESKTOP, ['en', 'ar']]] : [['desktop', DESKTOP, ['en', 'tr', 'ar', 'de', 'fr', 'es', 'zh']], ['phone', PHONE, ['en', 'ar', 'de', 'zh']]];
   for (const [label, viewport, langs] of profiles) {
     for (const lang of langs) {
       const messages = JSON.parse(readFileSync(new URL(`../messages/${lang}.json`, import.meta.url), 'utf8'));
-      for (const [slug, key] of [['studio-site', 'studioSite'], ['fail-safe-queue', 'failSafeQueue']]) {
+      for (const [slug, key] of [['studio-site', 'studioSite']]) {
         const { page, errors } = await open(`${lang === 'en' ? '' : `/${lang}`}/specimens/${slug}`, { viewport });
         const tag = `${label} ${lang} ${slug}`;
         // Read the whole page the way a visitor does, then count what moved.
@@ -908,23 +787,11 @@ if (want('specimens')) {
       }
     }
   }
-  // From the home page: the Studio section carries both cards, and a click leads to the specimen page.
-  for (const [label, viewport] of QUICK ? [['desktop', DESKTOP]] : [['desktop', DESKTOP], ['phone', PHONE]]) {
-    const { page, errors } = await open('/?m=us', { viewport });
-    const cards = await page.evaluate(() => [...document.querySelectorAll('#specimens .spec-card')].map((a) => ({ slug: a.getAttribute('data-specimen'), href: a.getAttribute('href') })));
-    check(`${label}: the Studio section lists both specimens as cards that link to their pages`, cards.length === 2 && cards.every((c) => c.href === `/specimens/${c.slug}`), JSON.stringify(cards));
-    await page.evaluate(() => document.querySelector('#specimens .spec-card')?.scrollIntoView({ block: 'center', behavior: 'instant' }));
-    await sleep(500);
-    await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 30000 }).catch(() => undefined), page.evaluate(() => document.querySelector('#specimens .spec-card')?.click())]);
-    check(`${label}: a click on a card opens its specimen page`, page.url().includes('/specimens/studio-site') && (await page.evaluate(() => document.querySelector('[data-breakdown="studio-site"]') !== null)), page.url());
-    check(`${label}: no page or console errors on the way`, errors.length === 0, errors.slice(0, 2).join(' | '));
-    await page.close();
-  }
 }
 
 // ── the studio-only site (docs/adr/0038): what replaced the enterprise parts must work in a real browser ───────────────────────────
-// Runs only against a build with NEXT_PUBLIC_SHOW_ENTERPRISE off (the shipped site); with it on, these elements do not exist and the specimens group above covers the Studio cards.
-if (want('studioonly') && !ENTERPRISE_ON) {
+// Since docs/adr/0039 every build is the studio-only site, so this runs in every build.
+if (want('studioonly')) {
   group('Studio-only site: two facts fill their row, the Lighthouse card leads to the evidence page and back, nothing of the enterprise layer is left (docs/adr/0038)');
   for (const [label, viewport] of QUICK ? [['desktop', DESKTOP]] : [['desktop', DESKTOP], ['phone', PHONE]]) {
     const { page, errors } = await open('/?m=us', { viewport });

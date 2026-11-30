@@ -2,7 +2,6 @@ import type { MetadataRoute } from 'next';
 import { OPEN_LOCALES } from '@/i18n/launch';
 import { LOCALE_LABELS, routing, type AppLocale } from '@/i18n/routing';
 import { type BreakdownSlug, breakdownPath, SHOWN_BREAKDOWN_SLUGS } from '@/lib/breakdown';
-import { SHOW_ENTERPRISE } from '@/lib/flags';
 import { withLocale } from '@/lib/i18n-paths';
 import { SITE_URL } from '@/lib/site';
 import { SPECIMEN_SLUGS, specimenPath } from '@/lib/specimens';
@@ -46,10 +45,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }));
   });
 
-  // Since docs/adr/0032: the architectural R&D specimens, one entry per specimen and public language, each with its own hreflang set.
-  // Since docs/adr/0038 the fail-safe-queue specimen belongs to the enterprise layer: it is listed only while SHOW_ENTERPRISE is on (off, next.config.mjs
-  // answers it with a 301 to the home page). The studio-site specimen is the Lighthouse evidence of the performance claim and is listed in both modes.
-  const specimenSlugs = SHOW_ENTERPRISE ? SPECIMEN_SLUGS : SPECIMEN_SLUGS.filter((slug) => slug === 'studio-site');
+  // Since docs/adr/0032: the architectural R&D specimen (studio-site, the Lighthouse evidence of the performance claim), one entry per public language with
+  // its own hreflang set. The fail-safe-queue specimen was deleted with the enterprise layer (docs/adr/0039); its address answers a fixed 301 (next.config.mjs).
+  const specimenSlugs = SPECIMEN_SLUGS;
   const specimens = specimenSlugs.flatMap((slug) => {
     const alternates = {
       languages: {
