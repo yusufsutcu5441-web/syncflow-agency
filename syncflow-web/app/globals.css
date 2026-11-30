@@ -1762,10 +1762,10 @@ html.lenis body {
   }
 }
 
-/* ── Studio notes, showcase hit area and architectural breakdowns (docs/adr/0020-case-study-layer.md; the simulator styles were deleted 30.11.2026, docs/adr/0039) ─────── */
+/* ── Studio notes, showcase hit area and architectural breakdowns (docs/adr/0020-case-study-layer.md) ────────────────────────────
    Obsidian, platin and hairlines only; champagne stays on the one primary button. Only transform, opacity, translate and clip-path
-   move. Everything is laid out in logical properties, so it mirrors in right-to-left. The simulators reserve their height from the
-   first paint (the server draws them idle), so the live chunk that replaces them moves nothing. */
+   move. Everything is laid out in logical properties, so it mirrors in right-to-left. (The simulator styles that used to follow were
+   deleted on 30.11.2026 with the simulators, docs/adr/0039.) */
 @layer components {
   /* Studio: "How we built it" ----------------------------------------------------------------------------------------------- */
   .how-title {
