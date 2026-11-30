@@ -11,11 +11,10 @@
  *   EXPECT_CSP_MODE     "report-only" to expect the report-only CSP header instead of the enforcing one (default: enforce, docs/adr/0024).
  *   STRESS=1            also fire 250 page requests from one address to prove the page-level limiter.
  *
- * Release switch (lib/flags.ts, docs/adr/0038-studio-only-site.md). The server under test was BUILT with a value of it; run the smoke with the same one
- * (NEXT_PUBLIC_ values are inlined at build time), or the checks below describe a different site:
- *   NEXT_PUBLIC_CONTACT_EMAIL, NEXT_PUBLIC_SHOW_ENTERPRISE
- * Default (unset): every call to action is a mail link to the configured address, and the site is the studio only. The briefing form, the investment bands,
- * /api/briefing and its delivery stack were deleted on 30.11.2026 (docs/adr/0039-root-cut.md): no switch brings them back, and this file checks their absence.
+ * No release switch is read any more (docs/adr/0039-root-cut.md, 30.11.2026): the site is the studio only in every build. The server under test was BUILT with
+ * NEXT_PUBLIC_CONTACT_EMAIL; run the smoke with the same value (NEXT_PUBLIC_ values are inlined at build time), or the mail-link checks describe a different site.
+ * The briefing form, the investment bands, /api/briefing and its delivery stack, the pilot and outbound pages, the simulators, the fail-safe-queue specimen and the
+ * logistics breakdown were deleted on 30.11.2026: this file checks their absence and the fixed 301s of their addresses.
  */
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
@@ -25,10 +24,7 @@ const ORIGIN = new URL(BASE).origin;
 const ALL_LOCALES = ['en', 'tr', 'ar', 'de', 'fr', 'es', 'zh', 'ja'];
 const OPEN = (process.env.EXPECT_LOCALES ?? 'en,tr').split(',').map((s) => s.trim()).filter(Boolean);
 const CLOSED = ALL_LOCALES.filter((l) => !OPEN.includes(l));
-// The release switch the server was built with (lib/flags.ts).
-const flagOn = (value) => value === 'true' || value === '1';
 // The enterprise layer (docs/adr/0038): ON (the FEATURE build) every earlier check below runs unchanged; OFF (the shipped site) the same places check the opposite.
-const ENTERPRISE_ON = flagOn(process.env.NEXT_PUBLIC_SHOW_ENTERPRISE);
 const CONTACT = (process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? '').trim();
 // The capital centre (market) each language suggests (lib/market.ts).
 const MARKET_OF = { en: 'us', tr: 'tr', ar: 'me', de: 'dach', fr: 'fr', es: 'wealth', zh: 'asia' };
@@ -124,18 +120,17 @@ check('title is the studio title (no price)', /<title>syncflow\.agency \| Digita
 check('one <h1> with the two hero lines (the 22.11.2026 headline)', (html.match(/<h1\b/g) ?? []).length === 1 && html.includes('Luxury websites,') && html.includes('engineered for speed.'));
 check('the sections are there (architecture, showcase, studio) and the language section is gone', ['architecture', 'showcase', 'studio'].every((id) => new RegExp(`<section[^>]*id="${id}"`).test(html)) && !/<section[^>]*id="reach"/.test(html));
 check('there is no briefing section and nothing links to #briefing (the form was deleted, docs/adr/0039)', !/<section[^>]*id="briefing"/.test(html) && !/#briefing/.test(html));
-// Since docs/adr/0038 section 12 the logistics card belongs to the enterprise layer: it, its footer link and the "Four industries." headline exist only while the switch is on.
-const CARD_IDS = ['show-estate', 'show-clinic', 'show-law', ...(ENTERPRISE_ON ? ['show-logistics'] : [])];
-check(ENTERPRISE_ON ? 'the showcase has exactly the four sectors (real estate, clinics, corporate law, logistics) and no SaaS' : 'the showcase has exactly the three studio sectors (real estate, clinics, corporate law): no logistics card (docs/adr/0038 section 12) and no SaaS', CARD_IDS.every((id) => html.includes(`id="${id}"`)) && (ENTERPRISE_ON || !html.includes('id="show-logistics"')) && !/show-saas|SaaS/.test(html));
+// The logistics card, its footer link and the "Four industries." headline were deleted with the enterprise layer (docs/adr/0038 section 12, docs/adr/0039).
+const CARD_IDS = ['show-estate', 'show-clinic', 'show-law'];
+check('the showcase has exactly the three studio sectors (real estate, clinics, corporate law): no logistics card (deleted, docs/adr/0039) and no SaaS', CARD_IDS.every((id) => html.includes(`id="${id}"`)) && !html.includes('id="show-logistics"') && !/show-saas|SaaS/.test(html));
 // The words of a heading may sit in separate masked spans, so phrases are compared against the page's text with the tags removed.
 const pageText = html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#x27;/g, "'").replace(/\s+/g, ' ');
-check(ENTERPRISE_ON ? 'the showcase headline counts four industries and the footer links the logistics card' : 'the showcase headline counts three industries and the footer has no logistics link (docs/adr/0038 section 12)', ENTERPRISE_ON ? pageText.includes('Four industries.') && html.includes('href="/#show-logistics"') : pageText.includes('Three industries.') && !pageText.includes('Four industries.') && !html.includes('href="/#show-logistics"'));
-const enterpriseCards = pageText.includes('Fail-Safe Enterprise Automation') && pageText.includes('Deep Enterprise Integrations') && pageText.includes('Salesforce') && pageText.includes('SAP') && pageText.includes('HubSpot') && pageText.includes('Oracle') && pageText.includes('no partnership, certification or conformance is implied');
-check(ENTERPRISE_ON ? 'the architecture section carries the two enterprise columns (fail-safe automation, deep integrations) and the note that implies no partnership' : 'the architecture section is the front end only: no enterprise column, no queue / integration / zero-trust simulator, and none of their names on the home page (docs/adr/0038)', ENTERPRISE_ON ? enterpriseCards : !/Fail-Safe Enterprise Automation|Deep Enterprise Integrations|Zero-Trust Security Flow|Salesforce|HubSpot|Oracle|\bSAP\b/.test(pageText) && !/q-parcel/.test(html));
+check('the showcase headline counts three industries and the footer has no logistics link (docs/adr/0038 section 12, 0039)', pageText.includes('Three industries.') && !pageText.includes('Four industries.') && !html.includes('href="/#show-logistics"'));
+check('the architecture section is the front end only: no enterprise column, no queue / integration / zero-trust simulator, and none of their names on the home page (docs/adr/0038, deleted 0039)', !/Fail-Safe Enterprise Automation|Deep Enterprise Integrations|Zero-Trust Security Flow|Salesforce|HubSpot|Oracle|\bSAP\b/.test(pageText) && !/q-parcel/.test(html));
 // "High-ROI digital ecosystems" was a return promise nobody had measured; it is gone (docs/adr/0035, correction round), and no ROI wording replaces it.
 // 22.11.2026 (docs/adr/0038 §10): the hero names the studio's three sectors instead of "enterprise scale / secure workflow automation"; with the enterprise switch off those two
 // phrases may appear nowhere on the home page (with it on, "enterprise scale" is still in Architecture card IV).
-check(ENTERPRISE_ON ? 'the hero carries the owner\u2019s phrases (luxury, high-performance websites; cannot afford to look ordinary) and promises no return (no "high-ROI", no ROI)' : 'the hero carries the owner\u2019s phrases (luxury, high-performance websites; cannot afford to look ordinary), the retired "enterprise scale" and "workflow automation" are gone, and the page promises no return (no "high-ROI", no ROI)', /luxury, high-performance websites/i.test(pageText) && /cannot afford to look ordinary/i.test(pageText) && (ENTERPRISE_ON || !/enterprise scale|workflow automation/i.test(pageText)) && !/high-ROI|\bROI\b|return on investment/i.test(pageText));
+check('the hero carries the owner\u2019s phrases (luxury, high-performance websites; cannot afford to look ordinary), the retired "enterprise scale" and "workflow automation" are gone, and the page promises no return (no "high-ROI", no ROI)', /luxury, high-performance websites/i.test(pageText) && /cannot afford to look ordinary/i.test(pageText) && !/enterprise scale|workflow automation/i.test(pageText) && !/high-ROI|\bROI\b|return on investment/i.test(pageText));
 // The owner's word list for the hero (22.11.2026): enterprise, workflow automation, audit, pilot may not appear in the hero section (the pilot band is deleted, docs/adr/0039).
 const heroMarkup = /<section[^>]*id="top"[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
 const heroText = heroMarkup.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ');
@@ -418,8 +413,8 @@ section('Metadata routes and error pages');
   check('www.syncflow.agency answers 308 to the apex with path and query kept', www.status === 308 && www.location === 'https://syncflow.agency/tr/showcase?m=tr&x=1', `${www.status} ${www.location}`);
 }
 const sitemap = await (await get('/sitemap.xml')).text();
-// The breakdowns of this build: since docs/adr/0038 section 12 the logistics one exists only while the enterprise switch is on (lib/breakdown.ts).
-const SLUGS = ENTERPRISE_ON ? ['estate', 'clinic', 'law', 'logistics'] : ['estate', 'clinic', 'law'];
+// The three breakdowns (lib/breakdown.ts); the logistics one was deleted (docs/adr/0039).
+const SLUGS = ['estate', 'clinic', 'law'];
 const breakdownPath = (locale, slug) => (locale === 'en' ? `/showcase/${slug}` : `/${locale}/showcase/${slug}`);
 // The architectural R&D specimen (docs/adr/0032): one page per language (studio-site), in the sitemap with its own alternates; the fail-safe-queue one was deleted (docs/adr/0039).
 const SPEC_SLUGS = ['studio-site'];
@@ -446,27 +441,24 @@ check('the studio-site specimen stays in the sitemap in every public language (t
   for (const l of CLOSED) check(`/${l}/pilot is still not public (404, never redirected)`, (await get(`/${l}/pilot`)).status === 404);
   check('the home page has no "Outbound pilot" band, no data-pilot-note and no link to /pilot or /outbound (hero, footer, anywhere)', !/data-pilot-note/.test(html) && !/href="\/(pilot|outbound)\b/.test(html) && !/Outbound pilot/i.test(pageText));
 }
-// The rest of the enterprise layer is not deleted: while the switch is off its pages answer a 301 to the home page, or its showcase, of their own language.
-if (!ENTERPRISE_ON) {
+// The fail-safe-queue specimen and the logistics breakdown are deleted too (docs/adr/0039): their addresses answer a fixed 301 to the home page, or its showcase, of their language.
+{
   const moved = [['/specimens/fail-safe-queue', '/'], ['/showcase/logistics', '/#showcase'], ...(OPEN.includes('tr') ? [['/tr/specimens/fail-safe-queue', '/tr'], ['/tr/showcase/logistics', '/tr#showcase']] : [])];
   const answers = await Promise.all(moved.map(async ([from, to]) => {
     const res = await get(from);
     const location = (res.headers.get('location') ?? '').replace(ORIGIN, '');
     return { from, to, status: res.status, location, ok: res.status === 301 && location === to };
   }));
-  check('docs/adr/0038: /specimens/fail-safe-queue and (section 12) /showcase/logistics, with the Turkish ones, answer 301 to the home page, or its showcase, of their language', answers.every((a) => a.ok), answers.filter((a) => !a.ok).map((a) => `${a.from} -> ${a.status} ${a.location} (wanted ${a.to})`).join('; '));
+  check('docs/adr/0039: /specimens/fail-safe-queue and /showcase/logistics, with the Turkish ones, answer 301 to the home page, or its showcase, of their language in every build', answers.every((a) => a.ok), answers.filter((a) => !a.ok).map((a) => `${a.from} -> ${a.status} ${a.location} (wanted ${a.to})`).join('; '));
   const kept = await get('/specimens/studio-site');
   check('docs/adr/0038: /specimens/studio-site is NOT redirected: it answers 200 (the Lighthouse evidence of the performance claim)', kept.status === 200);
-  check('docs/adr/0038 section 12: the logistics breakdown is not served while the switch is off: /api/breakdown?slug=logistics is 404 and the sitemap has no /showcase/logistics', (await get('/api/breakdown?slug=logistics&locale=en')).status === 404 && !/\/showcase\/logistics<\/loc>/.test(sitemap));
-}
-if (ENTERPRISE_ON) {
-  check('docs/adr/0038 section 12: while the switch is on the logistics breakdown is public: /showcase/logistics answers 200, /api/breakdown?slug=logistics answers JSON and the sitemap lists it', (await get('/showcase/logistics')).status === 200 && (await get('/api/breakdown?slug=logistics&locale=en')).status === 200 && /\/showcase\/logistics<\/loc>/.test(sitemap));
+  check('the logistics breakdown does not exist (deleted, docs/adr/0039): /api/breakdown?slug=logistics is 404 and the sitemap has no /showcase/logistics', (await get('/api/breakdown?slug=logistics&locale=en')).status === 404 && !/\/showcase\/logistics<\/loc>/.test(sitemap));
 }
 // Two small honesty checks on the home page (docs/adr/0037): no placeholder timecode in the markup, and no link without any text or name (a reader view prints those as "[](...)").
 check('the film timecode is not in the HTML: it is a live scroll readout that the script fills', !/00:00:00:00/.test(html));
 check('no link on the home page is empty (every anchor has text, an image or an accessible name)', !/<a\b[^>]*>\s*<\/a>/.test(html), (html.match(/<a\b[^>]*>\s*<\/a>/g) ?? []).slice(0, 2).join(' '));
 check('every public language and every specimen has its breakdown URL in the sitemap', OPEN.every((l) => SLUGS.every((slug) => sitemap.includes(`${breakdownPath(l, slug)}</loc>`))));
-check(ENTERPRISE_ON ? 'every public language has both R&D specimen URLs in the sitemap' : 'every public language has the studio-site specimen URL in the sitemap (and not the fail-safe-queue one, which is redirected)', OPEN.every((l) => SPEC_LISTED.every((slug) => sitemap.includes(`${specimenPath(l, slug)}</loc>`))) && (ENTERPRISE_ON || !sitemap.includes('fail-safe-queue')));
+check('every public language has the studio-site specimen URL in the sitemap (and not the deleted fail-safe-queue one)', OPEN.every((l) => SPEC_LISTED.every((slug) => sitemap.includes(`${specimenPath(l, slug)}</loc>`))) && !sitemap.includes('fail-safe-queue'));
 const robots = await (await get('/robots.txt')).text();
 check('robots.txt disallows /api/ and links the sitemap', /Disallow: \/api\//.test(robots) && /Sitemap:/.test(robots));
 check('manifest + icon served', (await get('/manifest.webmanifest')).status === 200 && (await get('/icon.svg')).status === 200);
@@ -561,7 +553,7 @@ section('Retired briefing route: /api/briefing must not exist');
 // concept-site recordings, a three.js monolith, both produced on the page's #1c1915 ground) plus the section-22 logistics regrade, and
 // the repo also ships three PORTRAIT 1080x1350 recordings (-m-5) that are staged for the phone showcase — served, but referenced by
 // nothing yet. New names on every replacement because /media is cached for a week.
-const CLIP_FILES = ['monolith-5', 'estate-5', 'clinic-5', 'law-5', 'logistics-2', 'estate-m-5', 'clinic-m-5', 'law-m-5'];
+const CLIP_FILES = ['monolith-5', 'estate-5', 'clinic-5', 'law-5', 'estate-m-5', 'clinic-m-5', 'law-m-5'];
 for (const name of CLIP_FILES) {
   for (const [ext, type] of Object.entries(mediaTypes)) {
     const res = await get(`/media/clips/${name}.${ext}`, { headers: { range: 'bytes=0-0' } });
@@ -573,11 +565,12 @@ for (const name of CLIP_FILES) {
     await res.arrayBuffer();
   }
 }
-check('all 24 clip files are served with the right content type (5 scenes + 3 portrait versions, x mp4/webm/webp)', mediaOk, mediaDetail);
-// Every film that was replaced must be gone under its old name, or a browser with a week-old cache would keep the old one. Seventeen superseded
-// names by now: the five scene names and the -2, -3 and -4 generations of the sector films and the monolith (docs/adr/0038 sections 12, 14, 15, 19, 21, 22, 23).
-const oldNames = await Promise.all(['estate', 'clinic', 'law', 'monolith', 'logistics', 'monolith-2', 'estate-2', 'clinic-2', 'law-2', 'monolith-3', 'estate-3', 'clinic-3', 'law-3', 'monolith-4', 'estate-4', 'clinic-4', 'law-4'].flatMap((name) => ['mp4', 'webm', 'webp'].map(async (ext) => `${name}.${ext}:${(await get(`/media/clips/${name}.${ext}`)).status}`)));
-check('docs/adr/0038 sections 12, 14, 15, 19, 21, 22 and 23: every replaced clip is gone under its old name (404), all seventeen superseded names', oldNames.every((r) => r.endsWith(':404')), oldNames.filter((r) => !r.endsWith(':404')).join(' '));
+check('all 21 clip files are served with the right content type (4 scenes + 3 portrait versions, x mp4/webm/webp)', mediaOk, mediaDetail);
+// Every film that was replaced must be gone under its old name, or a browser with a week-old cache would keep the old one. Eighteen superseded
+// names by now: the five scene names, the -2, -3 and -4 generations of the sector films and the monolith (docs/adr/0038 sections 12, 14, 15, 19, 21, 22, 23) and the
+// deleted logistics film logistics-2 (docs/adr/0039).
+const oldNames = await Promise.all(['estate', 'clinic', 'law', 'monolith', 'logistics', 'logistics-2', 'monolith-2', 'estate-2', 'clinic-2', 'law-2', 'monolith-3', 'estate-3', 'clinic-3', 'law-3', 'monolith-4', 'estate-4', 'clinic-4', 'law-4'].flatMap((name) => ['mp4', 'webm', 'webp'].map(async (ext) => `${name}.${ext}:${(await get(`/media/clips/${name}.${ext}`)).status}`)));
+check('docs/adr/0038 sections 12, 14, 15, 19, 21, 22 and 23: every replaced or deleted clip is gone under its old name (404), all eighteen superseded names', oldNames.every((r) => r.endsWith(':404')), oldNames.filter((r) => !r.endsWith(':404')).join(' '));
 const ranged = await get('/media/clips/estate-5.mp4', { headers: { range: 'bytes=0-99' } });
 check('the mp4 answers byte-range requests (preload="none" needs it)', ranged.status === 206 && /^bytes 0-99\//.test(ranged.headers.get('content-range') ?? '') && ranged.headers.get('accept-ranges') === 'bytes', `${ranged.status} ${ranged.headers.get('content-range')} ${ranged.headers.get('accept-ranges')}`);
 await ranged.arrayBuffer();
@@ -826,7 +819,7 @@ section('Release hygiene: no placeholder, no draft banner, no price, no promise 
   const pages = [];
   for (const locale of OPEN) {
     const prefix = locale === 'en' ? '' : `/${locale}`;
-    for (const path of [`${prefix || '/'}?m=${MARKET_OF[locale]}`, `${prefix}/privacy`, `${prefix}/imprint`, `${prefix}/showcase/law`, `${prefix}/specimens/${ENTERPRISE_ON ? 'fail-safe-queue' : 'studio-site'}`]) pages.push({ path, locale });
+    for (const path of [`${prefix || '/'}?m=${MARKET_OF[locale]}`, `${prefix}/privacy`, `${prefix}/imprint`, `${prefix}/showcase/law`, `${prefix}/specimens/studio-site`]) pages.push({ path, locale });
   }
   const problems = [];
   for (const { path, locale } of pages) {

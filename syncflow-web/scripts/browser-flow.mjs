@@ -68,7 +68,6 @@ if (!CONTACT) {
 }
 // The enterprise layer (docs/adr/0038) is a build switch: the groups that drive its simulators, drawing and specimen cards need a build with it on (release:verify's FEATURE build);
 // the 'studioonly' group needs one with it off (the shipped site). Run with the same NEXT_PUBLIC_SHOW_ENTERPRISE the server was built with.
-const ENTERPRISE_ON = ['true', '1'].includes(process.env.NEXT_PUBLIC_SHOW_ENTERPRISE ?? '');
 // The public languages of the server under test. Default: the seven capital-centre languages of the FEATURE build (what every group below was written for); the shipped RELEASE build has English and
 // Turkish only, and release:verify runs the groups that suit it with EXPECT_LOCALES=en,tr (docs/adr/0038). A language list in a group is cut to the public ones; a closed language answers 404 by design.
 const PUBLIC_LANGS = (process.env.EXPECT_LOCALES ?? 'en,tr,ar,de,fr,es,zh').split(',').map((s) => s.trim()).filter(Boolean);
@@ -435,9 +434,8 @@ if (want('casestudy')) {
     await sleep(1200);
     const home = new URL(page.url()).pathname;
     const slugs = await page.$$eval('a[data-breakdown-link].btn', (links) => links.map((a) => a.dataset.slug));
-    // Since docs/adr/0038 section 12 the logistics card is drawn only while the enterprise switch is on: four cards there, three on the shipped site.
-    const wantCards = ENTERPRISE_ON ? 4 : 3;
-    check(`${lang}: ${wantCards} showcase cards, each with a breakdown link${ENTERPRISE_ON ? '' : ', none of them logistics (docs/adr/0038 section 12)'}`, slugs.length === wantCards && new Set(slugs).size === wantCards && slugs.includes('logistics') === ENTERPRISE_ON, JSON.stringify(slugs));
+    // Three cards since the logistics one was deleted with the enterprise layer (docs/adr/0038 section 12, docs/adr/0039).
+    check(`${lang}: 3 showcase cards, each with a breakdown link, none of them logistics (deleted, docs/adr/0039)`, slugs.length === 3 && new Set(slugs).size === 3 && !slugs.includes('logistics'), JSON.stringify(slugs));
     // A visitor's click focuses the link first; a scripted click() does not, and the dialog returns focus to what had it.
     await page.evaluate(() => {
       const link = document.querySelector('a[data-breakdown-link].btn');
@@ -461,7 +459,7 @@ if (want('casestudy')) {
     check(`${lang}: no page or console errors on the home page`, errors.length === 0, errors.slice(0, 3).join(' | '));
     await page.close();
   }
-  for (const [lang, slug] of [['en', 'estate'], ['tr', 'clinic'], ['de', 'law'], ['ar', 'logistics']].filter(([l, s]) => PUBLIC_LANGS.includes(l) && (ENTERPRISE_ON || s !== 'logistics'))) {
+  for (const [lang, slug] of [['en', 'estate'], ['tr', 'clinic'], ['de', 'law'], ['ar', 'estate']].filter(([l]) => PUBLIC_LANGS.includes(l))) {
     const { page, errors } = await open(url(lang, `/showcase/${slug}`));
     const view = await page.evaluate(() => ({
       title: document.querySelector('#bd-title')?.textContent?.trim() ?? '',

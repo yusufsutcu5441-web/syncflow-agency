@@ -415,12 +415,12 @@ exists("CLAUDE.md") ? add(G4, "PASS", "CLAUDE.md kökte") : add(G4, "WARN", "CLA
     days > 0 && days <= 366 ? add(G4, "PASS", `security.txt Expires ${exp} (${Math.round(days)} gün sonra; süresi dolmadan yenilenmeli)`) : add(G4, "FAIL", `security.txt Expires geçmişte ya da bir yıldan uzakta: ${exp} (RFC 9116)`);
   }
 }
-// 2B-2 (docs/adr/0009) ve 14.10.2026 (docs/adr/0019): vitrin dört sektöre kilitli (emlak, klinik, kurumsal hukuk, lojistik); SaaS ve dil/erişim bölümü yok; sitede yedi dil iddiası yok.
+// 2B-2 (docs/adr/0009): vitrin üç sektöre kilitli (emlak, klinik, kurumsal hukuk; lojistik 30.11.2026'da silindi, ADR 0039); SaaS ve dil/erişim bölümü yok; sitede yedi dil iddiası yok.
 {
   const show = exists("components/sections/Showcase.tsx") ? read("components/sections/Showcase.tsx") : "";
   const keys = [...show.matchAll(/\{\s*key:\s*['"](\w+)['"]/g)].map((m) => m[1]);
-  keys.length === 4 && ["estate", "clinic", "law", "logistics"].every((k) => keys.includes(k))
-    ? add(G4, "PASS", "vitrin tam dört sektör: estate, clinic, law, logistics (kilitli)") : add(G4, "FAIL", `vitrin kartları ${keys.join(", ") || "okunamadı"}; yalnızca estate, clinic, law, logistics olmalı (ADR 0009, 0019)`);
+  keys.length === 3 && ["estate", "clinic", "law"].every((k) => keys.includes(k))
+    ? add(G4, "PASS", "vitrin tam üç sektör: estate, clinic, law (kilitli)") : add(G4, "FAIL", `vitrin kartları ${keys.join(", ") || "okunamadı"}; yalnızca estate, clinic, law olmalı (ADR 0009; lojistik silindi, ADR 0039)`);
   const saas = [];
   for (const f of [...walk(abs("app"), [".tsx", ".ts"]), ...walk(abs("components"), [".tsx", ".ts"]), ...walk(abs("lib"), [".ts", ".tsx"]), ...walk(abs("remotion"), [".tsx", ".ts"])]) if (/saas/i.test(fs.readFileSync(f, "utf8"))) saas.push(rel(f));
   for (const l of PUBLIC_LOCALES) if (/saas/i.test(JSON.stringify(readJSON(`messages/${l}.json`)))) saas.push(`messages/${l}.json`);
@@ -447,10 +447,10 @@ exists("CLAUDE.md") ? add(G4, "PASS", "CLAUDE.md kökte") : add(G4, "WARN", "CLA
 /* ───────── 5) Sahne videoları (önceden render edilmiş, docs/adr/0003 ve 0006) ───────── */
 const G5 = "5. Sahne videoları (önceden render edilmiş)";
 // Dosya adları (sahne adı değil): 27.11.2026'dan beri (bölüm 23) beş yayın filmi sahibin teslim ettiği, zemini doğrudan #1c1915 üretilmiş -5
-// sürümleridir (üç konsept site kaydı + three.js monolit; logistics bölüm 22 derecelendirmesiyle kaldı) ve depo ayrıca Aşama 3 için bekleyen üç
+// sürümleridir (üç konsept site kaydı + three.js monolit; logistics 30.11.2026'da silindi, ADR 0039) ve depo ayrıca Aşama 3 için bekleyen üç
 // DİKEY 1080×1350 kaydı taşır (estate-m-5, clinic-m-5, law-m-5 — henüz hiçbir bileşen kullanmaz); /media bir hafta önbelleklendiği için her
 // değişen film yeni ad taşır (lib/clips.ts).
-const CLIPS = ["monolith-5", "estate-5", "clinic-5", "law-5", "logistics-2"];
+const CLIPS = ["monolith-5", "estate-5", "clinic-5", "law-5"];
 const PORTRAIT_CLIPS = ["estate-m-5", "clinic-m-5", "law-m-5"];
 const clipMissing = [];
 for (const name of [...CLIPS, ...PORTRAIT_CLIPS]) for (const ext of ["mp4", "webm", "webp"]) {
@@ -707,17 +707,17 @@ const G11 = "11. Vaka incelemeleri, Stüdyo, simülatörler ve bayraklar";
   else {
     const code = (f) => stripComments(read(f));
     const flatten = (o, p = "", out = {}) => { for (const [k, v] of Object.entries(o)) typeof v === "object" && v ? flatten(v, `${p}${k}.`, out) : (out[`${p}${k}`] = v); return out; };
-    const SLUGS = ["estate", "clinic", "law", "logistics"];
+    const SLUGS = ["estate", "clinic", "law"];
 
     // 1) Vaka incelemesi dört sektörle sınırlıdır (kilitli dörtlü) ve her sektörde 14 anahtar, her dilde var.
     const slugs = [...(/BREAKDOWN_SLUGS\s*=\s*\[([^\]]*)\]/.exec(code("lib/breakdown.ts"))?.[1] ?? "").matchAll(/'(\w+)'/g)].map((m) => m[1]);
     const cards = [...code("components/sections/Showcase.tsx").matchAll(/key:\s*'(\w+)',\s*id:/g)].map((m) => m[1]);
-    JSON.stringify(slugs) === JSON.stringify(SLUGS) && JSON.stringify(cards) === JSON.stringify(SLUGS) ? add(G11, "PASS", "vaka incelemeleri vitrinin kilitli dörtlüsüyle birebir aynı: estate, clinic, law, logistics") : add(G11, "FAIL", `inceleme sektörleri (${slugs.join(",")}) vitrin kartlarıyla (${cards.join(",")}) ya da kilitli dörtlüyle uyuşmuyor`);
+    JSON.stringify(slugs) === JSON.stringify(SLUGS) && JSON.stringify(cards) === JSON.stringify(SLUGS) ? add(G11, "PASS", "vaka incelemeleri vitrinin kilitli üçlüsüyle birebir aynı: estate, clinic, law") : add(G11, "FAIL", `inceleme sektörleri (${slugs.join(",")}) vitrin kartlarıyla (${cards.join(",")}) ya da kilitli üçlüyle uyuşmuyor`);
     const KEYS = ["scenario", "c1", "c2", "c3", "s1", "s2", "s3", "i1", "i2", "i3", "m1", "m2", "m3", "note"];
     const COMMON = ["kicker", "specimen", "briefLabel", "navLabel", "challengeTitle", "challengeLead", "solutionTitle", "solutionLead", "integrationTitle", "integrationLead", "integrationNote", "impactTitle", "impactLead", "measuredTitle", "measuredLead", "tilePerformance", "tileLcp", "tileCls", "tileAudit", "metricCaption", "roiTitle", "roiText", "roi1Title", "roi1", "roi2Title", "roi2", "roi3Title", "roi3", "baselineLabel", "howTitle", "howText", "howLink", "ctaTitle", "ctaText", "back", "metaTitle", "metaDescription"];
     const missing = [];
     for (const l of PUBLIC_LOCALES) { const b = readJSON(`messages/${l}.json`).Breakdown ?? {}; for (const slug of SLUGS) for (const k of KEYS) if (!b[slug]?.[k]) missing.push(`${l}:${slug}.${k}`); for (const k of COMMON) if (!b[k]) missing.push(`${l}:${k}`); }
-    missing.length ? add(G11, "FAIL", `inceleme metni eksik (${missing.length}): ${missing.slice(0, 4).join(", ")}`) : add(G11, "PASS", `dört sektör × ${KEYS.length} metin ve ${COMMON.length} ortak metin, yedi dilde de var`);
+    missing.length ? add(G11, "FAIL", `inceleme metni eksik (${missing.length}): ${missing.slice(0, 4).join(", ")}`) : add(G11, "PASS", `üç sektör × ${KEYS.length} metin ve ${COMMON.length} ortak metin, yedi dilde de var`);
 
     // 2) Dört başlık sırasıyla: Challenge, Architectural solution, Integration & security, Measured impact (ve numune etiketi). Dördüncü başlık "Measured impact & ROI" idi; ROI ölçülmemiş bir getiri sözüydü, 22.10.2026'da (ADR 0035, düzeltme turu) kalktı.
     const en = readJSON("messages/en.json").Breakdown;
@@ -753,12 +753,12 @@ const G11 = "11. Vaka incelemeleri, Stüdyo, simülatörler ve bayraklar";
     const api = code("app/api/breakdown/route.ts"), page = code("app/[locale]/showcase/[slug]/page.tsx"), sitemap = code("app/sitemap.ts");
     /isBreakdownSlug\(slug\)/.test(api) && /isOpenLocale\(locale\)/.test(api) && /status:\s*404/.test(api) && /no-store/.test(api) && /default-src 'none'/.test(api) ? add(G11, "PASS", "/api/breakdown iki parametreyi de beyaz listeden geçirir (sektör ve yayındaki dil), 404 verir, önbelleğe girmez ve kilitli CSP gönderir") : add(G11, "FAIL", "/api/breakdown beyaz liste, 404, no-store ya da kilitli CSP eksik");
     /isOpenLocale\(locale\)\s*\|\|\s*!isBreakdownSlug\(slug\)|!isOpenLocale\(locale\)\s*\|\|\s*!isBreakdownSlug\(slug\)/.test(page) && /notFound\(\)/.test(page) && /hrefLang|languages/.test(page) && /canonical/.test(page) ? add(G11, "PASS", "inceleme sayfası: yayında olmayan dil ve bilinmeyen sektör 404, canonical ve hreflang var") : add(G11, "FAIL", "inceleme sayfası geçersiz dil/sektör için 404 vermiyor ya da canonical/hreflang yok");
-    /BREAKDOWN_SLUGS/.test(sitemap) && /OPEN_LOCALES/.test(sitemap) ? add(G11, "PASS", "site haritası her yayındaki dil için dört incelemeyi de listeliyor (yalnızca yayındaki diller)") : add(G11, "FAIL", "site haritası incelemeleri listelemiyor");
-    // 5b) 24.11.2026 (docs/adr/0038 bölüm 12): lojistik numunesi kurumsal katmandadır. Kart, footer bağlantısı, sayfa, API yanıtı ve site haritası girişi yalnızca SHOW_ENTERPRISE açıkken
-    //     (yukarıdaki dörtlü kilit FEATURE derlemesi için geçerli kalır); kapalıyken /showcase/logistics 301 ile vitrine gider ve başlık üç sektör sayar (Showcase.titleThree, yedi dilde).
-    const gateSrc = code("lib/breakdown.ts"), footerSrc = code("components/layout/Footer.tsx"), showSrc = code("components/sections/Showcase.tsx"), cfgSrc = read("next.config.mjs");
-    const logisticsGated = /SHOWN_BREAKDOWN_SLUGS[^;]*=\s*SHOW_ENTERPRISE\s*\?\s*BREAKDOWN_SLUGS\s*:\s*BREAKDOWN_SLUGS\.filter/.test(gateSrc) && /SHOWN_BREAKDOWN_SLUGS as readonly string\[\]\)\.includes\(value\)/.test(gateSrc) && /SHOWN_BREAKDOWN_SLUGS\.flatMap/.test(sitemap) && /CARDS\.filter\(\(\{ key \}\) => isBreakdownSlug\(key\)\)/.test(showSrc) && /t\('titleThree'\)/.test(showSrc) && /isBreakdownSlug\('logistics'\)/.test(footerSrc) && /source: '\/showcase\/logistics', destination: '\/#showcase', statusCode: 301/.test(cfgSrc) && /\/showcase\/logistics`, destination: '\/:locale#showcase', statusCode: 301/.test(cfgSrc) && PUBLIC_LOCALES.every((l) => typeof readJSON(`messages/${l}.json`).Showcase?.titleThree === "string");
-    logisticsGated ? add(G11, "PASS", "lojistik numunesi kurumsal katmanda: kart, footer bağlantısı, sayfa, API ve site haritası yalnızca SHOW_ENTERPRISE açıkken; kapalıyken /showcase/logistics 301 → vitrin ve üç sektörlü başlık yedi dilde (ADR 0038 bölüm 12)") : add(G11, "FAIL", "lojistik anahtara bağlı değil: lib/breakdown.ts SHOWN_BREAKDOWN_SLUGS / isBreakdownSlug, Showcase ve Footer süzgeci, next.config.mjs 301 kuralları ya da Showcase.titleThree (yedi dil) eksik");
+    /BREAKDOWN_SLUGS/.test(sitemap) && /OPEN_LOCALES/.test(sitemap) ? add(G11, "PASS", "site haritası her yayındaki dil için üç incelemeyi de listeliyor (yalnızca yayındaki diller)") : add(G11, "FAIL", "site haritası incelemeleri listelemiyor");
+    // 5b) Lojistik numunesi (ADR 0019; 24.11.2026'da kurumsal katmanla kapatıldı, ADR 0038 bölüm 12) 30.11.2026'da silindi (ADR 0039): kodda, klipte ve eşlemede
+    //     adı kalmaz, /showcase/logistics sabit 301 ile vitrine gider ve başlık üç sektör sayar (Showcase.titleThree, yedi dilde).
+    const cfgSrc = read("next.config.mjs"), showSrc = code("components/sections/Showcase.tsx");
+    const logisticsGone = !/logistics/.test(code("lib/breakdown.ts")) && !/logistics/.test(code("lib/clips.ts")) && !/logistics/.test(showSrc) && !/logistics/.test(code("components/layout/Footer.tsx")) && !exists("public/media/clips/logistics-2.mp4") && !exists("remotion/scenes/Logistics.tsx") && /source: '\/showcase\/logistics', destination: '\/#showcase', statusCode: 301/.test(cfgSrc) && /t\('titleThree'\)/.test(showSrc) && PUBLIC_LOCALES.every((l) => readJSON(`messages/${l}.json`).Showcase?.titleThree);
+    logisticsGone ? add(G11, "PASS", "lojistik numunesi silindi (ADR 0039): kod, klip, sahne ve eşlemede adı yok; /showcase/logistics sabit 301 → vitrin; üç sektörlü başlık yedi dilde") : add(G11, "FAIL", "lojistik izi kalmış ya da /showcase/logistics 301 kuralı / Showcase.titleThree eksik");
 
     // 6) Diyalog: yerel <dialog>, Esc/Geri/arka plan, odak geri döner, Lenis durur; tıklama yakalama aşamasında alınır; kart bağlantısı gerçek <a href>.
     const dialog = code("components/sections/BreakdownDialog.tsx"), host = code("components/sections/BreakdownHost.tsx"), smooth = code("lib/enhance/smooth-scroll.ts"), showcase = code("components/sections/Showcase.tsx");
@@ -806,29 +806,29 @@ ${read("lib/cinema/core.ts")}`, tokens = read("lib/motion/tokens.ts"), css = rea
     const flagsCheck = spawnSync(process.execPath, ["scripts/build-flags.mjs", "--check"], { cwd: ROOT, encoding: "utf8" });
     flagsCheck.status === 0 ? add(G11, "PASS", "app/flags.css üreticisiyle (scripts/build-flags.mjs) aynı") : add(G11, "FAIL", "app/flags.css üreticisinden sapmış: npm run flags:build", (flagsCheck.stderr || flagsCheck.stdout || "").trim());
 
-    // 10) Sahne videoları: beş yatay film 1920 × 1080, üç dikey sürüm 1080 × 1350 (bölüm 23; lojistik Remotion --scale=1.5), posterler tembel <img>; şampanya dışında yeni renk yok.
+    // 10) Sahne videoları: dört yatay film 1920 × 1080, üç dikey sürüm 1080 × 1350 (bölüm 23), posterler tembel <img>; şampanya dışında yeni renk yok.
     const webp = (f) => { const b = fs.readFileSync(abs(f)); const t = b.toString("ascii", 12, 16); return t === "VP8 " ? [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff] : t === "VP8L" ? [1 + (((b[22] & 0x3f) << 8) | b[21]), 1 + (((b[24] & 0x0f) << 10) | (b[23] << 2) | ((b[22] & 0xc0) >> 6))] : t === "VP8X" ? [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)] : [0, 0]; };
     const mp4 = (f) => { const b = fs.readFileSync(abs(f)); const at = b.indexOf("tkhd"); if (at < 0) return [0, 0]; const v = b[at + 4]; const o = at + (v === 1 ? 92 : 80); return [b.readUInt32BE(o) / 65536, b.readUInt32BE(o + 4) / 65536]; };
     const wrong = [];
     // Dikey -m-5 dosyaları 1080×1350'dir (telefon vitrini için teslim, bölüm 23): beklenen boyut artık ada bağlıdır; bu, eski 1920×1080
     // sabitinin gevşetilmesi değil, yeni teslimin kendi sayısal kapısıdır (yanlış boyutlu bir dikey dosya da burada yakalanır).
-    const CLIP_DIMS = { "estate-5": [1920, 1080], "clinic-5": [1920, 1080], "law-5": [1920, 1080], "logistics-2": [1920, 1080], "monolith-5": [1920, 1080], "estate-m-5": [1080, 1350], "clinic-m-5": [1080, 1350], "law-m-5": [1080, 1350] };
+    const CLIP_DIMS = { "estate-5": [1920, 1080], "clinic-5": [1920, 1080], "law-5": [1920, 1080], "monolith-5": [1920, 1080], "estate-m-5": [1080, 1350], "clinic-m-5": [1080, 1350], "law-m-5": [1080, 1350] };
     for (const [name, want] of Object.entries(CLIP_DIMS)) {
       for (const [f, size] of [[`public/media/clips/${name}.webp`, webp(`public/media/clips/${name}.webp`)], [`public/media/clips/${name}.mp4`, mp4(`public/media/clips/${name}.mp4`)]]) if (size[0] !== want[0] || size[1] !== want[1]) wrong.push(`${f} ${size.join("x")} (beklenen ${want.join("x")})`);
     }
-    wrong.length ? add(G11, "FAIL", `klip ya da poster çözünürlüğü tutmuyor: ${wrong.slice(0, 4).join("; ")}`) : add(G11, "PASS", "beş yatay film 1920×1080, üç dikey sürüm 1080×1350 (MP4 ve WebP başlıklarından okundu; ADR 0038 bölüm 23)");
-    /SCALE\s*=\s*\{[^}]*estate:\s*1\.5[^}]*clinic:\s*1\.5[^}]*law:\s*1\.5[^}]*logistics:\s*1\.5/.test(read("scripts/render-film.mjs")) ? add(G11, "PASS", "render betiği dört sektör sahnesini --scale=1.5 ile işliyor (sahne koordinatları değişmeden)") : add(G11, "FAIL", "scripts/render-film.mjs sektör sahneleri için ölçek 1,5 taşımıyor");
+    wrong.length ? add(G11, "FAIL", `klip ya da poster çözünürlüğü tutmuyor: ${wrong.slice(0, 4).join("; ")}`) : add(G11, "PASS", "dört yatay film 1920×1080, üç dikey sürüm 1080×1350 (MP4 ve WebP başlıklarından okundu; ADR 0038 bölüm 23)");
+    /SCALE\s*=\s*\{[^}]*estate:\s*1\.5[^}]*clinic:\s*1\.5[^}]*law:\s*1\.5/.test(read("scripts/render-film.mjs")) ? add(G11, "PASS", "render betiği üç sektör sahnesini --scale=1.5 ile işliyor (sahne koordinatları değişmeden)") : add(G11, "FAIL", "scripts/render-film.mjs sektör sahneleri için ölçek 1,5 taşımıyor");
     const sv = code("components/media/SceneVideo.tsx");
     /loading="lazy"/.test(sv) && !/\bposter=/.test(sv) ? add(G11, "PASS", "klip görüntüsü tembel <img> (video poster'ı sayfa yüklenirken indirilirdi); video preload=none") : add(G11, "FAIL", "SceneVideo hâlâ poster= kullanıyor ya da tembel <img> yok");
-    // 27.11.2026 (docs/adr/0038 bölüm 23): beş yayın filmi sahibin teslim ettiği -5 (logistics -2) adlarını taşır (lib/clips.ts eşler);
+    // 27.11.2026 (docs/adr/0038 bölüm 23): dört yayın filmi sahibin teslim ettiği -5 adlarını taşır (lib/clips.ts eşler; logistics-2 30.11.2026'da silindi, ADR 0039);
     //     aşılmış her ad depoda yoktur (bir haftalık /media önbelleği eski filmi gösterirdi).
     const clipsSrc = code("lib/clips.ts");
-    const deliveredClips = [["estate", "estate-5"], ["clinic", "clinic-5"], ["law", "law-5"], ["monolith", "monolith-5"], ["logistics", "logistics-2"]];
-    const superseded = ["estate", "clinic", "law", "monolith", "logistics", "monolith-2", "estate-2", "clinic-2", "law-2", "monolith-3", "estate-3", "clinic-3", "law-3", "monolith-4", "estate-4", "clinic-4", "law-4"];
+    const deliveredClips = [["estate", "estate-5"], ["clinic", "clinic-5"], ["law", "law-5"], ["monolith", "monolith-5"]];
+    const superseded = ["estate", "clinic", "law", "monolith", "logistics", "logistics-2", "monolith-2", "estate-2", "clinic-2", "law-2", "monolith-3", "estate-3", "clinic-3", "law-3", "monolith-4", "estate-4", "clinic-4", "law-4"];
     const mapped =
       deliveredClips.every(([scene, file]) => new RegExp(`${scene}:\\s*'${file}'`).test(clipsSrc) && ["mp4", "webm", "webp"].every((e) => exists(`public/media/clips/${file}.${e}`))) &&
       superseded.every((name) => ["mp4", "webm", "webp"].every((e) => !exists(`public/media/clips/${name}.${e}`)));
-    mapped && /clipSrc\(name, 'webp'\)/.test(sv) && /clipSrc\(name, 'mp4'\)/.test(sv) && /clipSrc\(name, 'webm'\)/.test(sv) && !/media\/clips\/\$\{name\}/.test(sv) ? add(G11, "PASS", "beş film sahibin teslim ettiği -5/-2 dosyalarından oynar (lib/clips.ts eşlemesi, SceneVideo clipSrc); aşılmış on yedi ad depoda yok (ADR 0038 bölüm 12, 14, 15, 19, 21, 22, 23)") : add(G11, "FAIL", "klip eşlemesi eksik: lib/clips.ts estate -> estate-5, clinic -> clinic-5, law -> law-5, monolith -> monolith-5, logistics -> logistics-2, SceneVideo clipSrc, yeni dosyalar var ve aşılmış adlar yok olmalı");
+    mapped && /clipSrc\(name, 'webp'\)/.test(sv) && /clipSrc\(name, 'mp4'\)/.test(sv) && /clipSrc\(name, 'webm'\)/.test(sv) && !/media\/clips\/\$\{name\}/.test(sv) ? add(G11, "PASS", "dört film sahibin teslim ettiği -5 dosyalarından oynar (lib/clips.ts eşlemesi, SceneVideo clipSrc); aşılmış on sekiz ad depoda yok (ADR 0038 bölüm 12, 14, 15, 19, 21, 22, 23)") : add(G11, "FAIL", "klip eşlemesi eksik: lib/clips.ts estate -> estate-5, clinic -> clinic-5, law -> law-5, monolith -> monolith-5 -> logistics-2, SceneVideo clipSrc, yeni dosyalar var ve aşılmış adlar yok olmalı");
     // Kaynak kaydı: yayındaki filmlerin ne olduğu, dikey sürümler ve kullanımdan kalkan fotoğrafların adresi/fotoğrafçısı depoda durur (brief 24-27.11.2026).
     const mediaSources = exists("docs/media-sources.md") ? read("docs/media-sources.md") : "";
     ["estate-5", "clinic-5", "law-5", "monolith-5", "estate-m-5", "clinic-m-5", "law-m-5"].every((f) => mediaSources.includes(f)) && /unsplash\.com\/photos\//.test(mediaSources) ? add(G11, "PASS", "docs/media-sources.md yayındaki filmleri, dikey sürümleri ve kullanımdan kalkan fotoğraf kaynaklarını (adres ve fotoğrafçı) kayıt altında tutuyor") : add(G11, "FAIL", "docs/media-sources.md yok, yayındaki klipleri (-5 adları ve dikey -m-5 sürümleri) saymıyor ya da fotoğraf adresi taşımıyor");

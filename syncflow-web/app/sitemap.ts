@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { OPEN_LOCALES } from '@/i18n/launch';
 import { LOCALE_LABELS, routing, type AppLocale } from '@/i18n/routing';
-import { type BreakdownSlug, breakdownPath, SHOWN_BREAKDOWN_SLUGS } from '@/lib/breakdown';
+import { BREAKDOWN_SLUGS, type BreakdownSlug, breakdownPath } from '@/lib/breakdown';
 import { withLocale } from '@/lib/i18n-paths';
 import { SITE_URL } from '@/lib/site';
 import { SPECIMEN_SLUGS, specimenPath } from '@/lib/specimens';
@@ -28,9 +28,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     alternates: { languages },
   }));
 
-  // The breakdowns of this build (lib/breakdown.ts): since docs/adr/0038 section 12 the logistics one is listed only while SHOW_ENTERPRISE is on (off, next.config.mjs
-  // answers its addresses with a 301 to the showcase).
-  const breakdowns = SHOWN_BREAKDOWN_SLUGS.flatMap((slug) => {
+  // The three breakdowns (lib/breakdown.ts; the logistics one was deleted with the enterprise layer, docs/adr/0039: its addresses answer a fixed 301 to the showcase).
+  const breakdowns = BREAKDOWN_SLUGS.flatMap((slug) => {
     const alternates = {
       languages: {
         ...Object.fromEntries(OPEN_LOCALES.map((locale) => [LOCALE_LABELS[locale].hreflang, breakdownUrl(slug, locale)])),

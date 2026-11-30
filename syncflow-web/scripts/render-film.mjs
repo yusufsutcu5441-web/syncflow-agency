@@ -9,7 +9,7 @@
  * language. The site serves these as static files and ships no Remotion code (docs/adr/0003, 0006).
  * Since 25.11.2026 NONE of the shipped films is a bare render of these compositions (docs/adr/0038 sections 21-23). As of section 23 the
  * shipped files are the owner-delivered -5 versions (estate-5.*, clinic-5.*, law-5.*: concept-site recordings; monolith-5.*: a three.js
- * render made outside the repo) plus the section-22 logistics regrade (logistics-2.*) and three portrait -m-5 recordings (lib/clips.ts).
+ * render made outside the repo) plus three portrait -m-5 recordings (lib/clips.ts). The logistics scene was deleted on 30.11.2026 (docs/adr/0039).
  * Rendering a scene here writes bare-name files that nothing serves and the checks require to be absent; a render that is meant to ship
  * must land on the page ground #1c1915 and take a NEW versioned name first (grade it if it was not produced on that ground).
  *
@@ -33,12 +33,12 @@ const outDir = join(root, 'public', 'media', 'clips');
 const { version } = JSON.parse(readFileSync(join(root, 'node_modules', 'remotion', 'package.json'), 'utf8'));
 
 // Mirrors remotion/config.ts (kept in plain JS here so this script needs no TypeScript runtime).
-const CLIPS = ['monolith', 'estate', 'clinic', 'law', 'logistics'];
-const POSTER_FRAME = { monolith: 36, estate: 120, clinic: 70, law: 90, logistics: 70 };
+const CLIPS = ['monolith', 'estate', 'clinic', 'law'];
+const POSTER_FRAME = { monolith: 36, estate: 120, clinic: 70, law: 90 };
 // The compositions are drawn at 1280 x 720; --scale renders them larger without touching a coordinate. Every scene is rendered at 1.5
 // (1920 x 1080). The architecture monolith was the exception until 24.11.2026 (docs/adr/0038 section 15): it stayed at 1 and shipped at
 // 1280 x 720, which made the site's "every scene at 1920 x 1080" sentence need a parenthesis. It renders at 1.5 now, like the rest.
-const SCALE = { monolith: 1.5, estate: 1.5, clinic: 1.5, law: 1.5, logistics: 1.5 };
+const SCALE = { monolith: 1.5, estate: 1.5, clinic: 1.5, law: 1.5 };
 
 /** Frames go through PNG, not the default JPEG, so thin lines and small text reach the encoder undamaged. */
 const COMMON = ['--muted', '--overwrite', '--image-format=png', '--log=error'];
@@ -67,11 +67,11 @@ if (args.includes('--studio')) process.exit(cli(['studio', 'remotion/index.ts'],
 
 mkdirSync(outDir, { recursive: true });
 // A plain run renders NOTHING since the warm-anthracite move (docs/adr/0038 sections 22-23): every shipped film is a versioned file produced
-// on (or graded to) the page ground (estate-5, clinic-5, law-5, monolith-5, logistics-2, plus the portrait -m-5 trio), and the checks require
+// on (or graded to) the page ground (estate-5, clinic-5, law-5, monolith-5, plus the portrait -m-5 trio), and the checks require
 // every bare scene name to be absent from the repository, so a default render would only write files that nothing serves. Render a scene on
 // purpose with --only=<name> (the scenes are untouched in remotion/scenes; a fresh render must land on #1c1915 and take a NEW versioned name
 // before it can ship).
-const NOT_SHIPPED = ['estate', 'clinic', 'law', 'monolith', 'logistics'];
+const NOT_SHIPPED = ['estate', 'clinic', 'law', 'monolith'];
 const targets = CLIPS.filter((name) => (only ? name === only : !NOT_SHIPPED.includes(name)));
 if (targets.length === 0 && only) {
   console.error(`No scene matches --only=${only}. Choose one of: ${CLIPS.join(', ')}`);

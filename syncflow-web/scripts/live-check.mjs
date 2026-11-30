@@ -13,8 +13,6 @@
  * It expects the release the host was built with (docs/adr/0035-sales-ready-release.md). Run it with the same values as the host's environment:
  *   EXPECT_LOCALES                  public languages (default "en,tr"; the seven capital centres are "en,tr,ar,de,fr,es,zh")
  *   NEXT_PUBLIC_CONTACT_EMAIL       the mailbox the host was built with, to check every mail link goes to it (optional)
- *   NEXT_PUBLIC_SHOW_ENTERPRISE     "true" when the host still shows the enterprise layer (default: the studio-only site of docs/adr/0038-studio-only-site.md: no simulators,
- *                                   no "Outbound pilot" band, /pilot, /outbound and /specimens/fail-safe-queue answer 301 to the home page)
  */
 import { Resolver } from 'node:dns/promises';
 import tls from 'node:tls';
@@ -24,8 +22,6 @@ const { hostname: HOST, origin: ORIGIN } = new URL(BASE);
 const LANG_META = { en: ['/', 'ltr', 'en'], tr: ['/tr', 'ltr', 'tr'], ar: ['/ar', 'rtl', 'ar'], de: ['/de', 'ltr', 'de'], fr: ['/fr', 'ltr', 'fr'], es: ['/es', 'ltr', 'es'], zh: ['/zh', 'ltr', 'zh-Hans'] };
 const OPEN = (process.env.EXPECT_LOCALES ?? 'en,tr').split(',').map((s) => s.trim()).filter(Boolean);
 const CLOSED = [...Object.keys(LANG_META), 'ja'].filter((l) => !OPEN.includes(l));
-const flagOn = (value) => value === 'true' || value === '1';
-const ENTERPRISE_ON = flagOn(process.env.NEXT_PUBLIC_SHOW_ENTERPRISE);
 const CONTACT = (process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? '').trim();
 const results = [];
 const say = (level, name, detail = '') => {
@@ -172,15 +168,13 @@ for (const p of ['/privacy', '/imprint', '/robots.txt', '/sitemap.xml', '/.well-
 for (const code of CLOSED) await expect(`${code} is not public`, `/${code}`, 404);
 // One home page, the breakdowns (docs/adr/0020) and one architectural R&D specimen (docs/adr/0032, studio-site) per public language.
 // /outbound and /pilot are deleted pages (docs/adr/0039): their addresses answer a fixed 301 to the home page of their language in every build.
-// Since docs/adr/0038 the enterprise layer is a release switch. ON: everything above as before. OFF (the studio-only site): one specimen page per language (studio-site, the Lighthouse evidence),
-// and the fail-safe-queue specimen answers a 301 to the home page of its language.
-// Since docs/adr/0038 section 12 the logistics breakdown is part of that layer too: four breakdowns with the switch on, three (estate, clinic, law) on the shipped site, where
-// /showcase/logistics answers a 301 to the showcase of its language.
+// The enterprise layer was deleted on 30.11.2026 (docs/adr/0039): one specimen page per language (studio-site, the Lighthouse evidence), three breakdowns (estate, clinic, law);
+// the fail-safe-queue specimen answers a fixed 301 to the home page of its language and /showcase/logistics to the showcase of its language.
 const SPEC_LIVE = ['studio-site'];
-const SLUGS_LIVE = ENTERPRISE_ON ? ['estate', 'clinic', 'law', 'logistics'] : ['estate', 'clinic', 'law'];
+const SLUGS_LIVE = ['estate', 'clinic', 'law'];
 // The clip file of a sector (lib/clips.ts): since docs/adr/0038 section 23 the shipped files are the owner-delivered -5 versions, produced
 // directly on the page's #1c1915 ground (new names because /media is cached for a week).
-const CLIP_FILE = { estate: 'estate-5', clinic: 'clinic-5', law: 'law-5', logistics: 'logistics-2' };
+const CLIP_FILE = { estate: 'estate-5', clinic: 'clinic-5', law: 'law-5' };
 // 24.11.2026 (docs/adr/0038 section 12): the estate film shows neither Istanbul nor the Bosphorus, so the card says "above the water" and no city, strait or district
 // name may appear on the home pages or the estate breakdown pages (the Arabic, Chinese and Japanese spellings are in the list for the seven-language build).
 const PLACE_WORDS = /Bosph|Bospor|Boğaz|Bogaz|Bósforo|Bosforo|البوسفور|博斯普鲁斯|ボスポラス|Istanbul|İstanbul|Estambul|إسطنبول|伊斯坦布尔|イスタンブール/i;
@@ -196,16 +190,16 @@ await expect(`sitemap lists the ${OPEN.length} languages, the ${OPEN.length * SL
   }
   for (const l of CLOSED) await expect(`/${l}/pilot is still not public`, `/${l}/pilot`, 404);
 }
-if (!ENTERPRISE_ON) {
+{
   const sitemapText = await (await get('/sitemap.xml')).text();
-  say(!/fail-safe-queue<\/loc>|\/showcase\/logistics<\/loc>/.test(sitemapText) ? 'PASS' : 'FAIL', 'the sitemap lists neither the fail-safe-queue specimen nor /showcase/logistics (docs/adr/0038 section 12)');
+  say(!/fail-safe-queue<\/loc>|\/showcase\/logistics<\/loc>/.test(sitemapText) ? 'PASS' : 'FAIL', 'the sitemap lists neither the fail-safe-queue specimen nor /showcase/logistics (deleted, docs/adr/0039)');
   const moved = [['/specimens/fail-safe-queue', '/'], ['/showcase/logistics', '/#showcase'], ...(OPEN.includes('tr') ? [['/tr/specimens/fail-safe-queue', '/tr'], ['/tr/showcase/logistics', '/tr#showcase']] : [])];
   for (const [from, to] of moved) {
     const res = await get(from);
     const location = (res.headers.get('location') ?? '').replace(ORIGIN, '');
     say(res.status === 301 && location === to ? 'PASS' : 'FAIL', `${from} answers 301 to ${to}`, `-> ${res.status || res.error} ${location}`);
   }
-  await expect('/api/breakdown?slug=logistics is 404 while the switch is off (docs/adr/0038 section 12)', '/api/breakdown?slug=logistics&locale=en', 404);
+  await expect('/api/breakdown?slug=logistics is 404 (the logistics breakdown was deleted, docs/adr/0039)', '/api/breakdown?slug=logistics&locale=en', 404);
 }
 // What a visitor reads on the host (docs/adr/0035): the mail links go to the one configured mailbox, the legal pages carry no placeholder or draft banner
 // while the form is off (the long KVKK / GDPR draft belongs to the form), and no amount shows while prices are hidden.
@@ -251,15 +245,11 @@ if (!ENTERPRISE_ON) {
   const text = html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
   const cards = [...html.matchAll(/<article[^>]*\bid="(show-[a-z]+)"/g)].map((m) => m[1]);
   const CARD_IDS = SLUGS_LIVE.map((slug) => `show-${slug}`);
-  say(cards.join(',') === CARD_IDS.join(',') ? 'PASS' : 'FAIL', ENTERPRISE_ON ? 'the showcase has the four cards (estate, clinic, law, logistics)' : 'the showcase has the three studio cards (estate, clinic, law) and no logistics card (docs/adr/0038 section 12)', cards.join(', ') || `-> ${res.status || res.error}`);
-  say((ENTERPRISE_ON ? text.includes('Four industries.') && /href="\/#show-logistics"/.test(html) : text.includes('Three industries.') && !text.includes('Four industries.') && !/href="\/#show-logistics"/.test(html)) ? 'PASS' : 'FAIL', ENTERPRISE_ON ? 'the showcase headline counts four industries and the footer links the logistics card' : 'the showcase headline counts three industries and the footer has no logistics link (docs/adr/0038 section 12)');
+  say(cards.join(',') === CARD_IDS.join(',') ? 'PASS' : 'FAIL', 'the showcase has the three studio cards (estate, clinic, law) and no logistics card (deleted, docs/adr/0039)', cards.join(', ') || `-> ${res.status || res.error}`);
+  say(text.includes('Three industries.') && !text.includes('Four industries.') && !/href="\/#show-logistics"/.test(html) ? 'PASS' : 'FAIL', 'the showcase headline counts three industries and the footer has no logistics link (docs/adr/0038 section 12, 0039)');
   say(!PLACE_WORDS.test(text) ? 'PASS' : 'FAIL', 'the home page claims no location for the estate card: no Bosphorus, Istanbul or district name (docs/adr/0038 section 12)', text.match(PLACE_WORDS)?.[0] ?? '');
   say(!/Fail-Safe Enterprise Automation|Deep Enterprise Integrations|Salesforce|HubSpot|Oracle|\bSAP\b|Zero-Trust Security Flow/.test(text) ? 'PASS' : 'FAIL', 'the architecture section is the front end only: no enterprise column, no vendor names, no zero-trust card (docs/adr/0038; deleted, docs/adr/0039)');
   say(!/data-pilot-note/.test(html) && !/href="\/(pilot|outbound)\b/.test(html) && !/Outbound pilot/i.test(text) ? 'PASS' : 'FAIL', 'the home page has no "Outbound pilot" band and no link to /pilot or /outbound (deleted, docs/adr/0039)');
-  for (const [ext, type] of [['mp4', 'video/mp4'], ['webm', 'video/webm'], ['webp', 'image/webp']]) {
-    const clip = await get(`/media/clips/logistics-2.${ext}`, { headers: { range: 'bytes=0-0' } });
-    say([200, 206].includes(clip.status) && (clip.headers.get('content-type') ?? '').startsWith(type) ? 'PASS' : 'FAIL', `/media/clips/logistics-2.${ext} is served as ${type} (the warm regrade, docs/adr/0038 section 22)`, `-> ${clip.status || clip.error} ${clip.headers.get('content-type') ?? ''}`);
-  }
 }
 // The case-study layer (docs/adr/0020): the Studio section, both simulators drawn idle, the four breakdown links, SVG flags (no emoji), the 28
 // breakdown pages (one per specimen and language, each with its four parts and the specimen note) and the breakdown API. Read-only GETs;
@@ -307,7 +297,7 @@ if (!ENTERPRISE_ON) {
     if (!([200, 206].includes(clip.status) && (clip.headers.get('content-type') ?? '').startsWith(type) && total >= min)) sizes.push(`${file}.${ext} ${clip.status} ${total}`);
   }
   say(sizes.length === 0 ? 'PASS' : 'FAIL', `the ${SLUGS.length} 1080p sector clips (mp4, webm, webp) are served with the right type and a 1080p-sized body`, sizes.slice(0, 3).join(', '));
-  for (const name of ['estate', 'clinic', 'law', 'monolith', 'logistics', 'monolith-2', 'estate-2', 'clinic-2', 'law-2', 'monolith-3', 'estate-3', 'clinic-3', 'law-3', 'monolith-4', 'estate-4', 'clinic-4', 'law-4']) for (const ext of ['mp4', 'webm', 'webp']) await expect(`the old ${name} clip name is gone (docs/adr/0038 sections 12, 14, 15, 19, 21, 22 and 23: every replaced film carries a new name)`, `/media/clips/${name}.${ext}`, 404);
+  for (const name of ['estate', 'clinic', 'law', 'monolith', 'logistics', 'logistics-2', 'monolith-2', 'estate-2', 'clinic-2', 'law-2', 'monolith-3', 'estate-3', 'clinic-3', 'law-3', 'monolith-4', 'estate-4', 'clinic-4', 'law-4']) for (const ext of ['mp4', 'webm', 'webp']) await expect(`the old ${name} clip name is gone (docs/adr/0038 sections 12, 14, 15, 19, 21, 22 and 23: every replaced film carries a new name)`, `/media/clips/${name}.${ext}`, 404);
   // The architecture monolith is not a sector card, so the loop above does not reach it: its new files are checked here.
   for (const [ext, type] of [['mp4', 'video/mp4'], ['webm', 'video/webm'], ['webp', 'image/webp']]) {
     const res = await get(`/media/clips/monolith-5.${ext}`, { headers: { range: 'bytes=0-0' } });
