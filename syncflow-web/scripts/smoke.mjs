@@ -543,16 +543,22 @@ check('the old contact endpoint is gone (404)', (await get('/api/contact')).stat
 section('Retired briefing route: /api/briefing must not exist');
 {
   const methods = await Promise.all(['GET', 'HEAD', 'OPTIONS', 'PUT', 'PATCH', 'DELETE'].map(async (method) => [method, (await get('/api/briefing', { method })).status]));
-  check('the briefing API does not exist: GET, HEAD, OPTIONS, PUT, PATCH and DELETE answer 404', methods.every(([, status]) => status === 404), methods.map(([m, s]) => `${m} ${s}`).join(' '));
+  // A path with no route: Next answers 404 to every method except OPTIONS, which gets its generic 400 (no handler to negotiate with); the same as /api/<anything>.
+  check('the briefing API does not exist: GET, HEAD, PUT, PATCH and DELETE answer 404 and OPTIONS the framework’s 400 for a path with no route', methods.every(([m, s]) => s === 404 || (m === 'OPTIONS' && s === 400)), methods.map(([m, s]) => `${m} ${s}`).join(' '));
   const posted = await fetchOnce(`${BASE}/api/briefing`, { method: 'POST', headers: { 'content-type': 'application/json', origin: ORIGIN, 'x-forwarded-for': uniqueIp() }, body: '{"name":"Jane Doe"}' });
   check('POST /api/briefing answers 404 even from the same origin with a body (nothing is validated, verified or delivered)', posted.status === 404);
   check('the 404 is never cached', (await get('/api/briefing')).headers.get('cache-control') === 'no-store');
 }
 
-// File names, not scene names: since docs/adr/0038 section 23 the five referenced films are the owner-delivered -5 versions (three
-// concept-site recordings, a three.js monolith, both produced on the page's #1c1915 ground) plus the section-22 logistics regrade, and
-// the repo also ships three PORTRAIT 1080x1350 recordings (-m-5) that are staged for the phone showcase — served, but referenced by
-// nothing yet. New names on every replacement because /media is cached for a week.
+/* ── Scene videos ─────────────────────────────────────────────────────────────────────────────────── */
+section('Scene videos (docs/adr/0003, 0006)');
+const mediaTypes = { mp4: 'video/mp4', webm: 'video/webm', webp: 'image/webp' };
+let mediaOk = true;
+let mediaDetail = '';
+// File names, not scene names: since docs/adr/0038 section 23 the four referenced films are the owner-delivered -5 versions (three
+// concept-site recordings and a three.js monolith, all produced on the page's #1c1915 ground), and the repo also ships three PORTRAIT 1080x1350
+// recordings (-m-5) that are staged for the phone showcase: served, but referenced by nothing yet. New names on every replacement because /media is
+// cached for a week. The logistics film (logistics-2) was deleted with its breakdown on 30.11.2026 (docs/adr/0039).
 const CLIP_FILES = ['monolith-5', 'estate-5', 'clinic-5', 'law-5', 'estate-m-5', 'clinic-m-5', 'law-m-5'];
 for (const name of CLIP_FILES) {
   for (const [ext, type] of Object.entries(mediaTypes)) {
