@@ -129,6 +129,16 @@ if zh_gaps:
     sys.exit(1)
 print('OK: the Chinese share card font covers the card text.')
 
+# The Latin cards (en tr de fr es): Bodoni Moda 400 upright and italic for the headline, Jost 400 for the subtitle and the domain, cut by
+# scripts/build-og-latin-fonts.py from the site's own files; every character of the three strings must be in all three.
+latin_fonts = {name: set(TTFont(os.path.join(root, 'assets', name)).getBestCmap()) for name in ('og-bodoni-moda-400.ttf', 'og-bodoni-moda-400-italic.ttf', 'og-jost-400.ttf')}
+latin_gaps = sorted({(name, ch, locale) for locale in ('en', 'tr', 'de', 'fr', 'es') for text in card_strings(locale) + ['syncflow.agency'] for ch in text if not ch.isspace() and ch != '*' for name, cmap in latin_fonts.items() if ord(ch) not in cmap})
+if latin_gaps:
+    for name, ch, locale in latin_gaps:
+        print('NOT COVERED by %s: %r U+%04X (%s; rebuild: python scripts/build-og-latin-fonts.py)' % (name, ch, ord(ch), locale))
+    sys.exit(1)
+print('OK: the Latin share card fonts (Bodoni Moda 400 upright and italic, Jost 400) cover the card text of en tr de fr es.')
+
 with open(os.path.join(root, 'assets', 'og-ar.json'), encoding='utf-8') as handle:
     recorded = json.load(handle)['sha256']
 current = hashlib.sha256('\n'.join(card_strings('ar')).encode('utf-8')).hexdigest()

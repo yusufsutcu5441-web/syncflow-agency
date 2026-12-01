@@ -1,6 +1,6 @@
 # ADR 0026: Arapça ve Çince paylaşım kartları kendi dilinde
 
-- **Durum:** Uygulandı, 17.10.2026.
+- **Durum:** Uygulandı, 17.10.2026. **Ek, 01.12.2026 (docs/adr/0040, sahibin kararı):** kartlar D3 görünümünde: taş zemin, sağda hero fotoğrafı (`assets/og-s1.jpg`), Latin başlık Bodoni Moda 400 (vurgu sözcüğü italik, vurgu rengi), alt başlık ve alan adı Jost 400 (`scripts/build-og-latin-fonts.py` sitenin kendi dosyalarından keser); Çince başlık Noto Sans SC alt kümesiyle aynı zeminde; Arapça PNG Amiri + IBM Plex Sans Arabic ile aynı görünümde yeniden çizildi; `v=6`. Inter Display statik dosyası silindi.
 - **Karar:** sahibin isteği ("dil kontrolünü yap") sırasında bulunan bir eksik: WhatsApp, LinkedIn, X ve iMessage önizlemelerindeki kart (`/og`), Arapça ve Çince sayfalar için **İngilizce** çiziliyordu. Gerekçe eski kodda yazılıydı: kartı çizen satori'ye verilen yazı tipi (Inter Display) Arapça ve Han karakterlerini içermiyor, kutu basardı. Orta Doğu (Dubai) ve Asya pazarları siteyi ilk bu önizlemelerle görür; sayfa metni (`og:title`, `og:description`) kendi dilinde, görseli ise İngilizce olmak, ve görselin `alt` metninin görselde olmayan bir dilde yazılı olması tutarsızdı.
 
 ## Ne yapıldı

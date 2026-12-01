@@ -15,7 +15,7 @@ import { BreakdownHost } from './BreakdownHost';
  * foot line at the bottom, over the photograph (S2, S3, S4). Under the card its number and sector, the "concept study" tag, and the one real
  * link, the architectural breakdown of that sector (/showcase/<slug>), which components/sections/BreakdownHost.tsx upgrades into a dialog over
  * this page (it finds the card's link from the overlay through data-breakdown-card). No client, no measurement and no promise is written over a
- * photograph: the frame words are the concept's own.
+ * photograph: the frame words are the concept's own. Each photograph says what it shows (Showcase.<slug>.photoAlt, owner's decision 01.12.2026).
  */
 const CARDS: readonly { slug: BreakdownSlug; photo: PhotoName; sector: 'sectorEstate' | 'sectorClinic' | 'sectorLaw'; name: string }[] = [
   { slug: 'estate', photo: 'S2', sector: 'sectorEstate', name: 'KIYI' },
@@ -40,6 +40,8 @@ export async function Showcase() {
         <p className="lead mt-6 max-w-[34em]" data-enter="">
           {t('subtitle')}
         </p>
+        {/* On a phone the cards are a sideways strip (app/globals.css): the hint is shown there only. */}
+        <p className="work-strip-hint text-micro text-muted">{t('stripLabel')}</p>
 
         <ol className="work-grid">
           {cards.map((card, index) => {
@@ -50,7 +52,7 @@ export async function Showcase() {
               <li key={card.slug} id={`show-${card.slug}`} className="work-card" data-breakdown-card="" data-enter="">
                 <article className="work-frame" data-card={card.slug}>
                   <div className="work-photo">
-                    <Photo name={card.photo} alt="" sizes="(min-width: 64rem) 30vw, (min-width: 48rem) 45vw, 100vw" className="work-img" />
+                    <Photo name={card.photo} alt={t(`${card.slug}.photoAlt`)} sizes="(min-width: 64rem) 30vw, (min-width: 48rem) 45vw, 100vw" className="work-img" />
                   </div>
                   <div className="work-top label" aria-hidden="true">
                     <span className="work-name">{card.name}</span>

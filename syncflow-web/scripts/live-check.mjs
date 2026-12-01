@@ -211,6 +211,11 @@ await expect(`sitemap lists the ${OPEN.length} languages, the ${OPEN.length * SL
   const targets = [...new Set(mailTargets(html))];
   say(targets.length > 0 && (!CONTACT || targets.every((t) => t === CONTACT)) ? 'PASS' : 'FAIL', 'the home page carries mail links, all to the one configured address (NEXT_PUBLIC_CONTACT_EMAIL)', targets.join(', ') || 'no mailto link at all: the variable is missing on the host?');
   say(/subject=Free%20site%20analysis%20request/.test(html) ? 'PASS' : 'FAIL', 'the free site analysis request is on the page (subject "Free site analysis request"; "audit" until prototype D3, docs/adr/0040 §7b)');
+  {
+    const tr = await get('/tr?m=us');
+    const trHtml = tr.status === 200 ? await tr.text() : '';
+    say(trHtml.includes('?subject=%C3%9Ccretsiz%20site%20analizi%20talebi&amp;body=Site%20adresi%3A%0D%0A%0D%0AEn%20%C3%B6nemli%20konu%20%28h%C4%B1z%20%2F%20SEO%20%2F%20mobil%20%2F%20yeniden%20tasar%C4%B1m%29%3A%0D%0A') || trHtml.includes('?subject=%C3%9Ccretsiz%20site%20analizi%20talebi&body=Site%20adresi%3A%0D%0A%0D%0AEn%20%C3%B6nemli%20konu%20%28h%C4%B1z%20%2F%20SEO%20%2F%20mobil%20%2F%20yeniden%20tasar%C4%B1m%29%3A%0D%0A') ? 'PASS' : 'FAIL', 'the Turkish page carries the analysis request in Turkish (subject "Ücretsiz site analizi talebi", prompts "Site adresi:" and "En önemli konu (hız / SEO / mobil / yeniden tasarım):"; owner, 01.12.2026)');
+  }
   say(/[$€₺£]\s?\d|\d\s?[$€₺£]/.test(visible(html)) ? 'FAIL' : 'PASS', 'no price: no amount in the text of the home page (the price base was deleted, docs/adr/0039)');
   say(/<section[^>]*id="briefing"/.test(html) || /<form\b/.test(html) ? 'FAIL' : 'PASS', 'no briefing section and no form on the home page (the form was deleted, docs/adr/0039)');
   {

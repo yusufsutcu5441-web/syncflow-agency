@@ -36,7 +36,8 @@
     "scroll": "مرّر",
     "pending": "قيد القياس",
     "measured": "قيس في {date} · {tool} · {profile}",
-    "primaryCta": "اطلب تحليلًا مجانيًا"
+    "primaryCta": "اطلب تحليلًا مجانيًا",
+    "photoAlt": "Pale travertine wall in soft daylight"
   },
   "Film": {
     "label": "عرض سينمائي",
@@ -106,7 +107,8 @@
       "frameName": "RESIDENCES",
       "frameLinks": "المجموعة · استفسار",
       "frameLine": "عناوين لا تحتاج أن ترفع صوتها.",
-      "frameFoot": "معاينات خاصة بموعد مسبق"
+      "frameFoot": "معاينات خاصة بموعد مسبق",
+      "photoAlt": "Glass and stone villa among palms at dusk"
     },
     "clinic": {
       "tag": "العيادات الخاصة",
@@ -117,7 +119,8 @@
       "frameName": "THE CLINIC",
       "frameLinks": "Physicians · Enquire",
       "frameLine": "A reception that is composed, never a sales floor.",
-      "frameFoot": "Consultations by appointment"
+      "frameFoot": "Consultations by appointment",
+      "photoAlt": "Ceramic cups and folded linen on an oak table by a window"
     },
     "law": {
       "tag": "القانون التجاري والاستشارات",
@@ -128,7 +131,8 @@
       "frameName": "THE PRACTICE",
       "frameLinks": "Practice · Enquire",
       "frameLine": "Discretion is the first thing a client reads.",
-      "frameFoot": "Confidential enquiries by appointment"
+      "frameFoot": "Confidential enquiries by appointment",
+      "photoAlt": "An old library: shelves of leather-bound books and a desk in warm light"
     },
     "breakdown": "التحليل المعماري",
     "breakdownFor": "التحليل المعماري: {sector}",
@@ -185,7 +189,8 @@
     "auditNote": "تحليل مكتوب لموقعكم الحالي. مجاني وبلا أي التزام.",
     "title": "اسمٌ هو العمل نفسه يستحق بيتًا يُبنى *كالعمارة.*",
     "sub": "هادئ، دقيق، ولا يُنسى بسهولة. وكل ما عدا ذلك ضجيج.",
-    "whatsappCta": "راسلنا عبر واتساب"
+    "whatsappCta": "راسلنا عبر واتساب",
+    "photoAlt": "Window light falling across a plaster wall"
   },
   "Technical": {
     "label": "تفاصيل تقنية",

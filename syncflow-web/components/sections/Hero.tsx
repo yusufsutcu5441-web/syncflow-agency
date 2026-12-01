@@ -12,18 +12,19 @@ import { CONTACT_EMAIL, SECTION_IDS } from '@/lib/site';
  * The hero of prototype D3 (docs/adr/0040 §7.1): a full-width photograph (S1, the only eager image: it is the largest contentful paint),
  * a soft dark veil rising from the foot so the text reads on it (the contrast is measured, not assumed: scripts/browser-flow.mjs), and on the
  * left the eyebrow, the two-line headline with its italic accent word, the lead and the two actions. Everything is plain server markup; the
- * one-time settle of the photograph and the rise of the headline lines are CSS keyframes (M2) that reduced motion switches off.
+ * one-time settle of the photograph and the rise of the headline lines are CSS keyframes (M2) that reduced motion switches off. The photograph
+ * says what it shows (Hero.photoAlt, owner's decision 01.12.2026); only the veil is hidden from assistive technology.
  */
 export async function Hero() {
   const [t, locale] = await Promise.all([getTranslations('Hero'), getLocale() as Promise<AppLocale>]);
   const write = writeHref();
-  const analysis = auditHref() ?? write;
+  const analysis = auditHref(locale) ?? write;
 
   return (
     <section id="top" className="hero" aria-labelledby="hero-title">
-      <div className="hero-photo" aria-hidden="true">
-        <Photo name="S1" phone="S1-m" alt="" sizes="100vw" priority className="hero-img" />
-        <div className="hero-veil" />
+      <div className="hero-photo">
+        <Photo name="S1" phone="S1-m" alt={t('photoAlt')} sizes="100vw" priority className="hero-img" />
+        <div className="hero-veil" aria-hidden="true" />
       </div>
 
       <div className="container-x hero-copy">

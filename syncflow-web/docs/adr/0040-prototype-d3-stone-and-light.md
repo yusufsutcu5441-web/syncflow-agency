@@ -96,14 +96,31 @@ yalnız CSS ile sakin hareket; ana sayfada betik yok; teknik okuma ayrı sayfada
   390 px), `faz2` grubu 14 (fotoğraf hattı ve defter, palet tek kaynak, ana sayfada betik yok, hareket kapıları, glif denetimi, "analysis").
 - Değişen kurallar (kural, eski, yeni, neden): `strateji/site-yama/PROTOTIP-NOTLARI.md` §"Test değişiklikleri". Hiçbir test yalnız kodu silindi
   diye çıkmadı: eski ana sayfa bölümlerini okuyan her denetim `/teknik`'i okur.
-- Lighthouse mührü (`lib/metrics.ts`) bu aşamada yazılmadı; laboratuvar sayıları (3 koşu, şarjda, benchmarkIndex ile) raporda.
+- Lighthouse mührü (`lib/metrics.ts`) bu aşamada yazılmadı; laboratuvar sayıları raporda. 01.12.2026: üç koşu protokolü bu makinede
+  tamamlanamadı (Lighthouse 13.6 + Chrome 158 koşuların ~3/4'ünde `NO_NAVSTART`, canlı sitede de; sayfa nedeni elendi); sahibin kararıyla
+  bu makinede tekrar koşulmadı, mühür canlıda ayrı ölçümle. LCP öğesi hero paragrafı olarak kalır (sahibin kararı).
 
 ## Sonuçlar ve açık kalanlar
 
 - Chrome, görünümü bütünüyle kaplayan bir fotoğrafı LCP adayı saymaz: ölçülen LCP öğesi hero'nun lead paragrafıdır (fotoğraf aynı karede
   çizilir, LCP bütçesi tutar). Brief'in "LCP öğesi hero fotoğrafı" kuralı bu haliyle Chrome'un sezgisiyle çelişir; karar sahibin.
-- Telefon sayfa yüksekliği (brief'in 88 px bölüm boşluğuyla) raporda; eski brief'in ≤ 6.500 px hedefi D3'ün boşluk kuralına yenildi.
-- Paylaşım kartı (`app/og`) hâlâ Inter Display ve eski zemin; vurgu işaretleri temizlendi, metin yeni başlıktır (S4 aşaması).
+- Telefon sayfa yüksekliği: ≤ 6.500 px hedefi korundu (sahibin kararı, 01.12.2026), en uzun iki bölüm kısaltıldı. Kartlar telefonda yana
+  kayan, yapışan bir şerit (`.work-grid` 47.99rem altı: flex, `scroll-snap-type: x mandatory`, kart %82; 4:5 ve her sözcük korunur, bir kart
+  ve sonrakinin kenarı görünür, başlığın altında "yana kaydırın" ipucu; en yakın kaydırıcı şerit olduğundan kartın kaydırmalı girişi etkisiz
+  kalır, kart düz durur) ve süreç kutusunda rakam başlığın yanında (`.process-box` 24/20 px dolgu). 390 px'te tr 6.134 / en 6.278 px
+  (önce 7.456 / 7.706). Dar kartta üst etiket fotoğrafın en parlak yerine geldi (ölçüldü 4,44:1): kartın üst perdesi %86 → %94, en düşük
+  kutu 390 px'te 5,62:1.
+- Paylaşım kartı (`app/og`, `v=6`, 01.12.2026): taş zemin, sağda hero fotoğrafı (`assets/og-s1.jpg`, S1'in sağ parçası), başlık Bodoni Moda
+  400 (vurgu sözcüğü italik, vurgu rengi), alt başlık ve alan adı Jost 400. Latin yüzler `scripts/build-og-latin-fonts.py` ile sitenin kendi
+  woff2 dosyalarından statik kesilir (15 / 18 / 10 KB), Çince başlık Noto Sans SC alt kümesiyle aynı zeminde, Arapça PNG Amiri + IBM Plex
+  Sans Arabic ile yeniden çizildi (`scripts/render-og-card-ar.mjs`). Inter Display statik dosyası silindi; faz2'nin app/og muafiyetleri
+  kalktı (palet ve yüz kuralları kartı da kapsar), check-fonts Latin kart kapsamasını sınar. Kart PNG'si fotoğraflı olduğundan ~840 KB.
+- Analiz postası (sahibin kararı, 01.12.2026): Türkçe sayfada konu "Ücretsiz site analizi talebi", gövde "Site adresi:" ve "En önemli konu
+  (hız / SEO / mobil / yeniden tasarım):" (`lib/mailto.ts` `AUDIT_TEXT` + `auditText(locale)`, `auditHref(locale)`); kapalı diller İngilizce.
+  ADR 0035 §5'e ek not; birim test, smoke, live-check ve faz2 G13/G14 iki çifti de sınar.
+- Fotoğraf alt metinleri (sahibin kararı, 01.12.2026): hero, üç kart ve kapanış fotoğrafı ne gösterdiğini söyler (`Hero.photoAlt`,
+  `Showcase.<slug>.photoAlt`, `Closing.photoAlt`; tr Türkçe, kapalı diller İngilizce); perde `aria-hidden`, sarmalayıcı değil. /teknik
+  posterleri `alt=""` kalır.
 - Remotion sahneleri ve `scripts/build-fonts.py` Inter'e göre durur (filmler işlenmiş; bu aşamada dokunulmadı).
 - Bodoni italik latin dosyası (53 KB) tek vurgu sözcüğü için iner; daha küçük bir italik alt kümesi S1'de değerlendirilir.
 - Sonraki aşamalar (brief §12): S1 fotoğraf cilası, S2 hero video döngüsü, S3 mobil ince ayar, S4 /teknik giydirmesi, S5 ar/ru açılışı, S6

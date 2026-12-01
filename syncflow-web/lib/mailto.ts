@@ -11,11 +11,21 @@
  *    ? & # % or = cannot change the shape of the link.
  *
  * The free site analysis request (docs/adr/0035-sales-ready-release.md; "audit" became "analysis" everywhere on 30.11.2026, docs/adr/0040 §7b): the subject and
- * the two prompts of the body are English on purpose, the inbox is
- * read in English whatever language the page is in. Only the button label is translated (Contact.auditCta).
+ * the two prompts of the body are English for every language but Turkish, where they are Turkish (owner's decision, 01.12.2026): the inbox is
+ * read in English and in Turkish, and the closed languages keep the English text. Only the button label is translated (Contact.auditCta);
+ * `auditText` picks the pair for a page's language.
  */
-export const AUDIT_SUBJECT = 'Free site analysis request';
-export const AUDIT_BODY = 'Website URL:\n\nWhat matters most (speed / SEO / mobile / redesign):\n';
+export const AUDIT_TEXT = {
+  en: { subject: 'Free site analysis request', body: 'Website URL:\n\nWhat matters most (speed / SEO / mobile / redesign):\n' },
+  tr: { subject: 'Ücretsiz site analizi talebi', body: 'Site adresi:\n\nEn önemli konu (hız / SEO / mobil / yeniden tasarım):\n' },
+} as const;
+/** The English pair: the default, and every language that is not Turkish. */
+export const AUDIT_SUBJECT = AUDIT_TEXT.en.subject;
+export const AUDIT_BODY = AUDIT_TEXT.en.body;
+/** The subject and the prompts of the analysis request in the page's language: Turkish on the Turkish page, English everywhere else. */
+export function auditText(locale: string): { subject: string; body: string } {
+  return locale === 'tr' ? AUDIT_TEXT.tr : AUDIT_TEXT.en;
+}
 
 
 const encode = (text: string): string => encodeURIComponent(text).replace(/[!'()*]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);

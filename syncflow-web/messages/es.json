@@ -36,7 +36,8 @@
     "scroll": "Desplazar",
     "pending": "por medir",
     "measured": "Medido el {date} · {tool} · {profile}",
-    "primaryCta": "Request a free analysis"
+    "primaryCta": "Request a free analysis",
+    "photoAlt": "Pale travertine wall in soft daylight"
   },
   "Film": {
     "label": "Showreel cinematográfico",
@@ -106,7 +107,8 @@
       "frameName": "RESIDENCES",
       "frameLinks": "Collection · Enquire",
       "frameLine": "Addresses that do not need to shout.",
-      "frameFoot": "Private viewings by appointment"
+      "frameFoot": "Private viewings by appointment",
+      "photoAlt": "Glass and stone villa among palms at dusk"
     },
     "clinic": {
       "tag": "Clínicas privadas",
@@ -117,7 +119,8 @@
       "frameName": "THE CLINIC",
       "frameLinks": "Physicians · Enquire",
       "frameLine": "A reception that is composed, never a sales floor.",
-      "frameFoot": "Consultations by appointment"
+      "frameFoot": "Consultations by appointment",
+      "photoAlt": "Ceramic cups and folded linen on an oak table by a window"
     },
     "law": {
       "tag": "Derecho corporativo y asesoría",
@@ -128,7 +131,8 @@
       "frameName": "THE PRACTICE",
       "frameLinks": "Practice · Enquire",
       "frameLine": "Discretion is the first thing a client reads.",
-      "frameFoot": "Confidential enquiries by appointment"
+      "frameFoot": "Confidential enquiries by appointment",
+      "photoAlt": "An old library: shelves of leather-bound books and a desk in warm light"
     },
     "breakdown": "Análisis arquitectónico",
     "breakdownFor": "Análisis arquitectónico: {sector}",
@@ -185,7 +189,8 @@
     "auditNote": "Un análisis escrito de su sitio actual. Gratuito y sin compromiso.",
     "title": "A name that is the business deserves a house built like *architecture.*",
     "sub": "Silent, exact, and not easily forgotten. Everything else is noise.",
-    "whatsappCta": "Write on WhatsApp"
+    "whatsappCta": "Write on WhatsApp",
+    "photoAlt": "Window light falling across a plaster wall"
   },
   "Technical": {
     "label": "Detalles técnicos",

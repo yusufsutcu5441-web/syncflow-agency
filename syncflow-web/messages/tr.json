@@ -36,7 +36,8 @@
     "scroll": "Kaydır",
     "pending": "ölçülecek",
     "measured": "Ölçüm {date} · {tool} · {profile}",
-    "primaryCta": "Ücretsiz analiz isteyin"
+    "primaryCta": "Ücretsiz analiz isteyin",
+    "photoAlt": "Yumuşak gün ışığında açık renk traverten duvar"
   },
   "Film": {
     "label": "Sinematik tanıtım filmi",
@@ -106,7 +107,8 @@
       "frameName": "REZİDANSLAR",
       "frameLinks": "Koleksiyon · Bilgi al",
       "frameLine": "Gürültü yapması gerekmeyen adresler.",
-      "frameFoot": "Randevuyla özel gezi"
+      "frameFoot": "Randevuyla özel gezi",
+      "photoAlt": "Alacakaranlıkta palmiyeler arasında cam ve taş bir villa"
     },
     "clinic": {
       "tag": "Özel klinikler",
@@ -117,7 +119,8 @@
       "frameName": "KLİNİK",
       "frameLinks": "Hekimler · Bilgi al",
       "frameLine": "Sakin bir karşılama; satış alanı değil.",
-      "frameFoot": "Randevuyla görüşme"
+      "frameFoot": "Randevuyla görüşme",
+      "photoAlt": "Pencere kenarındaki meşe masada seramik fincanlar ve katlanmış keten"
     },
     "law": {
       "tag": "Kurumsal hukuk ve danışmanlık",
@@ -128,7 +131,8 @@
       "frameName": "BÜRO",
       "frameLinks": "Çalışma alanları · Bilgi al",
       "frameLine": "Bir müşterinin ilk okuduğu şey ketumluktur.",
-      "frameFoot": "Randevuyla gizli görüşme"
+      "frameFoot": "Randevuyla gizli görüşme",
+      "photoAlt": "Eski bir kütüphane: deri ciltli kitap rafları ve sıcak ışıkta bir masa"
     },
     "breakdown": "Mimari inceleme",
     "breakdownFor": "Mimari inceleme: {sector}",
@@ -185,7 +189,8 @@
     "auditNote": "Mevcut sitenizin yazılı analizi. Ücretsiz, bağlayıcı değil.",
     "title": "Adı işin kendisi olan birine, *mimari* gibi kurulmuş bir ev yakışır.",
     "sub": "Sessiz, kesin ve kolay unutulmayan. Gerisi gürültüdür.",
-    "whatsappCta": "WhatsApp’tan yaz"
+    "whatsappCta": "WhatsApp’tan yaz",
+    "photoAlt": "Sıva duvara düşen pencere ışığı"
   },
   "Technical": {
     "label": "Teknik ayrıntılar",

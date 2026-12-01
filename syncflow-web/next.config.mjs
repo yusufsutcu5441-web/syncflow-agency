@@ -55,7 +55,7 @@ const nextConfig = {
   // inserts its own rules block INTO it. CLAUDE.md is the project contract (written by hand), so keep it untouched.
   agentRules: false,
   // The OG image route reads this font with fs; tell the file tracer so serverless deployments ship it.
-  outputFileTracingIncludes: { '/og': ['./assets/og-inter-display-600.ttf', './assets/og-noto-sans-sc-700.otf', './assets/og-ar.png'] },
+  outputFileTracingIncludes: { '/og': ['./assets/og-bodoni-moda-400.ttf', './assets/og-bodoni-moda-400-italic.ttf', './assets/og-jost-400.ttf', './assets/og-noto-sans-sc-700.otf', './assets/og-s1.jpg', './assets/og-ar.png'] },
   // `ANALYZE=1 npm run build` emits source maps so bundle contents can be inspected (npm run analyze).
   productionBrowserSourceMaps: process.env.ANALYZE === '1',
   // Lets a browser on 127.0.0.1 use the dev server (HMR/websocket). No effect in production.

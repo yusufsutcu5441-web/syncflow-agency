@@ -102,8 +102,8 @@ else {
   literalHex.length ? add(G2, "FAIL", `globals.css içinde ham renk kodu (tek kaynak lib/palette.ts): ${literalHex.slice(0, 5).join(", ")}`) : add(G2, "PASS", "globals.css'te ham renk kodu yok: her renk bir token ya da token karışımı (color-mix)");
   const oldFamily = /#(?:1c1915|23201c|2b2620|f4eee3|d4c5a9|d8c29d)\b|rgb\(\s*(?:28 25 21|244 238 227|43 38 32|212 197 169)\b/i;
   const oldHits = [abs(css), ...walk(abs("app"), [".tsx", ".ts", ".css"]), ...walk(abs("components"), [".tsx", ".ts"]), ...walk(abs("lib"), [".ts", ".tsx"])]
-    .filter((f) => !rel(f).endsWith("lib/palette.ts") && !rel(f).endsWith("app/palette.css") && !rel(f).endsWith("lib/brand-paths.ts") && !/^app\/og\//.test(rel(f)) && oldFamily.test(stripComments(fs.readFileSync(f, "utf8")))).map(rel);
-  oldHits.length ? add(G2, "FAIL", `eski palet (grafit/platin/şampanya) kodda kaldı: ${oldHits.slice(0, 5).join(", ")}`) : add(G2, "PASS", "eski grafit/platin/şampanya kodları kodda yok (marka paketinin iki dolgusu lib/brand-paths.ts'te durur, sayfada currentColor; paylaşım kartı app/og bu aşamada dokunulmadı, docs/adr/0040)");
+    .filter((f) => !rel(f).endsWith("lib/palette.ts") && !rel(f).endsWith("app/palette.css") && !rel(f).endsWith("lib/brand-paths.ts") && oldFamily.test(stripComments(fs.readFileSync(f, "utf8")))).map(rel);
+  oldHits.length ? add(G2, "FAIL", `eski palet (grafit/platin/şampanya) kodda kaldı: ${oldHits.slice(0, 5).join(", ")}`) : add(G2, "PASS", "eski grafit/platin/şampanya kodları kodda yok (marka paketinin iki dolgusu lib/brand-paths.ts'te durur, sayfada currentColor; paylaşım kartı app/og da paletten çizer, 01.12.2026)");
   for (const role of ["ground", "surface", "line", "ink", "muted", "accent", "slab", "slab-ink", "slab-muted", "slab-accent", "film"]) /--color-/.test(c) && read("app/palette.css").includes(`--color-${role}:`) ? add(G2, "PASS", `token --color-${role} tanımlı`) : add(G2, "FAIL", `token --color-${role} app/palette.css'te yok`);
   /--tracking-display:\s*-0\.005em/.test(c) ? add(G2, "PASS", "display tracking -0.005em (Bodoni Moda: bir Didone sıkı dizilmez, docs/adr/0040 §3.2)") : add(G2, "FAIL", "--tracking-display -0.005em değil");
   /\[lang=['"]?ar['"]?\][^{]*\{[^}]*(?:--tracking|letter-spacing)/.test(c) || /:lang\(ar\)[^{]*\{[^}]*(?:--tracking|letter-spacing)/.test(c)
@@ -163,7 +163,7 @@ else {
     : add(G2, "PASS", "saf siyah ve saf beyaz yok (CSS, bileşenler, OG kartı, Remotion sahneleri)");
 
   // Yazı tipi (docs/adr/0040 §3.2): Bodoni Moda (başlık, sayı, italik vurgu; opsz) + Jost (metin ve arayüz), fontsource paketlerinden kendi sunucumuzdan, latin + latin-ext,
-  // her ağırlık için ölçülmüş yedek yüz (size-adjust + ascent/descent-override), font-display: swap. Inter Display yalnız paylaşım kartının statik dosyasında kaldı (bu aşamada dokunulmadı).
+  // her ağırlık için ölçülmüş yedek yüz (size-adjust + ascent/descent-override), font-display: swap. Inter Display hiçbir yerde kalmadı: paylaşım kartı da Bodoni Moda + Jost (assets/og-*.ttf, scripts/build-og-latin-fonts.py, 01.12.2026).
   /@font-face\s*\{[^}]*font-family:\s*['"]Bodoni Moda['"][^}]*font-weight:\s*400\s+900/.test(c) && /@font-face\s*\{[^}]*font-family:\s*['"]Bodoni Moda['"][^}]*font-style:\s*italic/.test(c)
     ? add(G2, "PASS", "@font-face 'Bodoni Moda' (400-900, dik ve italik) tanımlı") : add(G2, "FAIL", "@font-face 'Bodoni Moda' (font-weight 400 900, italik yüz) eksik");
   /@font-face\s*\{[^}]*font-family:\s*['"]Jost['"][^}]*font-weight:\s*100\s+900/.test(c) ? add(G2, "PASS", "@font-face 'Jost' (100-900) tanımlı") : add(G2, "FAIL", "@font-face 'Jost' font-weight 100 900 ile tanımlı değil");
@@ -177,7 +177,7 @@ else {
   // Latin faces swap (the page opens in the measured fallback and the swap moves nothing: browser-flow "d3"); the closed Arabic draft's faces are optional
   // (a swap in a right-to-left page moves every box whose width changes, and Arabic shaping defeats a single size-adjust: ADR 0040 §2).
   faces.every((f) => (/Amiri|IBM Plex Sans Arabic/.test(f) ? /font-display:\s*optional/.test(f) : /font-display:\s*swap/.test(f))) ? add(G2, "PASS", `${faces.length} yüklü yüz: Latin yüzler font-display: swap, Arapça taslağın yüzleri optional (RTL'de genişlik değişimi kutuyu oynatır)`) : add(G2, "FAIL", "swap olmayan Latin yüz ya da optional olmayan Arapça yüz var");
-  const fontFiles = ["public/fonts/bodoni-moda-latin-v1.woff2", "public/fonts/bodoni-moda-latin-ext-v1.woff2", "public/fonts/bodoni-moda-latin-italic-v1.woff2", "public/fonts/bodoni-moda-latin-ext-italic-v1.woff2", "public/fonts/jost-latin-v1.woff2", "public/fonts/jost-latin-ext-v1.woff2", "public/fonts/jost-cyrillic-v1.woff2", "public/fonts/amiri-arabic-v1.woff2", "public/fonts/ibm-plex-sans-arabic-400-v1.woff2", "public/fonts/ibm-plex-sans-arabic-500-v1.woff2", "public/fonts/OFL-amiri.txt", "public/fonts/OFL-ibm-plex-sans-arabic.txt", "assets/og-inter-display-600.ttf"];
+  const fontFiles = ["public/fonts/bodoni-moda-latin-v1.woff2", "public/fonts/bodoni-moda-latin-ext-v1.woff2", "public/fonts/bodoni-moda-latin-italic-v1.woff2", "public/fonts/bodoni-moda-latin-ext-italic-v1.woff2", "public/fonts/jost-latin-v1.woff2", "public/fonts/jost-latin-ext-v1.woff2", "public/fonts/jost-cyrillic-v1.woff2", "public/fonts/amiri-arabic-v1.woff2", "public/fonts/ibm-plex-sans-arabic-400-v1.woff2", "public/fonts/ibm-plex-sans-arabic-500-v1.woff2", "public/fonts/OFL-amiri.txt", "public/fonts/OFL-ibm-plex-sans-arabic.txt", "assets/og-bodoni-moda-400.ttf", "assets/og-bodoni-moda-400-italic.ttf", "assets/og-jost-400.ttf"];
   const lostFonts = fontFiles.filter((f) => !exists(f));
   lostFonts.length ? add(G2, "FAIL", `yazı tipi dosyası yok: ${lostFonts.join(", ")}`) : add(G2, "PASS", "Bodoni Moda (latin, latin-ext, italik) ve Jost (latin, latin-ext, kiril) dosyaları ile paylaşım kartının dosyası var");
   // Paylaşım kartları (docs/adr/0026): Çince kart istek anında Noto Sans SC alt kümesiyle, Arapça kart tarayıcıda bir kez çizilmiş PNG olarak sunulur;
@@ -186,7 +186,7 @@ else {
     const cardFiles = ["assets/og-noto-sans-sc-700.otf", "assets/og-ar.png", "assets/og-ar.json"];
     const lostCards = cardFiles.filter((f) => !exists(f));
     const cfg = exists("next.config.mjs") ? read("next.config.mjs") : "";
-    const traced = ["og-inter-display-600.ttf", "og-noto-sans-sc-700.otf", "og-ar.png"].filter((f) => !cfg.includes(f));
+    const traced = ["og-bodoni-moda-400.ttf", "og-bodoni-moda-400-italic.ttf", "og-jost-400.ttf", "og-noto-sans-sc-700.otf", "og-s1.jpg", "og-ar.png"].filter((f) => !cfg.includes(f));
     lostCards.length === 0 && traced.length === 0
       ? add(G2, "PASS", "Arapça (PNG) ve Çince (Noto Sans SC alt kümesi) paylaşım kartı dosyaları var ve /og işleviyle paketleniyor (outputFileTracingIncludes)")
       : add(G2, "FAIL", `paylaşım kartı dosyası yok ya da işlevle paketlenmiyor: ${[...lostCards, ...traced.map((f) => `${f} (next.config.mjs)`)].join(", ")}`);
@@ -205,9 +205,9 @@ else {
     ? add(G2, "PASS", "public/fonts/OFL-inter.txt Inter lisansı (paylaşım kartının statik yazı tipi için)") : add(G2, "FAIL", "public/fonts/OFL-inter.txt yok ya da Inter OFL metnini taşımıyor (paylaşım kartı onu kullanır)");
   {
     const oldFaces = [...walk(abs("app"), [".tsx", ".ts", ".css"]), ...walk(abs("components"), [".tsx", ".ts"]), ...walk(abs("lib"), [".ts", ".tsx"]), ...walk(abs("remotion"), [".tsx", ".ts"])]
-      .filter((f) => !/^(?:app\/og\/|remotion\/)/.test(rel(f)) && /Instrument (?:Sans|Serif)|Cabinet Grotesk|Inter Display|instrument-s(?:ans|erif)|cabinet-grotesk|inter-display/.test(stripComments(fs.readFileSync(f, "utf8")))).map(rel)
+      .filter((f) => !/^remotion\//.test(rel(f)) && /Instrument (?:Sans|Serif)|Cabinet Grotesk|Inter Display|instrument-s(?:ans|erif)|cabinet-grotesk|inter-display/.test(stripComments(fs.readFileSync(f, "utf8")))).map(rel)
       .concat(exists("public/fonts") ? fs.readdirSync(abs("public/fonts")).filter((n) => /^(?:instrument|cabinet)/i.test(n)).map((n) => `public/fonts/${n}`) : []);
-    oldFaces.length ? add(G2, "FAIL", `eski yazı tipi izi (docs/adr/0040: Bodoni Moda + Jost; Inter yalnız paylaşım kartında ve Remotion sahnelerinde, bu aşamada dokunulmadı): ${oldFaces.slice(0, 4).join(", ")}`) : add(G2, "PASS", "Instrument Sans/Serif, Cabinet Grotesk ve Inter Display izi kalmadı (kod, CSS; paylaşım kartı ve Remotion hariç)");
+    oldFaces.length ? add(G2, "FAIL", `eski yazı tipi izi (docs/adr/0040: Bodoni Moda + Jost; Inter yalnız Remotion sahnelerinde): ${oldFaces.slice(0, 4).join(", ")}`) : add(G2, "PASS", "Instrument Sans/Serif, Cabinet Grotesk ve Inter Display izi kalmadı (kod, CSS, paylaşım kartı; Remotion hariç)");
   }
 
   // Syne (docs/adr/0014): yalnızca film bölüm sözcükleri, büyük harf, 400-800.
@@ -950,8 +950,8 @@ const G13 = "13. Satışa hazır sürüm (ADR 0035)";
       : add(G13, "FAIL", `kodda yazılı e-posta adresi var ya da lib/site.ts NEXT_PUBLIC_CONTACT_EMAIL'ı okumuyor: ${hardcoded.join(", ")}`);
     // 4) Çağrı bağlantıları: denetim çağrısının konusu ve gövdesi istendiği gibi; tek kodlayıcı lib/mailto.ts (satır sonları %0D%0A, RFC 6068) ve birim testi var.
     const contact = code("lib/contact.ts"), mailto = code("lib/mailto.ts");
-    /AUDIT_SUBJECT = 'Free site analysis request'/.test(mailto) && /AUDIT_BODY = 'Website URL:\\n\\nWhat matters most \(speed \/ SEO \/ mobile \/ redesign\):\\n'/.test(mailto) && /replace\(\/\\r\\n\|\\r\|\\n\/g, '\\r\\n'\)/.test(mailto) && /buildMailto\(CONTACT_EMAIL/.test(contact) && ["en", "tr"].every((l) => (readJSON(`messages/${l}.json`).Contact?.auditCta ?? "").length > 0)
-      ? add(G13, "PASS", "ücretsiz site analizi çağrısı: konu 'Free site analysis request' (docs/adr/0040 §7b), gövde 'Website URL:' ve 'What matters most (speed / SEO / mobile / redesign):'; EN ve TR etiketi var; bağlantıyı tek kodlayıcı kurar ve gövdenin satır sonları %0D%0A olur")
+    /en: \{ subject: 'Free site analysis request', body: 'Website URL:\\n\\nWhat matters most \(speed \/ SEO \/ mobile \/ redesign\):\\n' \}/.test(mailto) && /tr: \{ subject: 'Ücretsiz site analizi talebi', body: 'Site adresi:\\n\\nEn önemli konu \(hız \/ SEO \/ mobil \/ yeniden tasarım\):\\n' \}/.test(mailto) && /return locale === 'tr' \? AUDIT_TEXT\.tr : AUDIT_TEXT\.en/.test(mailto) && /auditText\(locale\)/.test(contact) && /replace\(\/\\r\\n\|\\r\|\\n\/g, '\\r\\n'\)/.test(mailto) && /buildMailto\(CONTACT_EMAIL/.test(contact) && ["en", "tr"].every((l) => (readJSON(`messages/${l}.json`).Contact?.auditCta ?? "").length > 0)
+      ? add(G13, "PASS", "ücretsiz site analizi çağrısı: EN konu 'Free site analysis request', gövde 'Website URL:' ve 'What matters most (speed / SEO / mobile / redesign):'; TR konu 'Ücretsiz site analizi talebi', gövde 'Site adresi:' ve 'En önemli konu (hız / SEO / mobil / yeniden tasarım):' (sahip, 01.12.2026); kapalı diller İngilizce; EN ve TR etiketi var; bağlantıyı tek kodlayıcı kurar ve gövdenin satır sonları %0D%0A olur")
       : add(G13, "FAIL", "analiz çağrısının konusu, gövdesi, CRLF kodlaması ya da EN/TR etiketi eksik");
     exists("tests/delivery/mailto.test.mjs") && /\['lib', 'mailto'\]/.test(read("scripts/delivery-verify.mjs"))
       ? add(G13, "PASS", "mailto kodlayıcısının birim testi var ve `npm run delivery:verify` onu koşar (tam href, %0D%0A, yedi özel karakter, adres kodlaması)")
@@ -1022,7 +1022,7 @@ const G14 = "14. Prototip D3: fotoğraflar, hareket, yazı tipleri (ADR 0040)";
   py.error ? add(G14, "WARN", "python yok: scripts/check-fonts.py (glif denetimi) bu makinede koşmadı") : py.status === 0 ? add(G14, "PASS", "yazı tipi dosyaları glif denetiminden geçti (scripts/check-fonts.py)") : add(G14, "FAIL", "glif denetimi başarısız (scripts/check-fonts.py)", (py.stdout + py.stderr).trim().split("\n").slice(-3).join(" | "));
   const offerWords = [];
   for (const l of ["en", "tr"]) for (const [k, v] of Object.entries(flat(readJSON(`messages/${l}.json`)))) if (typeof v === "string" && /site audit|free audit|audit request|site denetimi|ücretsiz denetim/i.test(v)) offerWords.push(`${l}:${k}`);
-  /AUDIT_SUBJECT = 'Free site analysis request'/.test(code("lib/mailto.ts")) && offerWords.length === 0 ? add(G14, "PASS", "teklifin adı her yerde 'analysis' (posta konusu dahil); EN/TR metinlerde 'site audit' yok (brief §7b/2)") : add(G14, "FAIL", `'audit' kalıntısı: ${offerWords.slice(0, 4).join(", ") || "lib/mailto.ts konusu"}`);
+  /subject: 'Free site analysis request'/.test(code("lib/mailto.ts")) && /subject: 'Ücretsiz site analizi talebi'/.test(code("lib/mailto.ts")) && offerWords.length === 0 ? add(G14, "PASS", "teklifin adı her yerde 'analysis' (posta konusu dahil); EN/TR metinlerde 'site audit' yok (brief §7b/2)") : add(G14, "FAIL", `'audit' kalıntısı: ${offerWords.slice(0, 4).join(", ") || "lib/mailto.ts konusu"}`);
 }
 
 /* ───────── 7) Build (isteğe bağlı) ───────── */

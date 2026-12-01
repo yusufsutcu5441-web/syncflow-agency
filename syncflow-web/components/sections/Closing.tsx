@@ -1,4 +1,4 @@
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { AccentText } from '@/components/ui/AccentText';
 import { Arrow } from '@/components/ui/Arrow';
 import { Photo } from '@/components/ui/Photo';
@@ -11,11 +11,12 @@ import { CopyEmail } from './CopyEmail';
  * so the text never competes with the picture (the contrast over it is measured, scripts/browser-flow.mjs). The one primary action keeps
  * the rule the page always had: WhatsApp when an address is configured (NEXT_PUBLIC_WHATSAPP_URL), the analysis mail otherwise; whichever
  * is not primary becomes the quiet second action. The address is printed as text with a copy button, and LinkedIn or Instagram appear
- * only when configured (lib/site.ts SOCIAL): nothing is invented.
+ * only when configured (lib/site.ts SOCIAL): nothing is invented. The photograph says what it shows (Closing.photoAlt, owner's decision
+ * 01.12.2026); only the veil is hidden from assistive technology.
  */
 export async function Closing() {
-  const [t, contact] = await Promise.all([getTranslations('Closing'), getTranslations('Contact')]);
-  const analysis = auditHref();
+  const [t, contact, locale] = await Promise.all([getTranslations('Closing'), getTranslations('Contact'), getLocale()]);
+  const analysis = auditHref(locale);
   const whatsapp = SOCIAL.whatsapp;
   const primary = whatsapp
     ? { href: whatsapp, label: t('whatsappCta'), external: true }
@@ -30,9 +31,9 @@ export async function Closing() {
 
   return (
     <section id={SECTION_IDS.contact} className="section closing" aria-labelledby="closing-title">
-      <div className="closing-photo" aria-hidden="true">
-        <Photo name="S5" alt="" sizes="100vw" className="closing-img" />
-        <div className="closing-veil" />
+      <div className="closing-photo">
+        <Photo name="S5" alt={t('photoAlt')} sizes="100vw" className="closing-img" />
+        <div className="closing-veil" aria-hidden="true" />
       </div>
 
       <div className="container-x closing-copy">

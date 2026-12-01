@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url';
 // scripts/delivery-verify.mjs compiles lib/mailto.ts into a temporary folder (DELIVERY_LIB), so this runs on Node 20.19 too; started by hand on Node 22.18
 // or newer, the TypeScript source is loaded as it is.
 const load = (name) => import(process.env.DELIVERY_LIB ? pathToFileURL(`${process.env.DELIVERY_LIB}/${name}.js`).href : new URL(`../../lib/${name}.ts`, import.meta.url).href);
-const { AUDIT_BODY, AUDIT_SUBJECT, buildMailto } = await load('mailto');
+const { AUDIT_BODY, AUDIT_SUBJECT, auditText, buildMailto } = await load('mailto');
 
 const ADDRESS = 'contact@syncflow.example';
 const query = (href) => new URL(href).searchParams;
@@ -25,6 +25,12 @@ test('the free site analysis request: the exact href (subject and body percent-e
 test('the analysis request says what the owner decided, word for word ("analysis", not "audit": docs/adr/0040 §7b)', () => {
   assert.equal(AUDIT_SUBJECT, 'Free site analysis request');
   assert.equal(AUDIT_BODY, 'Website URL:\n\nWhat matters most (speed / SEO / mobile / redesign):\n');
+});
+
+test('the Turkish page gets the Turkish subject and prompts, word for word (owner, 01.12.2026); every other language the English pair', () => {
+  assert.deepEqual(auditText('tr'), { subject: 'Ücretsiz site analizi talebi', body: 'Site adresi:\n\nEn önemli konu (hız / SEO / mobil / yeniden tasarım):\n' });
+  for (const locale of ['en', 'de', 'fr', 'es', 'ar', 'zh', 'ja', 'ru', 'xx']) assert.deepEqual(auditText(locale), { subject: AUDIT_SUBJECT, body: AUDIT_BODY });
+  assert.equal(buildMailto(ADDRESS, auditText('tr').subject, auditText('tr').body), 'mailto:contact@syncflow.example?subject=%C3%9Ccretsiz%20site%20analizi%20talebi&body=Site%20adresi%3A%0D%0A%0D%0AEn%20%C3%B6nemli%20konu%20%28h%C4%B1z%20%2F%20SEO%20%2F%20mobil%20%2F%20yeniden%20tasar%C4%B1m%29%3A%0D%0A');
 });
 
 test('a URL parser reads the analysis link back as the same subject and the same body, with CRLF line breaks', () => {

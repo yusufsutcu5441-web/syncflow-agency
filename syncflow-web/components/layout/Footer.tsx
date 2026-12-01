@@ -22,7 +22,7 @@ export async function Footer() {
     getLocale() as Promise<AppLocale>,
     getNow(),
   ]);
-  const analysis = auditHref();
+  const analysis = auditHref(locale);
   const here = (id: string) => withLocale(`/#${id}`, locale);
 
   return (

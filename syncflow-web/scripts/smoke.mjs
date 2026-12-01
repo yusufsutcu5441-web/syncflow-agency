@@ -155,6 +155,7 @@ const mailLinks = (markup) =>
     return { raw, to: decodeURIComponent(url.pathname), subject: url.searchParams.get('subject'), body: url.searchParams.get('body') };
   });
 const AUDIT = { subject: 'Free site analysis request', body: 'Website URL:\n\nWhat matters most (speed / SEO / mobile / redesign):\n' };
+const TR_SUBJECT_TEXT = 'Ücretsiz site analizi talebi';
 // The body travels with CRLF line breaks (RFC 6068, %0D%0A): compare it with the text's own LF.
 const isAudit = (link) => link.to === CONTACT && link.subject === AUDIT.subject && link.body?.replace(/\r\n/g, '\n') === AUDIT.body;
 // The exact tail of the analysis link: subject and body percent-encoded, every line break %0D%0A (tests/delivery/mailto.test.mjs proves the encoder; this proves the page uses it).
@@ -175,6 +176,21 @@ if (CONTACT) {
   const flat = (markup) => markup.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   check('the address is also plain text next to the call to action: in the hero and in the footer', flat(hero).includes(CONTACT) && flat(footer).includes(CONTACT), `hero ${flat(hero).includes(CONTACT)}, footer ${flat(footer).includes(CONTACT)}`);
   check('every mail link on the page goes to the configured address (no other address is written in the page)', mailLinks(html).every((link) => link.to === CONTACT), [...new Set(mailLinks(html).map((link) => link.to))].join(', '));
+  // Owner's decision (01.12.2026, docs/adr/0040): on the Turkish page the request is Turkish (subject "Ücretsiz site analizi talebi", prompts "Site adresi:" and
+  // "En önemli konu (hız / SEO / mobil / yeniden tasarım):"); every other public language keeps the English pair (lib/mailto.ts auditText).
+  if (OPEN.includes('tr')) {
+    const trHtml = await (await get('/tr')).text();
+    const trHero = /<section[^>]*id="top"[\s\S]*?<\/section>/.exec(trHtml)?.[0] ?? '';
+    const trFooter = /<footer[\s\S]*?<\/footer>/.exec(trHtml)?.[0] ?? '';
+    const TR_AUDIT = { subject: 'Ücretsiz site analizi talebi', body: 'Site adresi:\n\nEn önemli konu (hız / SEO / mobil / yeniden tasarım):\n' };
+    const TR_QUERY = '?subject=%C3%9Ccretsiz%20site%20analizi%20talebi&body=Site%20adresi%3A%0D%0A%0D%0AEn%20%C3%B6nemli%20konu%20%28h%C4%B1z%20%2F%20SEO%20%2F%20mobil%20%2F%20yeniden%20tasar%C4%B1m%29%3A%0D%0A';
+    const isTr = (link) => link.to === CONTACT && link.subject === TR_AUDIT.subject && link.body?.replace(/\r\n/g, '\n') === TR_AUDIT.body;
+    check('the Turkish page: the hero\u2019s primary action and the footer carry the analysis request in Turkish, encoded to the letter', mailLinks(trHero).some(isTr) && mailLinks(trFooter).some(isTr) && mailLinks(trFooter).filter(isTr).every((link) => link.raw === `mailto:${CONTACT}${TR_QUERY}`) && !mailLinks(trHtml).some(isAudit), `hero ${mailLinks(trHero).filter(isTr).length}, footer ${mailLinks(trFooter).filter(isTr).length}, english ${mailLinks(trHtml).filter(isAudit).length}`);
+  }
+  for (const locale of OPEN.filter((l) => l !== 'en' && l !== 'tr')) {
+    const page = await (await get(`/${locale}`)).text();
+    check(`the ${locale} page carries the analysis request in English (a closed language keeps the English pair)`, mailLinks(page).some(isAudit) && !mailLinks(page).some((link) => link.subject === TR_SUBJECT_TEXT), `${mailLinks(page).filter(isAudit).length} english link(s)`);
+  }
 } else {
   check('NEXT_PUBLIC_CONTACT_EMAIL is not set: the page has no mail link at all (nothing is invented)', !/mailto:/.test(html));
 }
@@ -468,7 +484,8 @@ check('robots.txt disallows /api/ and links the sitemap', /Disallow: \/api\//.te
 check('manifest + icon served', (await get('/manifest.webmanifest')).status === 200 && (await get('/icon.svg')).status === 200);
 const ogUrls = [...html.matchAll(/<meta[^>]+(?:property="og:image"|name="twitter:image")[^>]*content="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, '&'));
 // v=5 since 22.11.2026: the card draws the headline (Hero.title1/title2), which changed; the edge caches a card for a year, so the version moves with it (docs/adr/0026).
-check('og:image and twitter:image use the explicit, redirect-free /og?locale= URL (card version 5)', ogUrls.length >= 2 && ogUrls.every((u) => /\/og\?locale=en&v=5$/.test(u)), ogUrls.join(' '));
+// v=6 since 01.12.2026: the D3 card (Bodoni Moda, the stone ground, the hero photograph; docs/adr/0040).
+check('og:image and twitter:image use the explicit, redirect-free /og?locale= URL (card version 6)', ogUrls.length >= 2 && ogUrls.every((u) => /\/og\?locale=en&v=6$/.test(u)), ogUrls.join(' '));
 check('og:image:alt is localized (the 22.11.2026 headline)', /property="og:image:alt"[^>]*content="syncflow\.agency: Luxury websites, engineered for speed\./.test(html));
 {
   // The share preview (LinkedIn, X, Slack, WhatsApp) in every language: its own description line, the title, the card type, and the card's size.
@@ -499,7 +516,7 @@ check('og:image:alt is localized (the 22.11.2026 headline)', /property="og:image
 }
 const cards = new Map();
 for (const loc of OPEN) {
-  const r = await get(`/og?locale=${loc}&v=5`);
+  const r = await get(`/og?locale=${loc}&v=6`);
   const bytes = Buffer.from(await r.arrayBuffer());
   cards.set(loc, bytes);
   check(`/og?locale=${loc}: 200 image/png, 1200x630, > 10 KB`, r.status === 200 && r.headers.get('content-type') === 'image/png' && bytes.length > 10_000 && bytes.readUInt32BE(16) === 1200 && bytes.readUInt32BE(20) === 630, `${r.status} ${r.headers.get('content-type')} ${bytes.length}`);

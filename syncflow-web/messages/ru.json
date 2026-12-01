@@ -12,7 +12,8 @@
     "title2": "построенные как *архитектура.*",
     "subtitle": "SyncFlow — студия роскошных высокопроизводительных сайтов. Написаны вручную, для брендов, которым нельзя выглядеть обычно.",
     "primaryCta": "Запросить бесплатный анализ",
-    "ctaSecondary": "Смотреть работы"
+    "ctaSecondary": "Смотреть работы",
+    "photoAlt": "Pale travertine wall in soft daylight"
   },
   "Difference": {
     "label": "Отличие",
@@ -33,7 +34,8 @@
     "estate": {
       "frameLinks": "Коллекция · Запрос",
       "frameLine": "Адреса, которым не нужно кричать.",
-      "frameFoot": "Частные показы по записи"
+      "frameFoot": "Частные показы по записи",
+      "photoAlt": "Glass and stone villa among palms at dusk"
     },
     "caption": "{n} — {sector}. Концептуальная работа, не клиент."
   },
@@ -60,7 +62,8 @@
   "Closing": {
     "title": "Имя, которое и есть бизнес, заслуживает дома, построенного как *архитектура.*",
     "sub": "Тихо, точно и надолго. Всё остальное — шум.",
-    "whatsappCta": "Написать в WhatsApp"
+    "whatsappCta": "Написать в WhatsApp",
+    "photoAlt": "Window light falling across a plaster wall"
   },
   "Footer": {
     "legal": "Правовая информация"

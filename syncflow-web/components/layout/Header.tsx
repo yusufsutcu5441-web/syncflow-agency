@@ -16,7 +16,7 @@ import { LanguageSwitcher } from './LanguageSwitcher';
  */
 export async function Header() {
   const [nav, a11y, locale] = await Promise.all([getTranslations('Nav'), getTranslations('A11y'), getLocale() as Promise<AppLocale>]);
-  const analysis = SOCIAL.whatsapp || auditHref();
+  const analysis = SOCIAL.whatsapp || auditHref(locale);
   const links = [
     { id: 'showcase', href: withLocale(`/#${SECTION_IDS.showcase}`, locale), label: nav('showcase') },
     { id: 'process', href: withLocale(`/#${SECTION_IDS.process}`, locale), label: nav('process') },

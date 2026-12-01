@@ -1,4 +1,4 @@
-import { AUDIT_BODY, AUDIT_SUBJECT, buildMailto } from '@/lib/mailto';
+import { AUDIT_BODY, AUDIT_SUBJECT, auditText, buildMailto } from '@/lib/mailto';
 import { CONTACT_EMAIL } from '@/lib/site';
 
 /**
@@ -15,8 +15,11 @@ export function mailtoHref(subject?: string, body?: string): string | null {
   return HAS_CONTACT ? buildMailto(CONTACT_EMAIL, subject, body) : null;
 }
 
-/** "Request a free site analysis": a mail with the subject and the two prompts already in it (lib/mailto.ts). */
-export const auditHref = (): string | null => mailtoHref(AUDIT_SUBJECT, AUDIT_BODY);
+/** "Request a free site analysis": a mail with the subject and the two prompts already in it, in the page's language (lib/mailto.ts auditText). */
+export const auditHref = (locale: string): string | null => {
+  const { subject, body } = auditText(locale);
+  return mailtoHref(subject, body);
+};
 
 
 /** A plain mail to the studio, nothing prefilled. */
