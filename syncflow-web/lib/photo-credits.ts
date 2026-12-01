@@ -1,149 +1,109 @@
 /**
- * The licence ledger of every photograph on the site (prototype D3, docs/adr/0040 §4.2). A photograph that is not in this ledger is not
- * published: scripts/build-photos.mjs refuses a slot without a credit, faz2-denetim.mjs checks that every file under public/photos belongs
- * to a slot listed here, and docs/IMAGE-CREDITS.md is generated from this object (never edited by hand).
+ * The ledger of every picture on the site (docs/adr/0042: the "project" language and the generated scenes, 02.12.2026; the shape of the
+ * photograph ledger of docs/adr/0040 §4.2). A picture that is not in this ledger is not published: scripts/build-photos.mjs refuses a slot
+ * without an entry, faz2-denetim.mjs checks that every file under public/photos belongs to a slot listed here, and docs/IMAGE-CREDITS.md is
+ * generated from this object (never edited by hand).
  *
- * Every entry is a real photograph under the Unsplash License (https://unsplash.com/license: free for commercial and non-commercial use,
- * no permission and no attribution required, cannot be sold unaltered; Unsplash+ images are NOT under this licence and none is used).
- * Verified on 30.11.2026 by reading each photo page: the licence line "Free to use under the Unsplash License" and the tags (no named
- * place, brand, person or monument; the two candidates that carried heritage / "airbnb" / "joshua tree" tags were excluded, see `excluded`).
- * The originals (>= 3200 px, no EXIF: Unsplash strips it, and sharp writes none) live outside the repository in strateji/fotograf-orijinal.
- * The photographs are the studio's own art direction for concept studies: no client, no measurement and no promise is written over them.
+ * Every entry is a GENERATED RENDER, the studio's own work: the constitution (art. 44, v3.5) lifted the "real photograph" requirement on
+ * 02.12.2026, and the Unsplash photographs of docs/adr/0040 left the site with that decision. The scenes are architectural renders produced
+ * by code (Mitsuba 3 path tracing, seed = scene no × 7 + k) in the D3 palette, 1600×1000 each, delivered by the owner as a set of 27
+ * (strateji/proje-sahneler: oneri-13 and diger-14, outside the repository). No photographer and no licence apply. The renders are art
+ * direction for concept studies: no client, no measurement and no promise is written over them, and no word is inside them (docs/adr/0041,
+ * checked by scripts/media-text-check.mjs on every file this ledger publishes).
  */
 export type PhotoSlot = 'S1' | 'S2' | 'S3' | 'S4' | 'S5';
+export type SceneKind = 'terrace' | 'colonnade' | 'pavilion' | 'courtyard' | 'obsidian';
+export type SceneSector = 'estate' | 'clinic' | 'law' | 'studio';
+
+/** The one source line of every picture, as the brief of 02.12.2026 words it. */
+export const RENDER_SOURCE = 'generated render, our own work (Mitsuba 3 path tracing, seed = scene no × 7 + k)';
+/** The photographer and licence columns of a picture that is our own. */
+export const RENDER_NONE = 'none (our own work)';
 
 export type PhotoCredit = {
   slot: PhotoSlot;
-  /** What the slot is for (the scene brief of docs/adr/0040 §4.3). */
+  /** What the slot is for and what the picture shows (the slot map of docs/adr/0042 §2). */
   use: string;
-  /** The Unsplash photo id and the file name of the original in strateji/fotograf-orijinal. */
-  id: string;
+  /** The scene number; the original is `<scene>_<kind>_<sector>.jpg` under strateji/proje-sahneler/<set>/. */
+  scene: number;
+  kind: SceneKind;
+  sector: SceneSector;
+  /** The original's path under strateji/proje-sahneler (never copied into the repository). */
   original: string;
-  photographer: string;
-  photographerUrl: string;
-  pageUrl: string;
-  source: 'Unsplash';
-  license: 'Unsplash License';
-  licenseUrl: 'https://unsplash.com/license';
-  downloadedAt: string;
-  /** Width x height of the original, in pixels. */
-  originalPx: string;
-  /** The original carries no EXIF or GPS block (Unsplash strips it); the published files are written without metadata. */
+  source: typeof RENDER_SOURCE;
+  photographer: typeof RENDER_NONE;
+  license: typeof RENDER_NONE;
+  /** The day the scene set was delivered and the slot filled. */
+  deliveredAt: string;
+  /** Width x height of the original, in pixels: the renderer's output, published without upscaling. */
+  originalPx: '1600×1000';
+  /** The renderer writes no EXIF or GPS block; the published files are written without metadata. */
   exifStripped: true;
-  /** The licence line as shown on the photo page the day it was read. */
-  licenseLine: 'Free to use under the Unsplash License';
+  /** The scenes to switch to with one line, in the brief's order (the first is the preferred stand-in). */
+  alternates: readonly number[];
 };
+
+const own = { source: RENDER_SOURCE, photographer: RENDER_NONE, license: RENDER_NONE, deliveredAt: '2026-12-02', originalPx: '1600×1000', exifStripped: true } as const;
 
 export const PHOTO_CREDITS: readonly PhotoCredit[] = [
   {
     slot: 'S1',
-    use: 'Hero: a warm stone wall with a soft patch of daylight; the headline sits on its calm left half.',
-    id: 'KDBZxNVNMK8',
-    original: 'S1-pawel-czerwinski-KDBZxNVNMK8.jpg',
-    photographer: 'Pawel Czerwinski',
-    photographerUrl: 'https://unsplash.com/@pawel_czerwinski',
-    pageUrl: 'https://unsplash.com/photos/beige-stone-wall-with-light-KDBZxNVNMK8',
-    source: 'Unsplash',
-    license: 'Unsplash License',
-    licenseUrl: 'https://unsplash.com/license',
-    downloadedAt: '2026-11-30',
-    originalPx: '3860×5790',
-    exifStripped: true,
-    licenseLine: 'Free to use under the Unsplash License',
+    use: 'Hero sheet (16:10; a 4:5 crop on a phone): a white plaster pavilion with a stone canopy, loungers and a still pool at golden hour; the headline reads on the paper veil over its left part.',
+    scene: 1008,
+    kind: 'terrace',
+    sector: 'estate',
+    original: 'oneri-13/1008_terrace_estate.jpg',
+    alternates: [1014, 1009],
+    ...own,
   },
   {
     slot: 'S2',
-    use: 'Real-estate card: a modern house among trees in daylight; no sign, no recognisable property.',
-    id: '_tEBCVrEnyo',
-    original: 'S2alt-tim-schmidbauer-_tEBCVrEnyo.jpg',
-    photographer: 'Tim Schmidbauer',
-    photographerUrl: 'https://unsplash.com/@timschmidbauer',
-    pageUrl: 'https://unsplash.com/photos/a-modern-luxurious-house-sits-among-palm-trees-_tEBCVrEnyo',
-    source: 'Unsplash',
-    license: 'Unsplash License',
-    licenseUrl: 'https://unsplash.com/license',
-    downloadedAt: '2026-11-30',
-    originalPx: '6048×4032',
-    exifStripped: true,
-    licenseLine: 'Free to use under the Unsplash License',
+    use: 'Project 01, real estate (card 4:5, breakdown 2:1): a sunlit stone colonnade with long shadows across a pale floor.',
+    scene: 1046,
+    kind: 'colonnade',
+    sector: 'estate',
+    original: 'oneri-13/1046_colonnade_estate.jpg',
+    alternates: [1014, 1009],
+    ...own,
   },
   {
     slot: 'S3',
-    use: 'Clinic card: linen and ceramics on an oak table in window light; no patient, no medical object.',
-    id: 'IIXtlWowNpQ',
-    original: 'S3-eric-human-IIXtlWowNpQ.jpg',
-    photographer: 'Eric Human',
-    photographerUrl: 'https://unsplash.com/@erichuman',
-    pageUrl: 'https://unsplash.com/photos/stack-of-linen-napkins-and-ceramic-cups-on-table-IIXtlWowNpQ',
-    source: 'Unsplash',
-    license: 'Unsplash License',
-    licenseUrl: 'https://unsplash.com/license',
-    downloadedAt: '2026-11-30',
-    originalPx: '4096×4096',
-    exifStripped: true,
-    licenseLine: 'Free to use under the Unsplash License',
+    use: 'Project 02, clinics (card 4:5, breakdown 2:1): a pale colonnade framing a calm concrete court under a soft sky.',
+    scene: 1093,
+    kind: 'colonnade',
+    sector: 'clinic',
+    original: 'oneri-13/1093_colonnade_clinic.jpg',
+    alternates: [1097, 1073],
+    ...own,
   },
   {
     slot: 'S4',
-    use: 'Law card: a library with a wooden desk in warm light; no gavel, scales or handshake.',
-    id: 'O_DUcg4cDlc',
-    original: 'S4-peter-herrmann-O_DUcg4cDlc.jpg',
-    photographer: 'Peter Herrmann',
-    photographerUrl: 'https://unsplash.com/@tama66',
-    pageUrl: 'https://unsplash.com/photos/a-room-with-a-lot-of-books-in-it-O_DUcg4cDlc',
-    source: 'Unsplash',
-    license: 'Unsplash License',
-    licenseUrl: 'https://unsplash.com/license',
-    downloadedAt: '2026-11-30',
-    originalPx: '5420×3896',
-    exifStripped: true,
-    licenseLine: 'Free to use under the Unsplash License',
+    use: 'Project 03, law (card 4:5, breakdown 2:1): warm stone piers lining a long hall that ends at a bronze wall and a lit doorway.',
+    scene: 1123,
+    kind: 'colonnade',
+    sector: 'law',
+    original: 'oneri-13/1123_colonnade_law.jpg',
+    alternates: [1124, 1117],
+    ...own,
   },
   {
     slot: 'S5',
-    use: 'Closing: two patches of sunlight on a plain beige wall, under a light veil that carries the manifesto.',
-    id: 'lB6wctlre1w',
-    original: 'S5-de-an-sun-lB6wctlre1w.jpg',
-    photographer: 'De An Sun',
-    photographerUrl: 'https://unsplash.com/@andyadcon',
-    pageUrl: 'https://unsplash.com/photos/sunlight-patches-on-beige-wall-lB6wctlre1w',
-    source: 'Unsplash',
-    license: 'Unsplash License',
-    licenseUrl: 'https://unsplash.com/license',
-    downloadedAt: '2026-11-30',
-    originalPx: '4368×2912',
-    exifStripped: true,
-    licenseLine: 'Free to use under the Unsplash License',
+    use: 'Closing (16:10, anchored at its left edge): dark stone piers leading to a lit doorway at the end of a long hall, under the paper veil that carries the manifesto.',
+    scene: 1166,
+    kind: 'colonnade',
+    sector: 'studio',
+    original: 'oneri-13/1166_colonnade_studio.jpg',
+    alternates: [1165, 1163],
+    ...own,
   },
 ];
 
-/** Two alternatives per slot for the owner's taste (free, same licence; not downloaded, not published), and what was excluded and why. */
-export const PHOTO_ALTERNATIVES: Record<PhotoSlot, readonly { id: string; photographer: string; pageUrl: string; note?: string }[]> = {
-  S1: [
-    { id: 'GES3XxdSWEg', photographer: 'Pawel Czerwinski', pageUrl: 'https://unsplash.com/photos/leaf-shadows-on-beige-wall-GES3XxdSWEg', note: 'leaf shadows on beige plaster' },
-    { id: 'CLQdnZI4En4', photographer: 'Rafael Peier', pageUrl: 'https://unsplash.com/photos/clay-vessel-in-arched-wall-niche-CLQdnZI4En4', note: 'clay vessel in an arched niche' },
-  ],
-  S2: [
-    { id: 'mcSZ1pNmUNU', photographer: 'juan verdaguer aguerrebehere', pageUrl: 'https://unsplash.com/photos/a-house-on-a-hill-surrounded-by-trees-and-rocks-mcSZ1pNmUNU', note: 'wood and concrete house on a hill; original 2500 px, under the 3200 px floor' },
-    { id: 'ylyn5r4vxcA', photographer: 'Alejandra Cifre González', pageUrl: 'https://unsplash.com/photos/white-and-brown-house-near-swimming-pool-ylyn5r4vxcA', note: 'pale villa with a pool, daylight' },
-  ],
-  S3: [
-    { id: 'Os53eXcWy2I', photographer: 'Caroline Badran', pageUrl: 'https://unsplash.com/photos/a-neutral-toned-sofa-with-a-textured-vase-Os53eXcWy2I', note: 'neutral sofa and a textured vase' },
-    { id: 'djO5sA6hGrU', photographer: 'Seyed Amir Mohammad Tabatabaee', pageUrl: 'https://unsplash.com/photos/sunlight-illuminates-a-white-vase-on-a-tiled-surface-djO5sA6hGrU', note: 'a pale vase in sunlight' },
-  ],
-  S4: [
-    { id: 'VUA2-9HUiNI', photographer: 'Maria Pozniak', pageUrl: 'https://unsplash.com/photos/books-on-shelves-with-warm-lighting-VUA2-9HUiNI', note: 'shelves with warm backlighting' },
-    { id: 'fgRfcOw7OKk', photographer: 'Christophe Eyquem', pageUrl: 'https://unsplash.com/photos/stone-corridor-with-arched-ceilings-fgRfcOw7OKk', note: 'stone arcade at night; tagged historic building, so possibly a recognisable site' },
-  ],
-  S5: [
-    { id: 'KlQXHZHVKWo', photographer: 'sunny', pageUrl: 'https://unsplash.com/photos/light-casting-shadow-on-textured-wall-and-surface-KlQXHZHVKWo', note: 'warm plaster with a patch of light' },
-    { id: 'u3esR7u_sHg', photographer: 'Asse Slotendijk', pageUrl: 'https://unsplash.com/photos/a-square-of-light-on-a-textured-wall-u3esR7u_sHg', note: 'a square of light on a textured wall' },
-  ],
-};
-
-export const PHOTO_EXCLUDED: readonly { id: string; reason: string }[] = [
-  { id: 'so3wgJLwDxo', reason: 'tagged "airbnb" and "joshua tree": a recognisable rental property (docs/adr/0040 §4.2 excludes recognisable private property)' },
-  { id: 'uRrCJEK6nMo', reason: 'tagged "heritage", "historical site", "sacred space": likely a recognisable monument' },
-  { id: '4vioYQ9Nn9Y', reason: 'looks like an architectural render, not a photograph' },
-  { id: 'QSXDXnYE8WQ', reason: 'a render with a parked car and a visible fascia' },
+/** The scenes of the set the brief rules out (tone or composition did not hold); the rest of "diger-14" are reserves and stay outside the repository. */
+export const SCENES_NOT_USED: readonly { scene: number; reason: string }[] = [
+  { scene: 1022, reason: 'courtyard, estate: tone or composition did not hold (the brief of 02.12.2026)' },
+  { scene: 1085, reason: 'courtyard, clinic: tone or composition did not hold' },
+  { scene: 1142, reason: 'courtyard, law: tone or composition did not hold' },
+  { scene: 1153, reason: 'obsidian, studio: tone or composition did not hold' },
+  { scene: 1155, reason: 'obsidian, studio: tone or composition did not hold' },
+  { scene: 1068, reason: 'pavilion, estate: tone or composition did not hold' },
 ];
