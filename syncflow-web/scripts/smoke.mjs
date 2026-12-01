@@ -21,7 +21,7 @@ import { request as httpsRequest } from 'node:https';
 
 const BASE = (process.argv[2] ?? process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const ORIGIN = new URL(BASE).origin;
-const ALL_LOCALES = ['en', 'tr', 'ar', 'de', 'fr', 'es', 'zh', 'ja'];
+const ALL_LOCALES = ['en', 'tr', 'ar', 'de', 'fr', 'es', 'zh', 'ja', 'ru'];
 const OPEN = (process.env.EXPECT_LOCALES ?? 'en,tr').split(',').map((s) => s.trim()).filter(Boolean);
 const CLOSED = ALL_LOCALES.filter((l) => !OPEN.includes(l));
 // The enterprise layer (docs/adr/0038): ON (the FEATURE build) every earlier check below runs unchanged; OFF (the shipped site) the same places check the opposite.
@@ -117,12 +117,15 @@ check('nonce changes on every request', Boolean(second) && second !== csp);
 
 check('<html lang="en" dir="ltr">', /<html[^>]*\blang="en"/.test(html) && /<html[^>]*\bdir="ltr"/.test(html));
 check('title is the studio title (no price)', /<title>syncflow\.agency \| Digital architecture studio<\/title>/.test(html));
-check('one <h1> with the two hero lines (the 22.11.2026 headline)', (html.match(/<h1\b/g) ?? []).length === 1 && html.includes('Luxury websites,') && html.includes('engineered for speed.'));
-check('the sections are there (architecture, showcase, studio) and the language section is gone', ['architecture', 'showcase', 'studio'].every((id) => new RegExp(`<section[^>]*id="${id}"`).test(html)) && !/<section[^>]*id="reach"/.test(html));
+check('one <h1> with the two hero lines of prototype D3 ("Luxury websites," / "built like architecture." with the italic accent word; docs/adr/0040)', (html.match(/<h1\b/g) ?? []).length === 1 && (html.match(/class="hero-line"/g) ?? []).length === 2 && html.includes('Luxury websites,') && /built like\s*<em class="accent">architecture\.<\/em>/.test(html));
+const teknikHtml = await (await get('/teknik')).text();
+check('the home page carries the six sections of prototype D3 (top, difference, showcase, technical, process, contact), none of the technical page\u2019s (architecture, speed, studio), and the language section is gone', ['top', 'difference', 'showcase', 'technical', 'process', 'contact'].every((id) => new RegExp(`<section[^>]*id="${id}"`).test(html)) && !/<section[^>]*id="(architecture|studio|speed|reach)"/.test(html));
+check('the technical page (/teknik) carries the film, the architecture cards, the Lighthouse record and the studio, under one h1 (docs/adr/0040 §8)', ['film', 'architecture', 'speed', 'studio'].every((id) => new RegExp(`<section[^>]*id="${id}"`).test(teknikHtml)) && (teknikHtml.match(/<h1\b/g) ?? []).length === 1);
 check('there is no briefing section and nothing links to #briefing (the form was deleted, docs/adr/0039)', !/<section[^>]*id="briefing"/.test(html) && !/#briefing/.test(html));
 // The logistics card, its footer link and the "Four industries." headline were deleted with the enterprise layer (docs/adr/0038 section 12, docs/adr/0039).
-const CARD_IDS = ['show-estate', 'show-clinic', 'show-law'];
-check('the showcase has exactly the three studio sectors (real estate, clinics, corporate law): no logistics card (deleted, docs/adr/0039) and no SaaS', CARD_IDS.every((id) => html.includes(`id="${id}"`)) && !html.includes('id="show-logistics"') && !/show-saas|SaaS/.test(html));
+// The document without its scripts: the RSC payload repeats the markup's attributes, so a count must read the HTML alone.
+const markupOnly = html.replace(/<script[\s\S]*?<\/script>/g, '');
+check('the showcase has exactly the three concept studies (estate, clinic, law) as photograph cards: no logistics card (deleted, docs/adr/0039) and no SaaS', ['estate', 'clinic', 'law'].every((id) => markupOnly.includes(`data-card="${id}"`)) && (markupOnly.match(/data-breakdown-card/g) ?? []).length === 3 && !markupOnly.includes('data-card="logistics"') && !/show-saas|data-card="saas"/.test(markupOnly));
 // The words of a heading may sit in separate masked spans, so phrases are compared against the page's text with the tags removed.
 const pageText = html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&#x27;/g, "'").replace(/\s+/g, ' ');
 check('the showcase headline counts three industries and the footer has no logistics link (docs/adr/0038 section 12, 0039)', pageText.includes('Three industries.') && !pageText.includes('Four industries.') && !html.includes('href="/#show-logistics"'));
@@ -350,11 +353,12 @@ for (const code of OPEN.filter((l) => l !== 'en')) {
 const PROOF = { en: /^Lighthouse performance: mobile \d+ · desktop \d+\.$/, tr: /^Lighthouse performansı: mobil \d+ · masaüstü \d+\.$/ };
 for (const [code, want] of Object.entries(PROOF)) {
   if (!OPEN.includes(code)) continue;
-  const body = await (await get(code === 'en' ? '/' : `/${code}`)).text();
+  const body = await (await get(code === 'en' ? '/teknik' : `/${code}/teknik`)).text();
+  const homeBody = await (await get(code === 'en' ? '/' : `/${code}`)).text();
   const line = /<p[^>]*data-proof-line=""[^>]*>([^<]*)<\/p>/.exec(body)?.[1] ?? '';
-  check(`${code === 'en' ? '/' : `/${code}`}: the proof line names the mobile and the desktop score separately, both resolved from lib/metrics.ts`, want.test(line), line || 'no data-proof-line paragraph');
+  check(`${code === 'en' ? '/teknik' : `/${code}/teknik`}: the proof line names the mobile and the desktop score separately, both resolved from lib/metrics.ts (in the Studio, on the technical page since docs/adr/0040)`, want.test(line), line || 'no data-proof-line paragraph');
   // And it is NOT on the first screen any more: the hero carries no metric strip and no proof sentence (docs/adr/0038 §17).
-  check(`${code === 'en' ? '/' : `/${code}`}: the first screen carries no measurements (no metric strip, no hero proof line)`, !/class="hero-strip"/.test(body) && !/data-hero-proof/.test(body));
+  check(`${code === 'en' ? '/' : `/${code}`}: the first screen carries no measurements (no metric strip, no hero proof line)`, !/class="hero-strip"/.test(homeBody) && !/data-hero-proof/.test(homeBody));
 }
 // The URL decides the language on every address except "/", where the browser's own Accept-Language does (proxy.ts, docs/adr/0038 §16).
 for (const code of [...CLOSED, 'it', 'pt']) {
@@ -422,7 +426,7 @@ const specimenPath = (locale, slug) => (locale === 'en' ? `/specimens/${slug}` :
 // The sitemap lists the one specimen (studio-site, the Lighthouse evidence) in every build.
 // /outbound and /pilot are deleted pages (docs/adr/0039) and are listed in no build.
 const SPEC_LISTED = SPEC_SLUGS;
-check(`sitemap lists ${OPEN.length} locale URLs, ${OPEN.length * SLUGS.length} breakdown URLs, ${OPEN.length * SPEC_LISTED.length} R&D specimen URLs with alternates (and no closed language), and neither /outbound nor /pilot`, (sitemap.match(/<loc>/g) ?? []).length === OPEN.length * (1 + SLUGS.length + SPEC_LISTED.length) && /hreflang="x-default"/.test(sitemap) && !CLOSED.some((l) => new RegExp(`hreflang="${l}"`).test(sitemap)), `${(sitemap.match(/<loc>/g) ?? []).length} entries`);
+check(`sitemap lists ${OPEN.length} locale URLs, ${OPEN.length} technical-page URLs (/teknik, docs/adr/0040), ${OPEN.length * SLUGS.length} breakdown URLs, ${OPEN.length * SPEC_LISTED.length} R&D specimen URLs with alternates (and no closed language), and neither /outbound nor /pilot`, (sitemap.match(/<loc>/g) ?? []).length === OPEN.length * (2 + SLUGS.length + SPEC_LISTED.length) && /hreflang="x-default"/.test(sitemap) && (sitemap.match(/\/teknik<\/loc>/g) ?? []).length === OPEN.length && !CLOSED.some((l) => new RegExp(`hreflang="${l}"`).test(sitemap)), `${(sitemap.match(/<loc>/g) ?? []).length} entries`);
 check('the sitemap lists neither /pilot nor /outbound', !/\/pilot<\/loc>|\/outbound<\/loc>/.test(sitemap));
 check('the sitemap lists no fail-safe-queue specimen (deleted, docs/adr/0039)', !/fail-safe-queue<\/loc>/.test(sitemap));
 check('the studio-site specimen stays in the sitemap in every public language (the Lighthouse evidence is not redirected)', OPEN.every((l) => sitemap.includes(`${specimenPath(l, 'studio-site')}</loc>`)));
@@ -661,17 +665,18 @@ check(`all ${OPEN.length * SLUGS.length} breakdown pages (${SLUGS.length} specim
   }
   check(`all ${OPEN.length * SPEC_LISTED.length} R&D specimen pages (${SPEC_LISTED.length} specimen${SPEC_LISTED.length === 1 ? '' : 's'} x ${OPEN.length} languages): 200, one h1, the four parts, canonical, structured data, hreflang, indexable, their translated texts, the measured or computed figures, and no unmeasured frame budget, certification or SLA claim`, problems.length === 0, problems.slice(0, 3).join(' | '));
   const home = await (await get('/?m=us')).text();
+  const teknikEn = await (await get('/teknik')).text();
   const cards = [...home.matchAll(/data-specimen="([a-z-]+)"/g)].map((x) => x[1]);
   {
     // Owner decision on D2 (docs/adr/0038): the Studio cards are gone, but the studio-site page, the Lighthouse evidence, must not be an orphan: the Lighthouse card links to it.
-    const evidence = [...home.matchAll(/<a\b[^>]*data-lighthouse-evidence[^>]*>/g)].map((m) => m[0]);
-    check('the home page has no R&D specimen card, and the Lighthouse card links to the studio-site specimen (its only link on the page)', cards.length === 0 && !home.includes('id="specimens"') && !home.includes('/specimens/fail-safe-queue') && evidence.length === 1 && /href="\/specimens\/studio-site"/.test(evidence[0]) && (home.match(/href="\/specimens\/studio-site"/g) ?? []).length === 1, `${cards.join(',')} ${evidence.join(' ')}`);
-    const archSection = /<section[^>]*id="architecture"[\s\S]*?<\/section>/.exec(home)?.[0] ?? '';
-    check('that link sits inside the Architecture (Lighthouse) section, after the four Lighthouse rings', archSection.includes('data-lighthouse-evidence') && archSection.indexOf('data-rings') !== -1 && archSection.indexOf('data-rings') < archSection.indexOf('data-lighthouse-evidence'));
+    const evidence = [...teknikEn.matchAll(/<a\b[^>]*data-lighthouse-evidence[^>]*>/g)].map((m) => m[0]);
+    check('the home page has no R&D specimen card and no evidence link; the Lighthouse card on the technical page links to the studio-site specimen (its only link there)', cards.length === 0 && !home.includes('id="specimens"') && !home.includes('/specimens/') && !home.includes('data-lighthouse-evidence') && evidence.length === 1 && evidence[0].includes('/specimens/studio-site'), evidence.join(' | '));
+    const archSection = /<section[^>]*id="architecture"[\s\S]*?<\/section>/.exec(teknikEn)?.[0] ?? '';
+    check('that link sits inside the Architecture (Lighthouse) section of the technical page, after the four Lighthouse rings', archSection.includes('data-lighthouse-evidence') && archSection.indexOf('data-rings') !== -1 && archSection.indexOf('data-rings') < archSection.indexOf('data-lighthouse-evidence'));
     const evidencePage = await (await get('/specimens/studio-site')).text();
-    check('the studio-site specimen leads back to the Lighthouse card (#architecture), not to a Studio block that no longer exists', evidencePage.includes('href="/#architecture"') && !evidencePage.includes('href="/#specimens"'));
+    check('the studio-site specimen leads back to the Lighthouse card on the technical page (/teknik#architecture), not to a Studio block that no longer exists', evidencePage.includes('href="/teknik#architecture"') && !evidencePage.includes('href="/#specimens"') && !evidencePage.includes('href="/#architecture"'));
   }
-  check('an unknown specimen and a dormant language are 404', (await get('/specimens/nope')).status === 404 && (await get('/ja/specimens/studio-site')).status === 404);
+  check('an unknown specimen and the dormant languages (ja, ru) are 404', (await get('/specimens/nope')).status === 404 && (await get('/ja/specimens/studio-site')).status === 404 && (await get('/ru/specimens/studio-site')).status === 404 && (await get('/ru')).status === 404);
 }
 const enBreakdown = await (await get('/showcase/law')).text();
 // The fourth heading was "Measured impact & ROI"; ROI promised a return nobody had measured, so the heading and its sub-heading no longer name one (docs/adr/0035, correction round).
@@ -695,7 +700,7 @@ if (CONTACT) {
   const enStudio = JSON.parse(fs.readFileSync(new URL('../messages/en.json', import.meta.url), 'utf8')).Studio;
   for (const locale of OPEN) {
     const messages = JSON.parse(fs.readFileSync(new URL(`../messages/${locale}.json`, import.meta.url), 'utf8'));
-    const page = await get(locale === 'en' ? '/' : `/${locale}`);
+    const page = await get(locale === 'en' ? '/teknik' : `/${locale}/teknik`);
     const raw = await page.text();
     const text = normalise(decode(stripTags(raw)));
     // The second fact names no bot check: the form is gone.
@@ -713,9 +718,9 @@ if (CONTACT) {
       if ((raw.match(/<li class="fact"/g) ?? []).length !== 2 || !/class="facts mt-5" data-count="2"/.test(raw)) gone.push(`${locale}: the facts are not two (data-count="2")`);
     }
   }
-  check(`the four-line manifesto and the two checkable facts are on the home page in all ${OPEN.length} languages (docs/adr/0038)`, missing.length === 0, missing.slice(0, 3).join(' | '));
-  check(`the enterprise parts of the Studio are gone in all ${OPEN.length} languages: no Drawing 01, no specimen cards, two facts in two columns (docs/adr/0038, 0039)`, gone.length === 0, gone.slice(0, 3).join(' | '));
-  check('no home page carries a SOC 2, ISO 27001, GDPR-compliant, 99.9 % or SLA claim, a mutual NDA or a 24-hour answer (a studio cannot back them from code)', claims.length === 0, claims.join(', '));
+  check(`the four-line manifesto and the two checkable facts are on the technical page (/teknik) in all ${OPEN.length} languages (docs/adr/0038, 0040)`, missing.length === 0, missing.slice(0, 3).join(' | '));
+  check(`the enterprise parts of the Studio are gone from the technical page in all ${OPEN.length} languages: no Drawing 01, no specimen cards, two facts in two columns (docs/adr/0038, 0039)`, gone.length === 0, gone.slice(0, 3).join(' | '));
+  check('no technical page carries a SOC 2, ISO 27001, GDPR-compliant, 99.9 % or SLA claim, a mutual NDA or a 24-hour answer (a studio cannot back them from code)', claims.length === 0, claims.join(', '));
 }
 check(`the estate breakdown names no location in any of the ${OPEN.length} public languages (docs/adr/0038 section 12: the film shows neither Istanbul nor the Bosphorus)`, placeHits.length === 0, placeHits.slice(0, 3).join(', '));
 check('every breakdown says it is a specimen, not client work', (await Promise.all(SLUGS.map(async (slug) => (await (await get(breakdownPath('en', slug))).text()).includes('not client work')))).every(Boolean));
@@ -745,64 +750,78 @@ check('/api/breakdown whitelists both parameters (unknown slug, unknown or close
 check('the breakdown API carries a locked-down CSP (default-src none)', (await getFresh('/api/breakdown?slug=law&locale=en')).headers.get('content-security-policy')?.includes("default-src 'none'") === true);
 
 let homeFailures = [];
+let teknikFailures = [];
 for (const locale of OPEN) {
-  const page = (await pageAs(locale === 'en' ? '/?m=us' : `/${locale}?m=${{ tr: 'tr', ar: 'me', de: 'dach', fr: 'fr', es: 'wealth', zh: 'asia' }[locale]}`)).page.replace(/<script[\s\S]*?<\/script>/g, '');
+  const market = { tr: 'tr', ar: 'me', de: 'dach', fr: 'fr', es: 'wealth', zh: 'asia' }[locale];
+  const page = (await pageAs(locale === 'en' ? '/?m=us' : `/${locale}?m=${market}`)).page.replace(/<script[\s\S]*?<\/script>/g, '');
   const nav = (page.match(/<nav[^>]*class="[^"]*lg:flex[^"]*"[\s\S]*?<\/nav>/) ?? [''])[0];
-  const ok =
-    page.includes('id="studio"') && page.includes('id="how-we-built-it"') && (page.match(/<details class="note"/g) ?? []).length === 3 &&
-    !page.includes('data-sim=') && (page.match(/data-breakdown-link/g) ?? []).length === SLUGS.length && (page.match(/data-card-hit/g) ?? []).length === SLUGS.length &&
-    // The header's four words are now the buyer's (27.11.2026, docs/adr/0038 §24): the technical reading is reached through
-    // #technical, and #studio keeps its own anchor and its footer link. Both are asserted, so this is stricter than the old line.
-    nav.includes('#technical') && nav.includes('#process') && nav.includes('#contact') && /href="[^"]*#studio"/.test(page) &&
-    (page.match(/data-flag=/g) ?? []).length >= OPEN.length + 1 && !/[\u{1F1E6}-\u{1F1FF}]/u.test(page) &&
-    // Lazy stills: one per sector card of this build plus the architecture monolith (docs/adr/0038 section 12: four cards with the switch on, three on the shipped site).
-    !/\sposter="/.test(page) && (page.match(/<img[^>]+media\/clips[^>]+loading="lazy"/g) ?? []).length >= SLUGS.length + 1 &&
-    !FORBIDDEN_IN_BREAKDOWN.test(normalise(stripTags(page)));
-  if (!ok) homeFailures.push(locale);
+  // Prototype D3 (docs/adr/0040): no studio, simulator or film on the home page; three photograph cards, each with its breakdown link (the only links)
+  // and its hit area (a plain element); the header's three words (work, process, the technical page) and the phone's contact link; five photographs
+  // (the hero, three cards, the closing), the hero eager and the four others lazy; no clip and no flag emoji.
+  const photos = page.match(/<picture data-photo="/g) ?? [];
+  const homeOk =
+    !page.includes('id="studio"') && !page.includes('id="how-we-built-it"') && !page.includes('data-sim=') && !page.includes('data-film') &&
+    (page.match(/data-breakdown-link/g) ?? []).length === SLUGS.length && (page.match(/data-card-hit/g) ?? []).length === SLUGS.length &&
+    nav.includes('/teknik') && nav.includes('#process') && nav.includes('#showcase') && /href="[^"]*#contact"/.test(page) &&
+    photos.length === 5 && (page.match(/<img[^>]+loading="lazy"/g) ?? []).length === 4 && (page.match(/<img[^>]+loading="eager"/g) ?? []).length === 1 &&
+    !/media\/clips/.test(page) && !/[\u{1F1E6}-\u{1F1FF}]/u.test(page) && !FORBIDDEN_IN_BREAKDOWN.test(normalise(stripTags(page)));
+  if (!homeOk) homeFailures.push(locale);
+  const teknik = (await pageAs(locale === 'en' ? '/teknik' : `/${locale}/teknik`)).page.replace(/<script[\s\S]*?<\/script>/g, '');
+  const teknikOk =
+    teknik.includes('id="studio"') && teknik.includes('id="how-we-built-it"') && (teknik.match(/<details class="note"/g) ?? []).length === 3 &&
+    teknik.includes('id="film"') && teknik.includes('id="architecture"') && teknik.includes('id="speed"') && !teknik.includes('data-sim=') &&
+    !/\sposter="/.test(teknik) && (teknik.match(/<img[^>]+media\/clips[^>]+loading="lazy"/g) ?? []).length >= 1 &&
+    !FORBIDDEN_IN_BREAKDOWN.test(normalise(stripTags(teknik)));
+  if (!teknikOk) teknikFailures.push(locale);
 }
-check(`the home page, in every language: Studio with its three notes, no simulator at all (docs/adr/0038, 0039), ${SLUGS.length} breakdown pills (the only links) + ${SLUGS.length} card hit areas (plain elements, no empty link), SVG flags (no emoji), the four buyer nav links (work, process, contact, technical) with #studio still linked on the page, lazy stills and no video poster attribute`, homeFailures.length === 0, `failing: ${homeFailures.join(', ')}`);
+check(`the home page, in every language: the six sections of prototype D3 and nothing of the technical page (no studio, film or simulator), ${SLUGS.length} photograph cards with their breakdown link (the only links) + ${SLUGS.length} card hit areas (plain elements), the header's three words and the phone's contact link, five photographs (the hero eager, four lazy), no clip, no flag emoji (docs/adr/0040)`, homeFailures.length === 0, homeFailures.join(', '));
+check('the technical page, in every language: the film, the three architecture cards, the Lighthouse record, the Studio with its three notes, no simulator, lazy stills and no video poster attribute (docs/adr/0038, 0039, 0040)', teknikFailures.length === 0, teknikFailures.join(', '));
 const enHome = normalise(stripTags((await pageAs('/?m=us')).page));
-check('the Studio text states zero defects as a method, never as a guarantee, and promises no NDA and no answer time (docs/adr/0035)', /Zero defects, as a method/.test(enHome) && /never a promise we could sign/.test(enHome) && !/\bNDA\b/.test(enHome) && !/within 24 hours/i.test(enHome) && !/guarantee/i.test(enHome.slice(enHome.indexOf('Exact by habit'), enHome.indexOf('Exact by habit') + 6000)));
-check('the Studio engineering notes state the real tolerances (pixel ratio 1.25, 24 ms, 1.2 s, 88 px, 16.7 ms)', ['1.25', '24 ms', '1.2 s', '88 px', '16.7 ms'].every((t) => enHome.includes(t)));
-check('the old still failover schematic is gone, and no simulator card says "a model of the pattern" (the enterprise cards are deleted)', !enHome.includes('A schematic of the pattern, not a measurement') && !enHome.includes('A model of the pattern, not a measurement of a real system'));
-check('no security simulator text on the page: no throwaway keys, no partnership disclaimer of a product list', !/throwaway keys/.test(enHome) && !/no partnership with the products named is implied/.test(enHome));
+const enTeknik = normalise(stripTags((await pageAs('/teknik')).page));
+const enBoth = `${enHome} ${enTeknik}`;
+check('the Studio text states zero defects as a method, never as a guarantee, and promises no NDA and no answer time (docs/adr/0035)', /Zero defects, as a method/.test(enTeknik) && /never a promise we could sign/.test(enTeknik) && !/\bNDA\b/.test(enTeknik) && !/within 24 hours/i.test(enTeknik) && !/guarantee/i.test(enTeknik.slice(enTeknik.indexOf('Exact by habit'), enTeknik.indexOf('Exact by habit') + 6000)));
+check('the Studio engineering notes state the real tolerances (pixel ratio 1.25, 24 ms, 1.2 s, 88 px, 16.7 ms)', ['1.25', '24 ms', '1.2 s', '88 px', '16.7 ms'].every((t) => enTeknik.includes(t)));
+check('the old still failover schematic is gone, and no simulator card says "a model of the pattern" (the enterprise cards are deleted)', !enBoth.includes('A schematic of the pattern, not a measurement') && !enBoth.includes('A model of the pattern, not a measurement of a real system'));
+check('no security simulator text on the page: no throwaway keys, no partnership disclaimer of a product list', !/throwaway keys/.test(enBoth) && !/no partnership with the products named is implied/.test(enBoth));
 
 section('Production performance (docs/adr/0021; the enterprise proof was deleted 30.11.2026, docs/adr/0039)');
 {
   const MARKET_OF = { en: 'us', tr: 'tr', ar: 'me', de: 'dach', fr: 'fr', es: 'wealth', zh: 'asia' };
-  const SECTIONS = ['architecture', 'showcase', 'studio', 'closing', 'footer'];
-  const bad = { skipped: [], complete: [], flags: [], integration: [], menu: [] };
+  const SECTIONS = ['architecture', 'studio'];
+  const bad = { skipped: [], home: [], complete: [], flags: [], integration: [], menu: [] };
   for (const locale of OPEN) {
     const raw = (await pageAs(locale === 'en' ? '/?m=us' : `/${locale}?m=${MARKET_OF[locale]}`)).page;
-    const cv = raw.match(/class="[^"]*\bcv\b[^"]*"/g) ?? [];
-    // The six blocks below the film are skipped until near; the hero and the film are not (they are measured by script).
-    if (!(cv.length === SECTIONS.length && SECTIONS.every((name) => raw.includes(`cv-${name}`)) && !/id="(top|film)"[^>]*\bcv\b/.test(raw))) bad.skipped.push(locale);
+    const teknikRaw = (await pageAs(locale === 'en' ? '/teknik' : `/${locale}/teknik`)).page;
+    const cv = teknikRaw.match(/class="[^"]*\bcv\b[^"]*"/g) ?? [];
+    // On the technical page the two long blocks below the film are skipped until near; the film is not (it is measured by script). The home page of
+    // prototype D3 is short and skips nothing (docs/adr/0040).
+    if (!(cv.length === SECTIONS.length && SECTIONS.every((name) => teknikRaw.includes(`cv-${name}`)) && !/id="film"[^>]*\bcv\b/.test(teknikRaw))) bad.skipped.push(locale);
+    if (/class="[^"]*\bcv\b/.test(raw)) bad.home.push(locale);
     // Nothing needs script to be visible: no section is streamed into a hidden block that a script reveals later.
-    if (/<template id="B:|<div hidden id="S:|\$RC\(/.test(raw)) bad.complete.push(locale);
-    // Flags: one empty element each, never an inline SVG.
-    // One flag per public language in the footer, plus the one on the header's language trigger.
-    if (!((raw.match(/<span class="flag" data-flag="/g) ?? []).length >= OPEN.length + 1 && !/<svg[^>]*data-flag/.test(raw))) bad.flags.push(locale);
-    // No integration model and no simulator in the server page (deleted, docs/adr/0039).
-    if (raw.includes('data-sim=') || raw.includes('SyncflowEventId__c') || raw.includes('One event, four systems')) bad.integration.push(locale);
+    if (/<template id="B:|<div hidden id="S:|\$RC\(/.test(raw) || /<template id="B:|<div hidden id="S:|\$RC\(/.test(teknikRaw)) bad.complete.push(locale);
+    // Flags: the one on the header's language trigger, an empty element, never an inline SVG (the footer names the languages in text since docs/adr/0040).
+    if (!((raw.match(/<span class="flag" data-flag="/g) ?? []).length >= 1 && !/<svg[^>]*data-flag/.test(raw))) bad.flags.push(locale);
+    // No integration model and no simulator in either server page (deleted, docs/adr/0039).
+    if (raw.includes('data-sim=') || raw.includes('SyncflowEventId__c') || raw.includes('One event, four systems') || teknikRaw.includes('data-sim=')) bad.integration.push(locale);
     // The language menu is built on first interest, so it is not in the server's page, and the trigger names no menu that does not exist yet.
     if (raw.includes('class="lang-menu"') || /class="lang-trigger"[^>]*aria-controls/.test(raw)) bad.menu.push(locale);
   }
   const all = (list) => (list.length === 0 ? '' : `failed in: ${list.join(', ')}`);
-  check(`every language: the hero and the film are drawn at once, the ${SECTIONS.length} blocks below them (${SECTIONS.join(', ')}) are skipped until near`, bad.skipped.length === 0, all(bad.skipped));
+  check(`every language: on the technical page the film is drawn at once and the ${SECTIONS.length} long blocks below it (${SECTIONS.join(', ')}) are skipped until near; the home page skips nothing (docs/adr/0021, 0040)`, bad.skipped.length === 0 && bad.home.length === 0, all([...bad.skipped, ...bad.home]));
   check('every language: the page is complete in the first response (no section streamed into a hidden block that a script reveals)', bad.complete.length === 0, all(bad.complete));
-  check('every language: flags are one empty element each with a data-flag, none is an inline SVG', bad.flags.length === 0, all(bad.flags));
+  check('every language: the flag on the language trigger is one empty element with a data-flag, and no inline SVG flag anywhere (the footer names the languages in text, docs/adr/0040)', bad.flags.length === 0, all(bad.flags));
   check('every language: no integration model and no simulator is in the server page (docs/adr/0038, 0039)', bad.integration.length === 0, all(bad.integration));
   check('every language: the header language menu is not in the server page (built on first interest) and its trigger points at nothing yet', bad.menu.length === 0, all(bad.menu));
 
-  // 24.11.2026 (docs/adr/0038 §16): with the gate gone the hero's own headline is the largest text of the first screen, and it is
-  // in the first response, rising through its masks in CSS alone from the first paint (no script, no fade-in, nothing to wait for).
+  // Prototype D3 (docs/adr/0040): the headline is two block lines with the italic accent word, in the first response; a CSS keyframe lifts the
+  // lines (reduced motion: none), there are no masks and nothing waits for a script.
   const first = (await pageAs('/')).page;
-  check('the headline is the largest text of the first screen and rises from the first paint (CSS masks, no script)', /id="hero-title"[^>]*data-mask="load"/.test(first) && /class="lead mt-9/.test(first) && !/data-mask="load"[^>]*style="[^"]*animation-delay/.test(first));
+  check('the headline is in the first response as two block lines with the italic accent word, no masks, nothing waits for a script (prototype D3)', /<h1[^>]*id="hero-title"[^>]*class="[^"]*hero-title/.test(first) && (first.match(/class="hero-line"/g) ?? []).length === 2 && /<em class="accent">/.test(first) && !/data-mask=/.test(first) && /class="lead hero-lead"/.test(first));
 
   const home = (await pageAs('/?m=us')).page;
   const href = (home.match(/<link rel="stylesheet" href="([^"]+\.css)"/) ?? [])[1];
   const css = href ? await (await get(href)).text() : '';
-  check('the stylesheet skips below-fold blocks (content-visibility: auto with a remembered size), lets anchors and deep links draw what they pass, and carries the eight flags', /content-visibility:auto/.test(css) && /contain-intrinsic-block-size:auto/.test(css) && /\.cv\[data-cv-prime\]/.test(css) && /:has\(:target\)/.test(css) && (css.match(/\.flag\[data-flag=/g) ?? []).length === 8, `stylesheet ${href}`);
+  check('the stylesheet skips below-fold blocks (content-visibility: auto with a remembered size), lets anchors and deep links draw what they pass, and carries the nine flags (the Russian draft\u2019s too, docs/adr/0040)', /content-visibility:auto/.test(css) && /contain-intrinsic-block-size:auto/.test(css) && /\.cv\[data-cv-prime\]/.test(css) && /:has\(:target\)/.test(css) && (css.match(/\.flag\[data-flag=/g) ?? []).length === 9, `stylesheet ${href}`);
   check('the media frame and the cards that hold it clip with overflow: clip (a scroll container counted its zoom as layout shift on right-to-left pages)', /\.frame\{[^}]*overflow:clip/.test(css) && /\.beam-card\{[^}]*overflow:clip/.test(css));
   const enHomeText = normalise(stripTags(home));
   {

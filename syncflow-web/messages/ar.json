@@ -191,7 +191,7 @@
     "label": "تفاصيل تقنية",
     "lead": "بقية هذه الصفحة مكتوبة للمهندسين والمطورين: كيف بُني الموقع، وما الذي قيس عليه.",
     "pageTitle": "التقنية",
-    "pageLead": "How this site is built and what was measured on it: the film, the architecture cards, the Lighthouse record and the studio notes, each with its date.",
+    "pageLead": "How this site is built and what was measured on it: the film, the architecture cards, the studio notes and the Lighthouse record, with their dates.",
     "dates": "Each measurement below carries its own date. The Lighthouse record is from {lighthouse}. The frame-time record is from {frames}: it was taken on an earlier build of this site and has not been repeated since."
   },
   "Footer": {

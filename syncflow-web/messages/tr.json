@@ -191,7 +191,7 @@
     "label": "Teknik ayrıntılar",
     "lead": "Sayfanın kalanı mühendisler ve geliştiriciler için yazıldı: site nasıl kuruldu ve üzerinde ne ölçüldü.",
     "pageTitle": "Teknik",
-    "pageLead": "Bu site nasıl kuruldu ve üzerinde ne ölçüldü: film, mimari kartlar, Lighthouse kaydı ve stüdyo notları, her biri tarihiyle.",
+    "pageLead": "Bu site nasıl kuruldu ve üzerinde ne ölçüldü: film, mimari kartları, stüdyo notları ve Lighthouse kaydı, tarihleriyle.",
     "dates": "Aşağıdaki her ölçüm kendi tarihini taşır. Lighthouse kaydı {lighthouse} tarihli. Kare süresi kaydı {frames} tarihli: bu sitenin daha eski bir derlemesinde alındı ve o günden beri tekrarlanmadı."
   },
   "Footer": {

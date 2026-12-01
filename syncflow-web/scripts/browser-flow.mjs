@@ -125,6 +125,9 @@ async function open(path, { viewport = DESKTOP, noCv = false, reduced = false } 
     });
   }
   await page.goto(path.startsWith('http') ? path : BASE + path, { waitUntil: 'networkidle2', timeout: 60000 });
+  // Headless Chrome's mobile emulation reports innerHeight 823 -> 831 -> 823 around `load`; a fragment scroll or a click in that window lands
+  // 8 px off (measured 30.11.2026, not a page behaviour). Every check waits for the emulated viewport to settle at the height it was given.
+  if (viewport.isMobile) await page.waitForFunction((h) => innerHeight === h, { timeout: 8000 }, viewport.height).catch(() => undefined);
   await sleep(1500);
   return { page, errors };
 }
@@ -143,7 +146,10 @@ const settle = async (page) => {
   }
   await sleep(250);
 };
-const topOf = (page, selector) => page.evaluate((s) => Math.round(document.querySelector(s).getBoundingClientRect().top), selector);
+// Where an element sits for the visitor: its rectangle against the VISUAL viewport. Headless Chrome's mobile emulation can hold the visual viewport
+// a few pixels below the layout viewport around load (innerHeight 823 -> 831 -> 823); a fragment scroll aligns to the visual one, so the layout
+// rectangle alone reads 8-16 px low while the target is exactly under the header. Measured 30.11.2026; not a page behaviour.
+const topOf = (page, selector) => page.evaluate((s) => Math.round(document.querySelector(s).getBoundingClientRect().top - (window.visualViewport?.offsetTop ?? 0)), selector);
 const SCROLL_PADDING = 88; // html { scroll-padding-top } in app/globals.css
 
 // ── no language gate, the flags and the language menu (docs/adr/0038 §16) ───────────────────────────────────────────────────────
@@ -191,25 +197,26 @@ if (want('language')) {
 
 // ── anchors with content-visibility ──────────────────────────────────────────────────────────────────────────────────────────────
 if (want('anchors')) {
-  group('Links to a section land on it, with sections below the film skipped until near (docs/adr/0021 §1)');
+  group('Links to a section land on it: the home page\u2019s three (showcase, process, contact), and on /teknik the two skipped blocks, which are drawn first (docs/adr/0021 §1, 0040)');
   const profiles = QUICK ? [['desktop', DESKTOP]] : [['desktop', DESKTOP], ['phone', PHONE]];
+  // [page, target]: the home page's sections are the header's words (and the phone's contact link); the technical page's are reached from the Studio's
+  // own principle links ("See the measurements" -> #architecture, "How we built it" -> #how-we-built-it).
+  const TARGETS = QUICK ? [['/?m=us', 'showcase'], ['/?m=us', 'contact'], ['/teknik', 'architecture']] : [['/?m=us', 'showcase'], ['/?m=us', 'process'], ['/?m=us', 'contact'], ['/teknik', 'architecture'], ['/teknik', 'how-we-built-it']];
   for (const [label, viewport] of profiles) {
-    // The two newcomers are the header's own targets since the page was put in the buyer's order (docs/adr/0038 §24); the four
-    // older ones keep the same landing proof they always had, so this list only grew.
-    for (const target of QUICK ? ['studio', 'contact'] : ['architecture', 'showcase', 'studio', 'process', 'contact']) {
-      const { page } = await open('/?m=us', { viewport });
-      // Any link to the section, wherever it is (the header on a desktop, the footer or the call to action on a phone): it is scrolled to first, which
+    for (const [path, target] of TARGETS) {
+      const { page } = await open(path, { viewport });
+      // Any link to the section, wherever it is (the header on a desktop, the footer or a principle card on a phone): it is scrolled to first, which
       // draws a skipped section, then clicked in the page (a click event, which is what the handlers listen for).
       const found = await page.evaluate((t) => {
         const links = [...document.querySelectorAll(`a[href$="#${t}"]`)];
-        const pick = links.find((a) => a.closest('header') && a.getClientRects().length > 0) ?? links.find((a) => a.closest('#hero-cta, .sticky-cta') && a.getClientRects().length > 0) ?? links.find((a) => a.closest('footer')) ?? links[0];
+        const pick = links.find((a) => a.closest('header') && a.getClientRects().length > 0) ?? links.find((a) => a.closest('main') && a.getClientRects().length > 0) ?? links.find((a) => a.closest('footer')) ?? links[0];
         if (!pick) return false;
         pick.setAttribute('data-qa-link', '');
         pick.scrollIntoView({ block: 'center', behavior: 'instant' });
         return true;
       }, target);
       if (!found) {
-        check(`${label}: a link to #${target} exists`, false);
+        check(`${label}: a link to #${target} exists on ${path}`, false);
         await page.close();
         continue;
       }
@@ -220,8 +227,10 @@ if (want('anchors')) {
       await page.waitForFunction((t) => location.hash === `#${t}`, { timeout: 10000 }, target).catch(() => undefined);
       await settle(page);
       const top = await topOf(page, `#${target}`);
+      // A target may carry its own scroll-margin-top (the "how we built it" block keeps 112 px of air above its heading): the landing point is the padding plus that margin.
+      const margin = await page.evaluate((s) => parseFloat(getComputedStyle(document.querySelector(s)).scrollMarginTop) || 0, `#${target}`);
       const held = await page.evaluate(() => document.querySelectorAll('.cv[data-cv-prime]').length);
-      check(`${label}: the link to #${target} lands at the top of the section (scroll-padding ${SCROLL_PADDING} px), and lets go of the sections it held`, Math.abs(top - SCROLL_PADDING) <= 3 && held === 0, `top ${top}px, still held ${held}`);
+      check(`${label}: the link to #${target} on ${path} lands at the top of the section (scroll-padding ${SCROLL_PADDING} px${margin ? ` + its own scroll-margin ${margin} px` : ''}), and lets go of the sections it held`, Math.abs(top - SCROLL_PADDING - margin) <= 3 && held === 0, `top ${top}px, still held ${held}`);
       await page.close();
     }
   }
@@ -230,18 +239,22 @@ if (want('anchors')) {
 if (want('deeplink')) {
   group('A page opened on an address with a section (a deep link), and a soft navigation to one');
   for (const [label, viewport] of QUICK ? [['desktop', DESKTOP]] : [['desktop', DESKTOP], ['phone', PHONE]]) {
-    for (const target of ['studio', 'contact']) {
-      const { page } = await open(`/?m=us#${target}`, { viewport });
+    // The home page skips nothing (no content-visibility, no enhancement script: docs/adr/0040), so it lands by the stylesheet alone; the technical page
+    // draws the skipped blocks above the target first and then marks itself ready (lib/cv.ts).
+    for (const [path, target, needsReady] of [['/?m=us', 'showcase', false], ['/?m=us', 'contact', false], ['/teknik', 'studio', true]]) {
+      const { page } = await open(`${path}#${target}`, { viewport });
+      // The technical page confirms a hard-load landing once its framework is up (components/sections/AnchorPrime.tsx): measure after that.
+      if (needsReady) await page.waitForFunction(() => document.documentElement.hasAttribute('data-cv-ready'), { timeout: 10000 }).catch(() => undefined);
       await settle(page);
       const top = await topOf(page, `#${target}`);
       const ready = await page.evaluate(() => document.documentElement.hasAttribute('data-cv-ready'));
-      check(`${label}: opening /?m=us#${target} lands on the section and the page then marks itself ready`, Math.abs(top - SCROLL_PADDING) <= 3 && ready, `top ${top}px, ready ${ready}`);
+      check(`${label}: opening ${path}#${target} lands on the section${needsReady ? ' and the page then marks itself ready' : ''}`, Math.abs(top - SCROLL_PADDING) <= 3 && (!needsReady || ready), `top ${top}px, ready ${ready}`);
       await page.close();
     }
   }
   const { page } = await open('/privacy?m=us');
   const has = await page.evaluate(() => {
-    const link = [...document.querySelectorAll('footer a')].find((a) => (a.getAttribute('href') ?? '').endsWith('#studio'));
+    const link = [...document.querySelectorAll('footer a')].find((a) => (a.getAttribute('href') ?? '').endsWith('#showcase'));
     link?.setAttribute('data-qa-link', '');
     link?.scrollIntoView({ block: 'center', behavior: 'instant' });
     return !!link;
@@ -251,9 +264,9 @@ if (want('deeplink')) {
     await page.evaluate(() => document.querySelector('[data-qa-link]').click());
     await sleep(2500);
     await settle(page);
-    const top = await page.evaluate(() => (document.querySelector('#studio') ? Math.round(document.querySelector('#studio').getBoundingClientRect().top) : null));
-    check('a footer link on the privacy page (a soft navigation) lands on the Studio section', top !== null && Math.abs(top - SCROLL_PADDING) <= 3, `top ${top}px`);
-  } else check('the privacy page has a footer link to #studio', false);
+    const top = await page.evaluate(() => (document.querySelector('#showcase') ? Math.round(document.querySelector('#showcase').getBoundingClientRect().top) : null));
+    check('a footer link on the privacy page (a soft navigation) lands on the concept studies of the home page', top !== null && Math.abs(top - SCROLL_PADDING) <= 3, `top ${top}px`);
+  } else check('the privacy page has a footer link to #showcase', false);
   await page.close();
 }
 
@@ -365,7 +378,7 @@ if (want('parity')) {
 
 // ── typography: one face, nothing runs off the screen, the hero stays on two lines, only the fonts the page needs are fetched ─────────
 if (want('type')) {
-  group('Typography: one text face (Inter Display), headlines on their lines in every language, nothing wider than the screen (docs/adr/0022)');
+  group('Typography: Bodoni Moda for headlines, Jost for text (docs/adr/0040), headlines on their lines in every language, nothing wider than the screen');
   const widths = [412, 820, 1440];
   /** Runs in the page: what is wider than the screen, how many lines the hero takes, the layout shift so far and what shifted, which fonts were fetched. */
   const measureType = () => {
@@ -414,13 +427,243 @@ if (want('type')) {
     }
     check(`${lang}: no headline runs past the screen at 412, 820 and 1440 px, the hero is two lines from 820 px up, no layout shift`, problems.length === 0, problems.join(' ; '));
     if (latin) {
-      const want_ = lang === 'tr' ? ['inter-display-latin-v1.woff2', 'inter-display-turkish-v1.woff2'] : ['inter-display-latin-v1.woff2'];
+      // The files the page may fetch (its own, from /fonts): the Bodoni and Jost subsets. The latin files are always there; latin-ext joins when the
+      // copy carries ğ ş İ (Turkish), the italic file for the accent word. Nothing else, and never a second family.
+      const allowed = ['bodoni-moda-latin-v1.woff2', 'bodoni-moda-latin-italic-v1.woff2', 'bodoni-moda-latin-ext-v1.woff2', 'bodoni-moda-latin-ext-italic-v1.woff2', 'jost-latin-v1.woff2', 'jost-latin-ext-v1.woff2'];
+      const must = ['bodoni-moda-latin-v1.woff2', 'jost-latin-v1.woff2'];
       // Syne (the film's chapter words) is fetched later, when the film is near: not text, not on the critical path.
       const got = fonts.resources.map((x) => x.file).filter((f) => !f.startsWith('syne-')).sort();
-      check(`${lang}: the text face is exactly ${want_.join(' + ')} (no second text face) and the page is set in Inter Display`, JSON.stringify(got) === JSON.stringify([...want_].sort()) && fonts.family === 'Inter Display' && fonts.loaded.includes('Inter Display'), JSON.stringify({ got, family: fonts.family, loaded: fonts.loaded }));
+      check(`${lang}: only the site's Bodoni Moda and Jost files are fetched (${got.join(' + ')}), the headline is set in Bodoni Moda and the text in Jost`, got.every((f) => allowed.includes(f)) && must.every((f) => got.includes(f)) && fonts.family === 'Bodoni Moda' && fonts.loaded.includes('Bodoni Moda') && fonts.loaded.includes('Jost'), JSON.stringify({ got, family: fonts.family, loaded: fonts.loaded }));
     } else {
-      check(`${lang}: system font stack, no web font is fetched`, fonts.resources.length === 0 && fonts.family !== 'Inter Display', JSON.stringify({ resources: fonts.resources, family: fonts.family }));
+      if (lang === 'ar') {
+        // The Arabic draft's own faces (docs/adr/0040 §3.2): Amiri for the headline, IBM Plex Sans Arabic for the text; nothing else.
+        const arGot = fonts.resources.map((x) => x.file).sort();
+        check(`${lang}: the Arabic page fetches Amiri and IBM Plex Sans Arabic from /fonts (${arGot.join(' + ')}) and nothing else; the headline is set in Amiri`, arGot.length > 0 && arGot.every((f) => /^(amiri|ibm-plex-sans-arabic)-/.test(f)) && arGot.includes('amiri-arabic-v1.woff2') && fonts.family === 'Amiri', JSON.stringify({ got: arGot, family: fonts.family, loaded: fonts.loaded }));
+      } else {
+        check(`${lang}: system font stack, no web font is fetched`, fonts.resources.length === 0 && fonts.family !== 'Bodoni Moda' && fonts.family !== 'Jost', JSON.stringify({ resources: fonts.resources, family: fonts.family }));
+      }
     }
+  }
+}
+
+// ── prototype D3: the fonts are real and shift nothing, the motion is CSS alone, the text over the photographs reads (docs/adr/0040) ───────
+// The home page of the "Taş ve Işık" prototype carries two self-hosted faces (Bodoni Moda for headlines and numbers, Jost for text and
+// interface) with fallbacks whose metrics were measured per weight, and a motion layer that is CSS only (scroll-driven timelines inside
+// @supports, keyframes for the hero, nothing from a script). These checks hold the brief's test list (§3.2, §4.4, §5, §9) in a real browser:
+// the faces are loaded (document.fonts.check) and only they are fetched, with at most three preloads; a 2 s delay on every font file shifts
+// nothing (CLS 0.0000, the swap lands on the measured fallbacks); under reduced motion nothing animates and every section is visible without
+// scrolling; with JavaScript off every heading and card is visible once scrolled to, and the breakdown links are plain links; and every text
+// that sits over a photograph reads at 4.5:1 or better against the pixels actually behind it (its box, text hidden, 5th percentile).
+if (want('d3')) {
+  group('Prototype D3: Bodoni Moda + Jost loaded and preloaded only, delayed fonts shift nothing, reduced motion and no-JS show every section, text over photographs reads (docs/adr/0040)');
+  const FONT_CHECKS = { bodoni: '400 32px "Bodoni Moda"', bodoniItalic: 'italic 400 32px "Bodoni Moda"', jost300: '300 16px Jost', jost500: '500 16px Jost' };
+
+  // A. The faces: loaded, self-hosted, nothing else fetched, at most three preloads and exactly the first screen's files.
+  for (const lang of publicLangs(['en', 'tr'])) {
+    const { page, errors } = await open(url(lang));
+    const r = await page.evaluate((checks) => {
+      const fonts = Object.fromEntries(Object.entries(checks).map(([k, v]) => [k, document.fonts.check(v)]));
+      const fetched = performance.getEntriesByType('resource').filter((e) => /\.woff2/.test(e.name));
+      const files = fetched.map((e) => e.name.split('/').pop()).sort();
+      const foreign = fetched.filter((e) => !e.name.startsWith(`${location.origin}/fonts/`)).map((e) => e.name);
+      const preloads = [...document.querySelectorAll('link[rel="preload"][as="font"]')].map((l) => (l.getAttribute('href') || '').split('/').pop()).sort();
+      const family = (el) => (el ? getComputedStyle(el).fontFamily.split(',')[0].replace(/"/g, '') : null);
+      const accent = document.querySelector('h1 .accent');
+      const js = Math.round(performance.getEntriesByType('resource').filter((e) => /\.js(\?|$)/.test(e.name)).reduce((t, e) => t + (e.transferSize || 0), 0) / 1024);
+      return { fonts, files, foreign, preloads, h1: family(document.querySelector('h1')), body: family(document.body), number: family(document.querySelector('.summary-number')), accentStyle: accent ? getComputedStyle(accent).fontStyle : null, js };
+    }, FONT_CHECKS);
+    const stray = r.files.filter((f) => !/^(bodoni-moda|jost)-/.test(f));
+    check(
+      `${lang}: Bodoni Moda (400 and italic) and Jost (300 and 500) are loaded (document.fonts.check), the headline and the numbers are Bodoni Moda with the italic accent word, the text is Jost, and no other face is fetched (all from /fonts)`,
+      Object.values(r.fonts).every(Boolean) && stray.length === 0 && r.foreign.length === 0 && r.h1 === 'Bodoni Moda' && r.number === 'Bodoni Moda' && r.body === 'Jost' && r.accentStyle === 'italic',
+      JSON.stringify(r),
+    );
+    const wantPreloads = lang === 'tr' ? ['bodoni-moda-latin-v1.woff2', 'jost-latin-ext-v1.woff2', 'jost-latin-v1.woff2'] : ['bodoni-moda-latin-v1.woff2', 'jost-latin-v1.woff2'];
+    check(`${lang}: at most three font preloads, exactly the files the first screen sets (${wantPreloads.join(' + ')})`, r.preloads.length <= 3 && JSON.stringify(r.preloads) === JSON.stringify(wantPreloads), JSON.stringify(r.preloads));
+    check(`${lang}: no error on the page`, errors.length === 0, errors.join(' | '));
+    console.log(`          (${lang}: JavaScript transferred on the home page ${r.js} KB)`);
+    await page.close();
+  }
+
+  // B. Every font file held back two seconds: the page is first set in the measured fallbacks, the swap must move nothing.
+  const delayedFonts = async (lang, viewport) => {
+    const page = await newPage();
+    await page.setViewport(viewport);
+    await page.evaluateOnNewDocument(() => {
+      window.__cls = 0;
+      window.__shiftLog = [];
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) {
+          if (e.hadRecentInput) continue;
+          window.__cls += e.value;
+          window.__shiftLog.push(`${Math.round(e.startTime)}ms ${e.value.toFixed(4)}`);
+        }
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    await page.setRequestInterception(true);
+    page.on('request', (req) => {
+      if (/\/fonts\/[^/]+\.woff2/.test(req.url())) setTimeout(() => req.continue().catch(() => {}), 2000);
+      else req.continue().catch(() => {});
+    });
+    await page.goto(url(lang), { waitUntil: 'networkidle2', timeout: 60000 });
+    await sleep(3500);
+    const r = await page.evaluate(() => ({ cls: window.__cls, shifts: window.__shiftLog.slice(0, 4), swapped: document.fonts.check('400 32px "Bodoni Moda"') && document.fonts.check('300 16px Jost') }));
+    await page.close();
+    return r;
+  };
+  for (const [lang, label, viewport] of QUICK ? [['en', 'desktop', DESKTOP]] : [['en', 'desktop', DESKTOP], ['en', 'phone', PHONE], ['tr', 'desktop', DESKTOP], ['tr', 'phone', PHONE]]) {
+    if (!PUBLIC_LANGS.includes(lang)) continue;
+    const r = await delayedFonts(lang, viewport);
+    // The brief states the figure to four decimals (0,0000): a shift below 0.00005 is a sub-pixel settle of one box and prints as 0.0000.
+    check(`${lang} ${label}: with every font file held back 2 s, the swap from the measured fallbacks shifts nothing (CLS ${r.cls.toFixed(4)}) and the real faces are in place afterwards`, r.cls < 0.00005 && r.swapped, JSON.stringify(r));
+  }
+
+  // C. Reduced motion: nothing animates, every section is complete without scrolling, the header is a surface from the first pixel.
+  for (const [label, viewport] of QUICK ? [['desktop', DESKTOP]] : [['desktop', DESKTOP], ['phone', PHONE]]) {
+    const { page, errors } = await open('/', { viewport, reduced: true });
+    const r = await page.evaluate(() => {
+      const animated = [];
+      for (const s of ['.hero-img', '.hero-photo picture', '.hero-line', '[data-enter]', '.work-frame', '.work-img', '.site-header', '.summary-number']) {
+        for (const el of document.querySelectorAll(s)) {
+          const cs = getComputedStyle(el);
+          if (cs.animationName !== 'none') animated.push(`${s}: ${cs.animationName}`);
+        }
+      }
+      const hidden = [...document.querySelectorAll('[data-enter], .work-frame, main h1, main h2')]
+        .filter((el) => {
+          const cs = getComputedStyle(el);
+          return Number(cs.opacity) < 1 || cs.visibility !== 'visible' || /100%/.test(cs.clipPath);
+        })
+        .map((el) => `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} opacity ${getComputedStyle(el).opacity} clip ${getComputedStyle(el).clipPath}`);
+      return { animated, hidden, header: getComputedStyle(document.querySelector('.site-header')).backgroundColor };
+    });
+    check(`${label}, reduced motion: no animation on the hero, the header, the entrances or the cards; every section is complete without scrolling; the header is a surface from the start`, r.animated.length === 0 && r.hidden.length === 0 && r.header !== 'rgba(0, 0, 0, 0)', JSON.stringify(r).slice(0, 400));
+    check(`${label}, reduced motion: no error on the page`, errors.length === 0, errors.join(' | '));
+    await page.close();
+  }
+
+  // D. JavaScript off: the entrances are scroll-driven CSS, so every heading and card is complete once scrolled to; the breakdown links are plain links.
+  //    (With script execution disabled the page's own timers never fire, so every pause is taken here, between evaluate calls.)
+  {
+    const page = await newPage();
+    await page.setJavaScriptEnabled(false);
+    await page.setViewport(DESKTOP);
+    await page.goto(url('en'), { waitUntil: 'networkidle2', timeout: 60000 });
+    await sleep(800);
+    const headings = await page.evaluate(() => document.querySelectorAll('main h1, main h2').length);
+    const seen = [];
+    for (let i = 0; i < headings; i++) {
+      await page.evaluate((k) => document.querySelectorAll('main h1, main h2')[k].scrollIntoView({ block: 'center', behavior: 'instant' }), i);
+      await sleep(300);
+      seen.push(await page.evaluate((k) => {
+        const h = document.querySelectorAll('main h1, main h2')[k];
+        const box = h.getBoundingClientRect();
+        return { text: (h.textContent || '').trim().slice(0, 24), opacity: Number(getComputedStyle(h).opacity), onScreen: box.top >= -1 && box.bottom <= innerHeight + 1 };
+      }, i));
+    }
+    const frames = await page.evaluate(() => document.querySelectorAll('.work-frame').length);
+    const cards = [];
+    for (let i = 0; i < frames; i++) {
+      await page.evaluate((k) => document.querySelectorAll('.work-frame')[k].scrollIntoView({ block: 'center', behavior: 'instant' }), i);
+      await sleep(300);
+      cards.push(await page.evaluate((k) => getComputedStyle(document.querySelectorAll('.work-frame')[k]).clipPath, i));
+    }
+    const r = await page.evaluate(() => ({
+      links: [...document.querySelectorAll('a[data-breakdown-link]')].map((a) => a.getAttribute('href')),
+      languages: [...document.querySelectorAll('footer a[hreflang]')].map((a) => a.getAttribute('hreflang')),
+      sections: [...document.querySelectorAll('main > section')].map((s) => s.id),
+    }));
+    check(
+      'JavaScript off: every heading reads at full opacity once scrolled to, the three cards are unveiled, the breakdown links are plain links to /showcase/<slug>, the footer lists the public languages as plain links',
+      seen.length >= 6 && seen.every((s) => s.opacity === 1 && s.onScreen) && cards.length === 3 && cards.every((c) => !/100%/.test(c)) && r.links.length === 3 && r.links.every((h) => /\/showcase\/(estate|clinic|law)$/.test(h)) && r.languages.length === PUBLIC_LANGS.length,
+      JSON.stringify({ seen, cards, ...r }).slice(0, 500),
+    );
+    await page.close();
+  }
+
+  // E. Text over a photograph: the element's box is captured with its text hidden, and the contrast of its colour against every pixel behind it is
+  //    computed (WCAG 2.x); the 5th percentile must reach 4.5:1 (95 % of the box), at 1440 and at 390 px (brief §4.4).
+  const contrastOf = async (page, targets) => {
+    const out = [];
+    for (const [selector, where] of targets) {
+      const count = await page.evaluate((s) => document.querySelectorAll(s).length, selector);
+      for (let i = 0; i < count; i++) {
+        // A box that is not rendered at this width (the phone's contact link on a desktop) has nothing behind it to read.
+        if (!(await page.evaluate(({ s, i }) => document.querySelectorAll(s)[i].getClientRects().length > 0, { s: selector, i }))) continue;
+        await page.evaluate(({ s, i, where }) => {
+          const el = document.querySelectorAll(s)[i];
+          if (where === 'top') window.scrollTo({ top: 0, behavior: 'instant' });
+          else el.scrollIntoView({ block: 'center', behavior: 'instant' });
+        }, { s: selector, i, where });
+        await sleep(450);
+        await page.evaluate(({ s, i }) => { document.querySelectorAll(s)[i].style.visibility = 'hidden'; }, { s: selector, i });
+        await sleep(150);
+        await page.bringToFront();
+        const shot = await page.screenshot({ encoding: 'base64' });
+        const r = await page.evaluate(async ({ base64, s, i }) => {
+          const el = document.querySelectorAll(s)[i];
+          el.style.visibility = '';
+          const color = getComputedStyle(el).color;
+          const [fr, fg, fb] = (color.match(/[\d.]+/g) || []).map(Number);
+          const image = new Image();
+          image.src = `data:image/png;base64,${base64}`;
+          await image.decode();
+          const box = el.getBoundingClientRect();
+          const scale = image.width / innerWidth;
+          const sx = Math.max(0, box.x * scale);
+          const sy = Math.max(0, box.y * scale);
+          const sw = Math.min(image.width - sx, box.width * scale);
+          const sh = Math.min(image.height - sy, box.height * scale);
+          if (!(sw >= 2 && sh >= 2)) return { text: (el.textContent || '').trim().slice(0, 24), error: 'the box is not inside the captured viewport', box: [Math.round(box.x), Math.round(box.y), Math.round(box.width), Math.round(box.height)] };
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.min(200, Math.round(sw)));
+          canvas.height = Math.max(1, Math.min(80, Math.round(sh)));
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(image, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+          const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+          const lum = (r, g, b) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+          const lf = lum(fr, fg, fb);
+          const ratios = [];
+          for (let k = 0; k < data.length; k += 4) {
+            const lb = lum(data[k], data[k + 1], data[k + 2]);
+            ratios.push(lf > lb ? (lf + 0.05) / (lb + 0.05) : (lb + 0.05) / (lf + 0.05));
+          }
+          ratios.sort((a, b) => a - b);
+          const at = (q) => ratios[Math.min(ratios.length - 1, Math.floor(q * ratios.length))];
+          return { text: (el.textContent || '').trim().slice(0, 24), color, p5: Number(at(0.05).toFixed(2)), min: Number(ratios[0].toFixed(2)), median: Number(at(0.5).toFixed(2)) };
+        }, { base64: shot, s: selector, i });
+        out.push({ at: `${selector}[${i}]`, ...r });
+      }
+    }
+    return out;
+  };
+  const OVER_PHOTO = [
+    ['.site-header .nav-link', 'top'],
+    ['.site-header .btn-outline', 'top'],
+    ['.site-header .lang-trigger', 'top'],
+    ['.hero .eyebrow', 'top'],
+    ['.hero-line', 'top'],
+    ['.hero-lead', 'top'],
+    ['.hero-focus', 'top'],
+    ['.hero-actions .link-quiet', 'top'],
+    ['.hero-address', 'top'],
+    ['.work-name', 'center'],
+    ['.work-links', 'center'],
+    ['.work-line', 'center'],
+    ['.work-foot', 'center'],
+    ['.closing-panel h2', 'center'],
+    ['.closing-panel .lead', 'center'],
+    ['.closing-note', 'center'],
+  ];
+  for (const [label, viewport] of QUICK ? [['1440', DESKTOP]] : [['1440', DESKTOP], ['390', { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true }]]) {
+    // Reduced motion here: the entrances and the header's scroll animation would otherwise be mid-way at the moment of a capture.
+    const { page } = await open('/', { viewport, reduced: true });
+    const results = await contrastOf(page, OVER_PHOTO);
+    const low = results.filter((r) => r.error || r.p5 < 4.5);
+    const worst = results.filter((r) => !r.error).sort((a, b) => a.p5 - b.p5).slice(0, 3).map((r) => `${r.at} "${r.text}" ${r.p5}:1`);
+    check(`${label} px: every text over a photograph (${results.length} boxes: header, hero, cards, closing) reads at 4.5:1 or better against the pixels behind it (5th percentile; the lowest: ${worst.join(', ')})`, low.length === 0, low.map((r) => `${r.at} "${r.text}" ${r.error ?? `${r.p5}:1 (min ${r.min}, median ${r.median})`}`).join(' ; '));
+    await page.close();
   }
 }
 
@@ -432,12 +675,12 @@ if (want('casestudy')) {
     await page.evaluate(() => document.querySelector('#showcase')?.scrollIntoView({ block: 'start', behavior: 'instant' }));
     await sleep(1200);
     const home = new URL(page.url()).pathname;
-    const slugs = await page.$$eval('a[data-breakdown-link].btn', (links) => links.map((a) => a.dataset.slug));
+    const slugs = await page.$$eval('a[data-breakdown-link]', (links) => links.map((a) => a.dataset.slug));
     // Three cards since the logistics one was deleted with the enterprise layer (docs/adr/0038 section 12, docs/adr/0039).
     check(`${lang}: 3 showcase cards, each with a breakdown link, none of them logistics (deleted, docs/adr/0039)`, slugs.length === 3 && new Set(slugs).size === 3 && !slugs.includes('logistics'), JSON.stringify(slugs));
     // A visitor's click focuses the link first; a scripted click() does not, and the dialog returns focus to what had it.
     await page.evaluate(() => {
-      const link = document.querySelector('a[data-breakdown-link].btn');
+      const link = document.querySelector('a[data-breakdown-link]');
       link?.focus();
       link?.click();
     });
@@ -477,7 +720,7 @@ if (want('specimens')) {
   group('The architectural R&D specimen (studio-site): layout shift 0, the right direction, nothing clipped, the in-page navigation lands');
   const profiles = QUICK ? [['desktop', DESKTOP, ['en', 'ar']]] : [['desktop', DESKTOP, ['en', 'tr', 'ar', 'de', 'fr', 'es', 'zh']], ['phone', PHONE, ['en', 'ar', 'de', 'zh']]];
   for (const [label, viewport, langs] of profiles) {
-    for (const lang of langs) {
+    for (const lang of publicLangs(langs)) {
       const messages = JSON.parse(readFileSync(new URL(`../messages/${lang}.json`, import.meta.url), 'utf8'));
       for (const [slug, key] of [['studio-site', 'studioSite']]) {
         const { page, errors } = await open(`${lang === 'en' ? '' : `/${lang}`}/specimens/${slug}`, { viewport });
@@ -512,7 +755,7 @@ if (want('specimens')) {
           await sleep(300);
           await page.evaluate(() => document.querySelector('.bd-nav a[href="#bd-integration"]')?.click());
           await settle(page);
-          const landed = await page.evaluate(() => ({ hash: location.hash, top: Math.round(document.getElementById('bd-integration').getBoundingClientRect().top) }));
+          const landed = await page.evaluate(() => ({ hash: location.hash, top: Math.round(document.getElementById('bd-integration')?.getBoundingClientRect().top ?? 9999) }));
           check(`${tag}: the in-page link to part III lands on it, below the header (hash and position)`, landed.hash === '#bd-integration' && landed.top >= 72 && landed.top <= 220, JSON.stringify(landed));
         }
         await page.close();
@@ -524,9 +767,9 @@ if (want('specimens')) {
 // ── the studio-only site (docs/adr/0038): what replaced the enterprise parts must work in a real browser ───────────────────────────
 // Since docs/adr/0039 every build is the studio-only site, so this runs in every build.
 if (want('studioonly')) {
-  group('Studio-only site: two facts fill their row, the Lighthouse card leads to the evidence page and back, nothing of the enterprise layer is left (docs/adr/0038)');
+  group('Studio-only site, on /teknik since docs/adr/0040: two facts fill their row, the Lighthouse card leads to the evidence page and back, nothing of the enterprise layer is left (docs/adr/0038)');
   for (const [label, viewport] of QUICK ? [['desktop', DESKTOP]] : [['desktop', DESKTOP], ['phone', PHONE]]) {
-    const { page, errors } = await open('/?m=us', { viewport });
+    const { page, errors } = await open('/teknik', { viewport });
     const layout = await page.evaluate(() => {
       const facts = document.querySelector('.facts');
       const items = [...document.querySelectorAll('.facts .fact')];
@@ -557,13 +800,13 @@ if (want('studioonly')) {
     check(`${label}: a click on it opens the studio-site specimen`, page.url().includes('/specimens/studio-site') && (await page.evaluate(() => document.querySelector('[data-breakdown="studio-site"]') !== null)), page.url());
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     await sleep(300);
-    const back = await page.evaluate(() => document.querySelector('main a.footer-link[href="/#architecture"]')?.getAttribute('href') ?? null);
-    check(`${label}: the specimen's way back points at the Architecture section, not at a Studio block that is gone`, back === '/#architecture', String(back));
-    await page.evaluate(() => document.querySelector('main a.footer-link[href="/#architecture"]')?.click());
-    await page.waitForFunction(() => location.pathname === '/' && location.hash === '#architecture', { timeout: 30000 }).catch(() => undefined);
+    const back = await page.evaluate(() => document.querySelector('main a.footer-link[href="/teknik#architecture"]')?.getAttribute('href') ?? null);
+    check(`${label}: the specimen's way back points at the Architecture section of /teknik, not at a Studio block that is gone`, back === '/teknik#architecture', String(back));
+    await page.evaluate(() => document.querySelector('main a.footer-link[href="/teknik#architecture"]')?.click());
+    await page.waitForFunction(() => location.pathname === '/teknik' && location.hash === '#architecture', { timeout: 30000 }).catch(() => undefined);
     await settle(page);
     const landed = await page.evaluate(() => ({ path: location.pathname, hash: location.hash, top: Math.round(document.getElementById('architecture')?.getBoundingClientRect().top ?? 9999) }));
-    check(`${label}: the way back lands on the Architecture section, under the header`, landed.path === '/' && landed.hash === '#architecture' && landed.top >= 0 && landed.top <= 240, JSON.stringify(landed));
+    check(`${label}: the way back lands on the Architecture section of /teknik, under the header`, landed.path === '/teknik' && landed.hash === '#architecture' && landed.top >= 0 && landed.top <= 240, JSON.stringify(landed));
     check(`${label}: no page or console errors on the way`, errors.length === 0, errors.slice(0, 2).join(' | '));
     await page.close();
   }
@@ -590,7 +833,7 @@ if (want('studioonly')) {
 // spread 15.5-23.2, range 145-190, hiding the still moves 15.5-53.4 per cent with mean change 6.9-17.7. Every margin grew or held, so no floor
 // moved; an unloaded still is still caught by construction (it moves 0 per cent of the crop).
 if (want('poster')) {
-  group('Every showcase card shows its still (loaded, visible, film not playing) and its frame is a picture, not a black square');
+  group('Every concept-study card shows its photograph (loaded, visible) and its frame is a picture, not one flat colour (prototype D3: three photographs, no film on the home page)');
   const SD_FLOOR = 10;
   const RANGE_FLOOR = 100;
   const MAD_FLOOR = 3;
@@ -608,7 +851,7 @@ if (want('poster')) {
       const image = new Image();
       image.src = `data:image/png;base64,${base64}`;
       await image.decode();
-      const box = document.querySelector(`#${id} .frame`).getBoundingClientRect();
+      const box = document.querySelector(`.work-frame[data-card="${id}"]`).getBoundingClientRect();
       // The screenshot is the viewport at the device pixel ratio; the rectangle is in CSS pixels.
       const scale = image.width / window.innerWidth;
       const [sx, sy, sw, sh] = [box.x * scale, box.y * scale, box.width * scale, box.height * scale];
@@ -638,10 +881,10 @@ if (want('poster')) {
   };
   /** Hides one card's still, re-measures the same crop and puts it back: what the still itself contributes to the screen. */
   const withoutStill = async (page, cardId) => {
-    await page.evaluate((id) => { document.querySelector(`#${id} .frame img`).style.visibility = 'hidden'; }, cardId);
+    await page.evaluate((id) => { document.querySelector(`.work-frame[data-card="${id}"] .work-img`).style.visibility = 'hidden'; }, cardId);
     await sleep(300);
     const blank = await cropFrame(page, cardId);
-    await page.evaluate((id) => { document.querySelector(`#${id} .frame img`).style.visibility = ''; }, cardId);
+    await page.evaluate((id) => { document.querySelector(`.work-frame[data-card="${id}"] .work-img`).style.visibility = ''; }, cardId);
     await sleep(200);
     return blank;
   };
@@ -651,22 +894,21 @@ if (want('poster')) {
     await page.evaluate(() => document.querySelector('#showcase')?.scrollIntoView({ block: 'start', behavior: 'instant' }));
     await settle(page);
     await sleep(1800);
-    const cards = await page.evaluate(() => [...document.querySelectorAll('.show-card')].map((card) => card.id));
+    const cards = await page.evaluate(() => [...document.querySelectorAll('.work-frame')].map((card) => card.dataset.card));
     check(`${label}: the showcase has its cards`, cards.length >= 3, cards.join(','));
     for (const id of cards) {
       // Each card is brought into the strip's view first: that is what a visitor does with the arrows, a swipe or the keyboard. Then its
       // frame is centred on the screen, so the crop below is of a frame that is fully visible (a clip that reaches past the viewport
       // comes back blank, which would read as a black card).
       await page.evaluate((cardId) => {
-        document.getElementById(cardId)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' });
-        document.querySelector(`#${cardId} .frame`)?.scrollIntoView({ block: 'center', behavior: 'instant' });
+        document.querySelector(`.work-frame[data-card="${cardId}"]`)?.scrollIntoView({ block: 'center', behavior: 'instant' });
       }, id);
       await sleep(900);
       const state = await page.evaluate((cardId) => {
-        const card = document.getElementById(cardId);
-        const img = card.querySelector('.frame img');
-        const video = card.querySelector('.frame video');
-        const box = card.querySelector('.frame').getBoundingClientRect();
+        const card = document.querySelector(`.work-frame[data-card="${cardId}"]`);
+        const img = card.querySelector('.work-img');
+        const video = null;
+        const box = card.getBoundingClientRect();
         const style = getComputedStyle(img);
         return {
           complete: img.complete,
@@ -683,7 +925,7 @@ if (want('poster')) {
         };
       }, id);
       check(
-        `${label} ${id}: its still (${state.file}) is loaded and visible, and the film is not playing`,
+        `${label} ${id}: its photograph (${state.file}) is loaded and visible`,
         state.complete && state.naturalWidth > 0 && state.opacity > 0 && state.display !== 'none' && state.visibility !== 'hidden' && !state.playing,
         JSON.stringify(state),
       );
@@ -710,7 +952,7 @@ if (want('poster')) {
         JSON.stringify({ mad, moved, with: shown(luma), without: shown(blank) }),
       );
     }
-    check(`${label}: no page or console errors while the strip was walked`, errors.length === 0, errors.slice(0, 3).join(' | '));
+    check(`${label}: no page or console errors while the cards were walked`, errors.length === 0, errors.slice(0, 3).join(' | '));
     await page.close();
   }
 }
@@ -725,7 +967,7 @@ if (want('chapters')) {
   group('Film chapters: a --p sweep 0 to 1 never shows more than one readable chapter, and every centre shows its own');
   const profiles = QUICK ? [['en', 'desktop', DESKTOP]] : [['en', 'desktop', DESKTOP], ['en', 'phone', { width: 375, height: 812, deviceScaleFactor: 2, isMobile: true, hasTouch: true }], ['ar', 'desktop', DESKTOP]];
   for (const [lang, label, viewport] of profiles.filter(([l]) => PUBLIC_LANGS.includes(l))) {
-    const { page, errors } = await open(url(lang), { viewport, reduced: true });
+    const { page, errors } = await open(url(lang, '/teknik'), { viewport, reduced: true });
     await page.evaluate(() => document.querySelector('[data-film]')?.scrollIntoView({ block: 'start', behavior: 'instant' }));
     await settle(page);
     await page.bringToFront(); // rAF below only ticks in the foreground target
@@ -960,7 +1202,7 @@ if (want('cinema')) {
         return original.call(this, type, ...rest);
       };
     }, blockWorker);
-    await page.goto(`${BASE}/?m=us&cinema-force&cinema-debug${query}`, { waitUntil: 'load', timeout: 60000 });
+    await page.goto(`${BASE}/teknik?cinema-force&cinema-debug${query}`, { waitUntil: 'load', timeout: 60000 });
     const live = await page.waitForSelector('.cinema-canvas[data-live]', { timeout: 30000 }).then(() => true, () => false);
     // The canvas fades in over 1.4 s: wait it out so no frame is captured mid-fade.
     await sleep(1800);
@@ -1028,7 +1270,7 @@ if (want('cinema')) {
 // space at a block boundary both in innerText and in the accessible name. These checks hold that, in every public language of the build, and
 // they are written without any language's words: the accessible name must be exactly the visible text with its line breaks turned into spaces.
 if (want('accname')) {
-  group('Accessible names: headline, closing manifesto and the three notes read with a space where their blocks meet, nothing glued, nothing lost (docs/adr/0038 §13)');
+  group('Accessible names: the headline and the closing on the home page, the three notes on /teknik, read with a space where their blocks meet, nothing glued, nothing lost (docs/adr/0038 §13, 0040)');
   // Chrome builds the full accessibility tree only for a browser that asks for it; the shared browser above does not, and turning it on there
   // would measure every other check with accessibility instrumentation running. This group gets a browser of its own.
   const axBrowser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--no-sandbox', '--force-renderer-accessibility=complete'] });
@@ -1062,14 +1304,21 @@ if (want('accname')) {
       const { nodes } = nodeId ? await client.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: false }) : { nodes: [] };
       return { text, name: nodes[0]?.name?.value ?? null, role: nodes[0]?.role?.value ?? null };
     };
+    // The headline and the closing are on the home page; the three notes are on the technical page since docs/adr/0040.
     const places = [
       ['the headline', 'h1#hero-title'],
       ['the closing manifesto', 'section[aria-labelledby="closing-title"]', '#closing-title'],
-      ['note I', '#how-we-built-it details.note:nth-of-type(1) summary'],
-      ['note II', '#how-we-built-it details.note:nth-of-type(2) summary'],
-      ['note III', '#how-we-built-it details.note:nth-of-type(3) summary'],
+      ['note I', '#how-we-built-it details.note:nth-of-type(1) summary', undefined, '/teknik'],
+      ['note II', '#how-we-built-it details.note:nth-of-type(2) summary', undefined, '/teknik'],
+      ['note III', '#how-we-built-it details.note:nth-of-type(3) summary', undefined, '/teknik'],
     ];
-    for (const [what, selector, textSelector] of places) {
+    let onPath = '/';
+    for (const [what, selector, textSelector, path = '/'] of places) {
+      if (path !== onPath) {
+        await page.goto(url(lang, path), { waitUntil: 'networkidle2', timeout: 60000 });
+        await sleep(900);
+        onPath = path;
+      }
       const node = await read(selector);
       // A region takes its name from the element that labels it, so the text to compare is that element's.
       const visible = textSelector ? (await read(textSelector)).text : node.text;

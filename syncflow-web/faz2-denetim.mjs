@@ -11,7 +11,7 @@
  * 14.10.2026 (docs/adr/0019): kurumsal katman: asgari tutar USD 50.000 (basamaklar 1×/2×/5×), vitrin dört sektör (lojistik eklendi), Mimari bölümünde iki kurumsal sütun (animasyonlu Border Beam sayısı yine en çok 3).
  * 14.10.2026 (docs/adr/0018): yedi sermaye merkezi = yedi dil (en tr ar de fr es zh) ve yedi pazar, Japonca uykuda. "Yedi dil iddiası yok" kuralı pazarlama metni içindir; seçici bir iddia değildir.
  * 2B-2 (docs/adr/0009): TR/EN odak, yedi dil iddiası yok, vitrin kilitli üç sektör (emlak, klinik, kurumsal hukuk), SaaS ve "Reach" bölümü yok.
- * 2B-1: tokenlar ve marka (docs/adr/0007): obsidian/platin/şampanya paleti, saf siyah-beyaz yok, tek metin yüzü Inter Display (docs/adr/0022), tek hap ve etiket tarifi, B1/v2 logo.
+ * 2B-1: tokenlar ve marka (docs/adr/0007; prototip D3 "Taş ve Işık" docs/adr/0040): lib/palette.ts tek kaynak (taş zemin, bakır vurgu, koyu levha), saf siyah-beyaz yok,
  * Kullanım (proje kökünden):   node faz2-denetim.mjs [--root yol] [--build] [--json]
  *   --build  `npm run build` çalıştırır (production build)    --json  faz2-denetim.json yazar
  * Hiçbir dosyayı değiştirmez; yalnızca okur ve raporlar. Çıkış kodu: FAIL varsa 1.
@@ -84,6 +84,8 @@ pc ? (read(pc).includes("@tailwindcss/postcss") ? add(G1, "PASS", `${pc} @tailwi
 
 /* ───────── 2) Tasarım tokenları ───────── */
 const G2 = "2. Tasarım tokenları (globals.css)";
+// lib/palette.ts as a live module (scripts/build-palette.mjs compiles it): the same object the components, smoke and live-check read.
+const palette = await import("./scripts/build-palette.mjs").then((m) => m.loadPalette());
 const css = first(["src/app/globals.css", "app/globals.css"]);
 if (!css) add(G2, "FAIL", "globals.css bulunamadı (src/app veya app altında)");
 else {
@@ -92,56 +94,48 @@ else {
   /@import\s+["']tailwindcss["']/.test(c) ? add(G2, "PASS", '@import "tailwindcss" var') : add(G2, "FAIL", '@import "tailwindcss" yok');
   /@theme\b/.test(c) ? add(G2, "PASS", "@theme bloğu var") : add(G2, "WARN", "@theme bloğu yok; tokenlar Tailwind yardımcı sınıflarına dönüşmez");
 
-  // Palet (docs/adr/0007; 25.11.2026'dan beri sıcak antrasit ailesi, docs/adr/0038 bölüm 22): sıcak zemin, iki sıcak katman, sıcak platin
-  // metin, şampanya vurgu. Cam çizgiler aynı ağırlıkta (%10 / %25) ve artık sıcak platinle boyalı. Beklenen değerler eski renge bağlıydı,
-  // sahibin palet emriyle yeni token'a taşındı; bu bir gevşetme değildir (aynı kontroller, yeni aile).
-  const req = { "#1c1915": "zemin (sıcak antrasit)", "#23201c": "katman 1", "#2b2620": "katman 2", "#f4eee3": "metin (sıcak platin)", "#d4c5a9": "vurgu (şampanya)" };
-  for (const [hex, name] of Object.entries(req)) low.includes(hex) ? add(G2, "PASS", `${hex} ${name}`) : add(G2, "FAIL", `${hex} ${name} tanımlı değil`);
-  /#f4eee31a/i.test(c) ? add(G2, "PASS", "cam kenarlık #f4eee31a (sıcak platin %10)") : add(G2, "FAIL", "cam kenarlık #f4eee31a tanımlı değil");
-  /#f4eee340/i.test(c) ? add(G2, "PASS", "hover kenarlığı #f4eee340 (sıcak platin %25)") : add(G2, "FAIL", "hover kenarlığı #f4eee340 tanımlı değil");
-  /--tracking-display:\s*-0\.035em/.test(c) ? add(G2, "PASS", "display tracking -0.035em (Inter Display 300, docs/adr/0022)") : add(G2, "FAIL", "--tracking-display -0.035em değil");
+  // Palet (docs/adr/0040, prototip D3): renkler lib/palette.ts'ten üretilen app/palette.css'te yaşar; globals.css yalnız token kullanır. Eski sıcak-antrasit
+  // ailesi (#1c1915 zemin, #f4eee3 metin, #d4c5a9 şampanya, cam kenarlıklar #f4eee31a/#f4eee340) kodda kalmaz; filmlerin içine işlenmiş zemin (#1C1915)
+  // yalnız lib/palette.ts'te `film` adıyla durur ve yalnız film sahnesi ile klip paspasları onu kullanır.
+  /@import\s+["']\.\/palette\.css["']/.test(c) ? add(G2, "PASS", "globals.css renkleri app/palette.css'ten alır (lib/palette.ts'ten üretilir)") : add(G2, "FAIL", "globals.css ./palette.css'i içe aktarmıyor");
+  const literalHex = [...new Set((c.match(/#[0-9a-f]{3,8}\b/gi) ?? []))];
+  literalHex.length ? add(G2, "FAIL", `globals.css içinde ham renk kodu (tek kaynak lib/palette.ts): ${literalHex.slice(0, 5).join(", ")}`) : add(G2, "PASS", "globals.css'te ham renk kodu yok: her renk bir token ya da token karışımı (color-mix)");
+  const oldFamily = /#(?:1c1915|23201c|2b2620|f4eee3|d4c5a9|d8c29d)\b|rgb\(\s*(?:28 25 21|244 238 227|43 38 32|212 197 169)\b/i;
+  const oldHits = [abs(css), ...walk(abs("app"), [".tsx", ".ts", ".css"]), ...walk(abs("components"), [".tsx", ".ts"]), ...walk(abs("lib"), [".ts", ".tsx"])]
+    .filter((f) => !rel(f).endsWith("lib/palette.ts") && !rel(f).endsWith("app/palette.css") && !rel(f).endsWith("lib/brand-paths.ts") && !/^app\/og\//.test(rel(f)) && oldFamily.test(stripComments(fs.readFileSync(f, "utf8")))).map(rel);
+  oldHits.length ? add(G2, "FAIL", `eski palet (grafit/platin/şampanya) kodda kaldı: ${oldHits.slice(0, 5).join(", ")}`) : add(G2, "PASS", "eski grafit/platin/şampanya kodları kodda yok (marka paketinin iki dolgusu lib/brand-paths.ts'te durur, sayfada currentColor; paylaşım kartı app/og bu aşamada dokunulmadı, docs/adr/0040)");
+  for (const role of ["ground", "surface", "line", "ink", "muted", "accent", "slab", "slab-ink", "slab-muted", "slab-accent", "film"]) /--color-/.test(c) && read("app/palette.css").includes(`--color-${role}:`) ? add(G2, "PASS", `token --color-${role} tanımlı`) : add(G2, "FAIL", `token --color-${role} app/palette.css'te yok`);
+  /--tracking-display:\s*-0\.005em/.test(c) ? add(G2, "PASS", "display tracking -0.005em (Bodoni Moda: bir Didone sıkı dizilmez, docs/adr/0040 §3.2)") : add(G2, "FAIL", "--tracking-display -0.005em değil");
   /\[lang=['"]?ar['"]?\][^{]*\{[^}]*(?:--tracking|letter-spacing)/.test(c) || /:lang\(ar\)[^{]*\{[^}]*(?:--tracking|letter-spacing)/.test(c)
     ? add(G2, "PASS", "Arapçada harf aralığı sıfırlanıyor (bitişik yazı bozulmaz)") : add(G2, "FAIL", "Arapça için harf aralığı sıfırlaması yok (letter-spacing bitişik harfleri koparır)");
+  // Yüklü yüzler değişken (Jost 100-900, Bodoni Moda 400-900, Syne 400-800); kurallarda yalnız 300/400/500 (ve Syne kuralında 700/800) kullanılır,
+  // başka ağırlık sessizce komşusuna düşer. İtalik yalnız vurgu sözcüğü ve numaralar içindir (.accent, .numeral, .footer-claim): Bodoni Moda italik yüzü yüklüdür.
+  const rules = c.replace(/@font-face\s*\{[^}]*\}/g, "");
   const bad = [
-    [/-0?\.0(?:4|45|5)em\b/g, "çok sıkı tracking (-0.04em ve altı): Inter Display başlıkta -0.035em, daha sıkısı harfleri birbirine değdirir", "FAIL"],
-    // Yüklü yüzler: Inter Display 300-500, Syne 400-800. 100/200/600/900 hiçbirinde yok (600 yalnızca OG kartının statik dosyasında).
-    [/font-weight\s*:\s*(?:100|200|600|900)\b/g, "hiçbir yüklü yazı tipinde olmayan ağırlık (sessizce en yakınına düşer)", "FAIL"],
-    [/font-style\s*:\s*italic/g, "italik yasak", "WARN"],
+    [/-0?\.0(?:4|45|5)em\b/g, "çok sıkı tracking (-0.04em ve altı): Bodoni başlıkta -0.005em, daha sıkısı inceliklerini yok eder", "FAIL"],
+    [/font-weight\s*:\s*(?:100|200|600|900)\b/g, "hiçbir kuralda kullanılmayan ağırlık (sessizce en yakınına düşer)", "FAIL"],
     [/\b(?:turquoise|aqua|cyan|teal|navy)\b|#(?:00ffff|40e0d0|2dd4bf|14b8a6|06b6d4)\b/gi, "turkuaz/lacivert tonu (palet tek renklidir)", "FAIL"],
   ];
   let clean = true;
-  for (const [re, msg, lvl] of bad) { const m = c.match(re); if (m) { clean = false; add(G2, lvl, `${msg}: ${[...new Set(m)].slice(0, 4).join(", ")}`); } }
-  if (clean) add(G2, "PASS", "yasaklı değer bulunmadı");
+  for (const [re, msg, lvl] of bad) { const m = rules.match(re); if (m) { clean = false; add(G2, lvl, `${msg}: ${[...new Set(m)].slice(0, 4).join(", ")}`); } }
+  const italicRules = [...rules.matchAll(/([^{}]+)\{[^{}]*font-style\s*:\s*italic/g)].map((m) => m[1].trim().split(/\s*,\s*/).pop());
+  const italicStray = italicRules.filter((sel) => !/^(?:\.accent|\.numeral|\.footer-claim)$/.test(sel));
+  if (italicStray.length) { clean = false; add(G2, "FAIL", `italik yalnız vurgu/numara/footer satırı içindir: ${italicStray.slice(0, 4).join(", ")}`); }
+  if (clean) add(G2, "PASS", "yasaklı değer bulunmadı (ağırlıklar 300/400/500, italik yalnız .accent/.numeral/.footer-claim, sıkı tracking yok)");
 
-  /* Okunabilirlik (sahibin 24.11.2026 tasarım incelemesi, madde D): metin taşıyan her token, sayfadaki gerçek yüzeylerin üstünde
-     WCAG AA'yı (≥ 4,5:1) geçmeli ve hiçbir yazı 11 px'in (mobilde 12 px'in) altına inmemeli. Depoda axe yok ve yeni bağımlılık
-     eklenmedi: oranlar burada WCAG 2.x formülüyle hesaplanıyor (platin'in alfası zeminle alpha-compositing ile birleştirilir). */
+  /* Okunabilirlik (sahibin 24.11.2026 tasarım incelemesi, madde D; prototip D3): metin taşıyan her token çifti lib/palette.ts'teki TEXT_PAIRS listesinde
+     durur ve oranı orada hesaplanır (contrast); burada aynı nesne okunur, ikinci kopya yoktur. Fotoğraf üstü metin ise ekranda ölçülür (scripts/browser-flow.mjs "d3"). */
   {
-    const srgb = (v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
-    const lum = ([r, g, b]) => 0.2126 * srgb(r / 255) + 0.7152 * srgb(g / 255) + 0.0722 * srgb(b / 255);
-    const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
-    const over = (fg, alpha, bg) => fg.map((v, i) => alpha * v + (1 - alpha) * bg[i]);
-    const PLATIN = [244, 238, 227];
-    // Gerçek yüzeyler: zemin, iki katman ve en kötüsü olan katman 2 üstündeki cam film (rgb(244 238 227 / 0.03), globals.css).
-    // 25.11.2026: yüzeyler sıcak antrasit ailesine taşındı (bölüm 22); eşik 4,5:1 aynen durur.
-    const SURFACES = [["zemin", [28, 25, 21]], ["katman 1", [35, 32, 28]], ["katman 2", [43, 38, 32]], ["cam/katman 2", over(PLATIN, 0.03, [43, 38, 32])]];
-    const alphaOf = (token) => {
-      const m = new RegExp(`--color-${token}:\\s*rgb\\(244 238 227 / ([0-9.]+)\\)`).exec(raw);
-      return m ? Number(m[1]) : null;
-    };
-    const TOKENS = [["ink", 1], ["muted", alphaOf("muted")], ["faint", alphaOf("faint")]];
     const worst = [];
-    for (const [name, alpha] of TOKENS) {
-      if (alpha === null) { worst.push(`${name}: token okunamadı`); continue; }
-      for (const [surface, bg] of SURFACES) {
-        const r = ratio(over(PLATIN, alpha, bg), bg);
-        if (r < 4.5) worst.push(`${name} / ${surface}: ${r.toFixed(2)}:1`);
-      }
+    const say = [];
+    for (const [fg, bg] of palette.TEXT_PAIRS) {
+      const r = palette.contrast(palette.PALETTE[fg], palette.PALETTE[bg]);
+      say.push(`${fg}/${bg} ${r.toFixed(1)}:1`);
+      if (r < palette.CONTRAST_FLOOR) worst.push(`${fg} / ${bg}: ${r.toFixed(2)}:1`);
     }
-    const say = TOKENS.map(([name, alpha]) => `${name} ${Math.min(...SURFACES.map(([, bg]) => ratio(over(PLATIN, alpha ?? 1, bg), bg))).toFixed(1)}:1`).join(" · ");
     worst.length === 0
-      ? add(G2, "PASS", `metin tokenlarının hepsi en kötü yüzeyde (cam/katman 2) WCAG AA üstünde: ${say} (madde D, 24.11.2026)`)
-      : add(G2, "FAIL", `WCAG AA altında kalan token/yüzey: ${worst.slice(0, 4).join(", ")}`);
+      ? add(G2, "PASS", `metin çiftlerinin hepsi WCAG AA üstünde (lib/palette.ts TEXT_PAIRS, eşik ${palette.CONTRAST_FLOOR}:1): ${say.join(" · ")}`)
+      : add(G2, "FAIL", `WCAG AA altında kalan token çifti: ${worst.slice(0, 4).join(", ")}`);
 
     // Yazı boyutu: HTML metni için 11 px taban, mobilde 12 px. SVG içindeki `.dwg` yazıları user unit'tir (viewBox ile ölçeklenir), px değil: hariç.
     const small = [];
@@ -168,16 +162,24 @@ else {
   pureHits.length ? add(G2, "FAIL", `saf siyah/beyaz kaldı (${pureHits.length}); sıcak antrasit #1C1915 ve sıcak platin #F4EEE3 kullanın: ${[...new Set(pureHits)].slice(0, 5).join(" | ")}`)
     : add(G2, "PASS", "saf siyah ve saf beyaz yok (CSS, bileşenler, OG kartı, Remotion sahneleri)");
 
-  // Yazı tipi (docs/adr/0022): tek metin yüzü Inter Display (OFL, 300-500), kendi sunucumuzdan; Instrument Sans/Serif ve Cabinet Grotesk kalmadı.
-  /@font-face\s*\{[^}]*font-family:\s*['"]Inter Display['"][^}]*font-weight:\s*300\s+500/.test(c)
-    ? add(G2, "PASS", "@font-face 'Inter Display' (300-500) tanımlı") : add(G2, "FAIL", "@font-face 'Inter Display' font-weight 300 500 ile tanımlı değil");
-  /--font-sans:\s*['"]Inter Display['"]/.test(c) && /--font-display:\s*var\(--font-sans\)/.test(c) && /--font-ui:\s*var\(--font-sans\)/.test(c)
-    ? add(G2, "PASS", "--font-sans Inter Display; başlık (--font-display) ve arayüz (--font-ui) aynı yüz: tek metin yüzü") : add(G2, "FAIL", "--font-sans/--font-display/--font-ui tek yüze (Inter Display) bağlı değil");
-  /@font-face\s*\{[^}]*font-family:\s*['"]Inter Display Fallback['"][^}]*size-adjust/.test(c) && /@font-face\s*\{[^}]*font-family:\s*['"]Inter Display['"][^}]*font-display:\s*swap/.test(c)
-    ? add(G2, "PASS", "Inter Display: font-display swap + ölçüsü eşlenmiş yedek yüz (swap sayfayı kaydırmaz)") : add(G2, "FAIL", "Inter Display için swap ya da ölçü eşlemeli yedek yüz yok");
-  const fontFiles = ["public/fonts/inter-display-latin-v1.woff2", "public/fonts/inter-display-turkish-v1.woff2", "assets/og-inter-display-600.ttf"];
+  // Yazı tipi (docs/adr/0040 §3.2): Bodoni Moda (başlık, sayı, italik vurgu; opsz) + Jost (metin ve arayüz), fontsource paketlerinden kendi sunucumuzdan, latin + latin-ext,
+  // her ağırlık için ölçülmüş yedek yüz (size-adjust + ascent/descent-override), font-display: swap. Inter Display yalnız paylaşım kartının statik dosyasında kaldı (bu aşamada dokunulmadı).
+  /@font-face\s*\{[^}]*font-family:\s*['"]Bodoni Moda['"][^}]*font-weight:\s*400\s+900/.test(c) && /@font-face\s*\{[^}]*font-family:\s*['"]Bodoni Moda['"][^}]*font-style:\s*italic/.test(c)
+    ? add(G2, "PASS", "@font-face 'Bodoni Moda' (400-900, dik ve italik) tanımlı") : add(G2, "FAIL", "@font-face 'Bodoni Moda' (font-weight 400 900, italik yüz) eksik");
+  /@font-face\s*\{[^}]*font-family:\s*['"]Jost['"][^}]*font-weight:\s*100\s+900/.test(c) ? add(G2, "PASS", "@font-face 'Jost' (100-900) tanımlı") : add(G2, "FAIL", "@font-face 'Jost' font-weight 100 900 ile tanımlı değil");
+  /--font-display:\s*['"]Bodoni Moda['"],\s*['"]Bodoni Moda Fallback['"]/.test(c) && /--font-sans:\s*['"]Jost['"],\s*['"]Jost Fallback['"]/.test(c) && /--font-ui:\s*var\(--font-sans\)/.test(c) && /--font-mono:\s*var\(--font-sans\)/.test(c)
+    ? add(G2, "PASS", "--font-display Bodoni Moda, --font-sans/--font-ui Jost, --font-mono metin yüzüne bağlı (iki aile, üçüncüsü yok)") : add(G2, "FAIL", "yazı tipi tokenları Bodoni Moda / Jost'a bağlı değil");
+  const fallbacks = c.match(/@font-face\s*\{[^}]*Fallback[^}]*\}/g) ?? [];
+  const measured = fallbacks.filter((f) => /size-adjust/.test(f) && /ascent-override/.test(f) && /descent-override/.test(f));
+  fallbacks.filter((f) => /Bodoni Moda Fallback/.test(f)).length === 3 && fallbacks.filter((f) => /Jost Fallback/.test(f)).length === 3 && measured.length === fallbacks.length
+    ? add(G2, "PASS", "yedek yüzler ağırlık başına ölçülü: Bodoni Moda Fallback (400, 500, italik) ve Jost Fallback (300, 400, 500) size-adjust + ascent/descent-override taşır") : add(G2, "FAIL", "yedek yüzler eksik ya da ölçüsüz (size-adjust/ascent-override/descent-override)");
+  const faces = c.match(/@font-face\s*\{[^}]*src:\s*url\([^}]*\}/g) ?? [];
+  // Latin faces swap (the page opens in the measured fallback and the swap moves nothing: browser-flow "d3"); the closed Arabic draft's faces are optional
+  // (a swap in a right-to-left page moves every box whose width changes, and Arabic shaping defeats a single size-adjust: ADR 0040 §2).
+  faces.every((f) => (/Amiri|IBM Plex Sans Arabic/.test(f) ? /font-display:\s*optional/.test(f) : /font-display:\s*swap/.test(f))) ? add(G2, "PASS", `${faces.length} yüklü yüz: Latin yüzler font-display: swap, Arapça taslağın yüzleri optional (RTL'de genişlik değişimi kutuyu oynatır)`) : add(G2, "FAIL", "swap olmayan Latin yüz ya da optional olmayan Arapça yüz var");
+  const fontFiles = ["public/fonts/bodoni-moda-latin-v1.woff2", "public/fonts/bodoni-moda-latin-ext-v1.woff2", "public/fonts/bodoni-moda-latin-italic-v1.woff2", "public/fonts/bodoni-moda-latin-ext-italic-v1.woff2", "public/fonts/jost-latin-v1.woff2", "public/fonts/jost-latin-ext-v1.woff2", "public/fonts/jost-cyrillic-v1.woff2", "public/fonts/amiri-arabic-v1.woff2", "public/fonts/ibm-plex-sans-arabic-400-v1.woff2", "public/fonts/ibm-plex-sans-arabic-500-v1.woff2", "public/fonts/OFL-amiri.txt", "public/fonts/OFL-ibm-plex-sans-arabic.txt", "assets/og-inter-display-600.ttf"];
   const lostFonts = fontFiles.filter((f) => !exists(f));
-  lostFonts.length ? add(G2, "FAIL", `yazı tipi dosyası yok: ${lostFonts.join(", ")} (scripts/build-fonts.py üretir)`) : add(G2, "PASS", "Inter Display dosyaları (Latin, Türkçe, OG kartı) var");
+  lostFonts.length ? add(G2, "FAIL", `yazı tipi dosyası yok: ${lostFonts.join(", ")}`) : add(G2, "PASS", "Bodoni Moda (latin, latin-ext, italik) ve Jost (latin, latin-ext, kiril) dosyaları ile paylaşım kartının dosyası var");
   // Paylaşım kartları (docs/adr/0026): Çince kart istek anında Noto Sans SC alt kümesiyle, Arapça kart tarayıcıda bir kez çizilmiş PNG olarak sunulur;
   // üçü de işlevle birlikte paketlenmeli (outputFileTracingIncludes), yoksa Vercel'de /og?locale=ar ya da zh 500 verir ve yerelde görünmez.
   {
@@ -191,17 +193,21 @@ else {
   }
   {
     const bytes = (f) => fs.statSync(abs(f)).size;
-    const critical = exists(fontFiles[0]) ? bytes(fontFiles[0]) : 1e9;
-    // Önceki üç yüz (Instrument Sans 30,0 + Serif 21,0 + Cabinet 20,3 = 71,3 KB) ilk görünümde yüklenirdi; hedef en az %60 küçültmek (<= 28,5 KB).
-    critical <= 28500 ? add(G2, "PASS", `ilk görünümdeki kritik yazı tipi ${(critical / 1024).toFixed(1)} KB (önceki üç yüz 71,3 KB: %${Math.round((1 - critical / 73000) * 100)} küçük)`) : add(G2, "FAIL", `inter-display-latin ${(critical / 1024).toFixed(1)} KB: 28,5 KB'ı aşıyor (hedef: üç yüze göre en az %60 küçük)`);
+    // İlk ekranın ön yüklenen dosyaları: İngilizce iki (Bodoni latin + Jost latin), Türkçe üç (+ Jost latin-ext). Ölçülen 30.11.2026: 71,1 / 87,8 KB. Gerileme bekçisi: 80 / 100 KB
+    // (eski tek yüz kuralı 28,5 KB idi; iki aile sahibin kararı, docs/adr/0040 §3.2).
+    const en = ["public/fonts/bodoni-moda-latin-v1.woff2", "public/fonts/jost-latin-v1.woff2"].every(exists) ? bytes("public/fonts/bodoni-moda-latin-v1.woff2") + bytes("public/fonts/jost-latin-v1.woff2") : 1e9;
+    const tr = exists("public/fonts/jost-latin-ext-v1.woff2") ? en + bytes("public/fonts/jost-latin-ext-v1.woff2") : 1e9;
+    en <= 80 * 1024 && tr <= 100 * 1024 ? add(G2, "PASS", `ön yüklenen yazı tipi: İngilizce ${(en / 1024).toFixed(1)} KB, Türkçe ${(tr / 1024).toFixed(1)} KB (bekçi 80 / 100 KB)`) : add(G2, "FAIL", `ön yüklenen yazı tipi bekçiyi aşıyor: İngilizce ${(en / 1024).toFixed(1)} KB, Türkçe ${(tr / 1024).toFixed(1)} KB`);
   }
-  exists("public/fonts/OFL-inter.txt") && /SIL OPEN FONT LICENSE/i.test(read("public/fonts/OFL-inter.txt")) && /Inter Project Authors/.test(read("public/fonts/OFL-inter.txt"))
-    ? add(G2, "PASS", "public/fonts/OFL-inter.txt Inter lisansı (SIL OFL 1.1)") : add(G2, "FAIL", "public/fonts/OFL-inter.txt yok ya da Inter OFL metnini taşımıyor");
+  exists("public/fonts/OFL-bodoni-moda.txt") && /SIL OPEN FONT LICENSE/i.test(read("public/fonts/OFL-bodoni-moda.txt")) && exists("public/fonts/OFL-jost.txt") && /SIL OPEN FONT LICENSE/i.test(read("public/fonts/OFL-jost.txt"))
+    ? add(G2, "PASS", "public/fonts/OFL-bodoni-moda.txt ve OFL-jost.txt (SIL OFL 1.1) depoda") : add(G2, "FAIL", "Bodoni Moda ya da Jost OFL metni public/fonts altında yok");
+  exists("public/fonts/OFL-inter.txt") && /Inter Project Authors/.test(read("public/fonts/OFL-inter.txt"))
+    ? add(G2, "PASS", "public/fonts/OFL-inter.txt Inter lisansı (paylaşım kartının statik yazı tipi için)") : add(G2, "FAIL", "public/fonts/OFL-inter.txt yok ya da Inter OFL metnini taşımıyor (paylaşım kartı onu kullanır)");
   {
     const oldFaces = [...walk(abs("app"), [".tsx", ".ts", ".css"]), ...walk(abs("components"), [".tsx", ".ts"]), ...walk(abs("lib"), [".ts", ".tsx"]), ...walk(abs("remotion"), [".tsx", ".ts"])]
-      .filter((f) => /Instrument (?:Sans|Serif)|Cabinet Grotesk|instrument-s(?:ans|erif)|cabinet-grotesk/.test(stripComments(fs.readFileSync(f, "utf8")))).map(rel)
+      .filter((f) => !/^(?:app\/og\/|remotion\/)/.test(rel(f)) && /Instrument (?:Sans|Serif)|Cabinet Grotesk|Inter Display|instrument-s(?:ans|erif)|cabinet-grotesk|inter-display/.test(stripComments(fs.readFileSync(f, "utf8")))).map(rel)
       .concat(exists("public/fonts") ? fs.readdirSync(abs("public/fonts")).filter((n) => /^(?:instrument|cabinet)/i.test(n)).map((n) => `public/fonts/${n}`) : []);
-    oldFaces.length ? add(G2, "FAIL", `eski yazı tipi izi (docs/adr/0022: tek yüz Inter Display): ${oldFaces.slice(0, 4).join(", ")}`) : add(G2, "PASS", "Instrument Sans, Instrument Serif ve Cabinet Grotesk izi kalmadı (kod, CSS, Remotion, public/fonts)");
+    oldFaces.length ? add(G2, "FAIL", `eski yazı tipi izi (docs/adr/0040: Bodoni Moda + Jost; Inter yalnız paylaşım kartında ve Remotion sahnelerinde, bu aşamada dokunulmadı): ${oldFaces.slice(0, 4).join(", ")}`) : add(G2, "PASS", "Instrument Sans/Serif, Cabinet Grotesk ve Inter Display izi kalmadı (kod, CSS; paylaşım kartı ve Remotion hariç)");
   }
 
   // Syne (docs/adr/0014): yalnızca film bölüm sözcükleri, büyük harf, 400-800.
@@ -224,8 +230,8 @@ else {
   // Ön yükleme: yalnızca metin yüzü (Latin; Türkçede Türkçe dosya da). Syne ön yüklenmez.
   {
     const layout = read("app/[locale]/layout.tsx");
-    /preload\('\/fonts\/inter-display-latin-v1\.woff2'/.test(layout) && /preload\('\/fonts\/inter-display-turkish-v1\.woff2'/.test(layout) && !/preload\('\/fonts\/syne/.test(layout) && (layout.match(/preload\('\/fonts\//g) ?? []).length === 2
-      ? add(G2, "PASS", "ilk görünümde tek metin yüzü ön yüklenir (Latin; Türkçede +Türkçe dosya), Syne ön yüklenmez") : add(G2, "FAIL", "layout.tsx ön yüklemesi Inter Display Latin (+ Türkçe) dışında dosya içeriyor ya da eksik");
+    /preload\('\/fonts\/bodoni-moda-latin-v1\.woff2'/.test(layout) && /preload\('\/fonts\/jost-latin-v1\.woff2'/.test(layout) && /locale === 'tr'\) preload\('\/fonts\/jost-latin-ext-v1\.woff2'/.test(layout) && !/preload\('\/fonts\/syn/.test(layout) && (layout.match(/preload\('\/fonts\//g) ?? []).length === 3
+      ? add(G2, "PASS", "ilk görünümde en çok üç ön yükleme: Bodoni latin + Jost latin, Türkçede + Jost latin-ext; Syne ön yüklenmez (docs/adr/0040 §3.2)") : add(G2, "FAIL", "layout.tsx ön yüklemesi Bodoni latin + Jost latin (+ Türkçe latin-ext) dışında dosya içeriyor, eksik ya da üçten fazla");
   }
   // Bold ağırlıklar yalnızca Syne kuralında (Syne 400-800); başka ailede sentezlenir ya da 600'e düşer.
   {
@@ -234,10 +240,10 @@ else {
     strays.length ? add(G2, "FAIL", `700/800 ağırlık Syne (--font-wide) olmayan kuralda: ${strays.length}`) : add(G2, "PASS", `700/800 ağırlık yalnızca Syne kurallarında (${blocks.length} kural)`);
   }
 
-  // Hap düğmeler: tek tarif (.btn), birincil şampanya.
+  // Taş düğmeler (docs/adr/0040 §3.2): tek tarif (.btn, köşe --radius-button, 56 px, büyük harf .16em), birincil düğme mürekkep dolgu ve levhada ters; hap yalnız dil tetikleyicisinde.
   /--radius-pill:\s*999px/.test(c) ? add(G2, "PASS", "--radius-pill 999px") : add(G2, "FAIL", "--radius-pill: 999px tanımlı değil");
-  /\.btn\s*\{[^}]*border-radius:\s*var\(--radius-pill\)/.test(c) ? add(G2, "PASS", ".btn hap (border-radius: var(--radius-pill))") : add(G2, "FAIL", ".btn hap değil");
-  /\.btn-primary\s*\{[^}]*background:\s*var\(--color-champagne\)/.test(c) ? add(G2, "PASS", "birincil düğme şampanya, tek vurgu rengi") : add(G2, "FAIL", ".btn-primary şampanya (--color-champagne) değil");
+  /\.btn\s*\{[^}]*border-radius:\s*var\(--radius-button\)/.test(c) && /\.lang-trigger\s*\{[^}]*border-radius:\s*var\(--radius-pill\)/.test(c) ? add(G2, "PASS", ".btn taş köşeli (--radius-button); hap yalnız .lang-trigger") : add(G2, "FAIL", ".btn --radius-button değil ya da dil tetikleyicisi hap değil");
+  /\.btn-primary\s*\{[^}]*background:\s*var\(--color-ink\)/.test(c) && /\.slab \.btn-primary\s*\{[^}]*background:\s*var\(--color-slab-ink\)/.test(c) && /\.btn\s*\{[^}]*text-transform:\s*uppercase/.test(c) ? add(G2, "PASS", "birincil düğme mürekkep dolgu, levhada ters; büyük harf .16em (docs/adr/0040 §3.2)") : add(G2, "FAIL", ".btn-primary mürekkep dolgu / levhada ters / büyük harf değil");
 
   // Mono etiketler: tek tarif. Büyük harf ve etiket aralığı CSS'te yalnızca bir yerde yazılır.
   // Syne headlines in capitals (.chapter-word, --font-wide) are not labels: they are left out of the recipe count.
@@ -246,10 +252,12 @@ else {
   const upper = (cLabels.match(/text-transform:\s*uppercase/g) ?? []).length, track = (c.match(/letter-spacing:\s*var\(--tracking-label\)/g) ?? []).length;
   const recipe = c.match(/((?:\.[\w-]+(?: \.[\w-]+)?,?\s*)+)\{[^}]*text-transform:\s*uppercase[^}]*\}/)?.[1] ?? "";
   const members = [".label", ".chip", ".badge", ".lang-trigger", ".lang-item .code"].filter((m) => recipe.includes(m));
-  upper === 1 && track === 1 && members.length === 5
-    ? add(G2, "PASS", "büyük harfli mono etiket tek tarifte (.label .chip .badge .lang-trigger .lang-item .code)")
-    : add(G2, "FAIL", `etiket tarifi dağınık: text-transform:uppercase ${upper}x, letter-spacing:var(--tracking-label) ${track}x, tarifte ${members.length}/5 sınıf`);
-  /\.label,[^{]*\{[^}]*font-family:\s*var\(--font-mono\)/.test(c) ? add(G2, "PASS", "etiket tarifi mono yazı tipi (--font-mono)") : add(G2, "FAIL", "etiket tarifi --font-mono kullanmıyor");
+  // Two places set capitals: the label recipe and the button (docs/adr/0040 §3.2: capitals at .16em); the label tracking token belongs to the recipe alone.
+  const buttonUpper = /\.btn\s*\{[^}]*text-transform:\s*uppercase/.test(c) ? 1 : 0;
+  upper === 1 + buttonUpper && track === 1 && members.length === 5
+    ? add(G2, "PASS", "büyük harfli Jost etiket tek tarifte (.label .eyebrow .chip .badge .lang-trigger .lang-item .code); büyük harf bir de düğmede (.btn, .16em)")
+    : add(G2, "FAIL", `etiket tarifi dağınık: text-transform:uppercase ${upper}x (beklenen ${1 + buttonUpper}: tarif + düğme), letter-spacing:var(--tracking-label) ${track}x, tarifte ${members.length}/5 sınıf`);
+  /\.label,[^{]*\{[^}]*font-family:\s*var\(--font-ui\)/.test(c) ? add(G2, "PASS", "etiket tarifi arayüz yüzü (--font-ui, Jost 500; docs/adr/0040)") : add(G2, "FAIL", "etiket tarifi --font-ui kullanmıyor");
 
   // Marka paketi B1/v2 (brand/README.md): tek renk, eğriye çevrilmiş SVG, koddaki yollar paketle aynı.
   const brandFiles = ["brand/README.md", "brand/favicon.svg", "brand/monogram-b1-platin.svg", "brand/monogram-b1-obsidian.svg", "brand/monogram-b1-small-platin.svg", "brand/lockup-horizontal-platin.svg", "brand/lockup-stacked-platin.svg", "brand/wordmark-platin.svg"];
@@ -292,7 +300,7 @@ if (exists(rt)) {
   const t = stripComments(read(rt)), m = t.match(/locales\s*:\s*\[([^\]]*)\]/);
   const locs = m ? [...m[1].matchAll(/["']([^"']+)["']/g)].map((x) => x[1]) : [];
   if (!locs.length) add(G3, "WARN", "routing.ts içinde locales okunamadı");
-  else { const want7 = [...PUBLIC_LOCALES, "ja"], miss = want7.filter((l) => !locs.includes(l));
+  else { const want7 = [...PUBLIC_LOCALES, "ja", "ru"], miss = want7.filter((l) => !locs.includes(l));
     miss.length ? add(G3, "FAIL", `locales: ${locs.join(", ")} (altyapı yedi yayın dilini ve uykudaki Japoncayı taşımalı, eksik: ${miss.join(", ")})`) : add(G3, "PASS", `locales: ${locs.join(", ")} (yedi dil yayında, Japonca uykuda; yalnızca yayın listesindekiler açık)`); }
   /defaultLocale/.test(t) ? add(G3, "PASS", "defaultLocale tanımlı") : add(G3, "FAIL", "defaultLocale yok");
 }
@@ -326,7 +334,7 @@ if (tr && en) {
   add(G3, mEn.length || mTr.length ? "FAIL" : "PASS", `mesaj anahtarı eşleşmesi: tr ${kt.size} / en ${ke.size}` + (mEn.length ? ` | en'de eksik: ${mEn.slice(0, 5).join(", ")}` : "") + (mTr.length ? ` | tr'de eksik: ${mTr.slice(0, 5).join(", ")}` : ""));
   if (empty.length) add(G3, "WARN", `boş çeviri: ${empty.slice(0, 5).join(", ")}`);
   // Taslak diller (de fr es ar ja) uykuda ve yayında değil: İngilizceden geri kalabilirler (eksik anahtar İngilizceden tamamlanır), ama fazlalık anahtar olmamalı.
-  for (const l of ["de", "fr", "es", "ar", "ja"]) {
+  for (const l of ["de", "fr", "es", "ar", "ja", "ru"]) {
     if (!exists(`messages/${l}.json`)) { add(G3, "FAIL", `messages/${l}.json yok`); continue; }
     let m; try { m = flat(readJSON(`messages/${l}.json`)); } catch (e) { add(G3, "FAIL", `messages/${l}.json okunamadı: ${e.message}`); continue; }
     const missing = [...ke].filter((k) => !k.startsWith("Legal.") && !(k in m)), extra = Object.keys(m).filter((k) => !ke.has(k));
@@ -418,7 +426,8 @@ exists("CLAUDE.md") ? add(G4, "PASS", "CLAUDE.md kökte") : add(G4, "WARN", "CLA
 // 2B-2 (docs/adr/0009): vitrin üç sektöre kilitli (emlak, klinik, kurumsal hukuk; lojistik 30.11.2026'da silindi, ADR 0039); SaaS ve dil/erişim bölümü yok; sitede yedi dil iddiası yok.
 {
   const show = exists("components/sections/Showcase.tsx") ? read("components/sections/Showcase.tsx") : "";
-  const keys = [...show.matchAll(/\{\s*key:\s*['"](\w+)['"]/g)].map((m) => m[1]);
+  // Prototype D3 (docs/adr/0040): the cards are the CARDS table of Showcase.tsx ({ slug, photo, sector, name }); the strip's { key, id } entries are gone.
+  const keys = [...show.matchAll(/\{\s*slug:\s*['"](\w+)['"],\s*photo:/g)].map((m) => m[1]);
   keys.length === 3 && ["estate", "clinic", "law"].every((k) => keys.includes(k))
     ? add(G4, "PASS", "vitrin tam üç sektör: estate, clinic, law (kilitli)") : add(G4, "FAIL", `vitrin kartları ${keys.join(", ") || "okunamadı"}; yalnızca estate, clinic, law olmalı (ADR 0009; lojistik silindi, ADR 0039)`);
   const saas = [];
@@ -433,8 +442,10 @@ exists("CLAUDE.md") ? add(G4, "PASS", "CLAUDE.md kökte") : add(G4, "WARN", "CLA
   /areaServed/.test(exists("lib/jsonld.ts") ? read("lib/jsonld.ts") : "") ? add(G4, "FAIL", "JSON-LD'de areaServed (\"Worldwide\") iddiası var") : add(G4, "PASS", "JSON-LD'de bölge iddiası yok");
 }
 // Karar 8 (docs/adr/0006): ölçülmemiş performans iddiası yayınlanmaz. Metinlerde yasaklı ifadeler + metrik kaynağı.
+// 30.11.2026 (docs/adr/0040): "before and after" yasağı bir SONUÇ iddiası içindir; yöntemi anlatan cümle ("measured before and after, in writing",
+// "the same tool, before and after": sahibin metni) serbesttir, bu yüzden "measured " ve "tool, " önündeki kullanım taranmaz.
 {
-  const BANNED = /locked\s*60|60\s*fps\s*locked|kilitli\s*60|120\s?hz|LCP\s*[<≤]\s*1[.,]2|TBT\s*[<≤]\s*50|INP\s*[<≤]\s*100|\bAV1\b|adaptive\s*bitrate|adaptif\s*bitrate|[+−-]\s*(?:212|38|64)\s*%|%\s*(?:212|38|64)\b|before[- ]and[- ]after|before-after|önce-sonra|kusursuz|flawless|%\s*100\s*(?:güvenli|uyumlu)|100%\s*(?:secure|compliant)|\bgaranti(?:li|yoruz|dir)?\b/i;
+  const BANNED = /locked\s*60|60\s*fps\s*locked|kilitli\s*60|120\s?hz|LCP\s*[<≤]\s*1[.,]2|TBT\s*[<≤]\s*50|INP\s*[<≤]\s*100|\bAV1\b|adaptive\s*bitrate|adaptif\s*bitrate|[+−-]\s*(?:212|38|64)\s*%|%\s*(?:212|38|64)\b|(?<!measured |tool, )before[- ]and[- ]after|before-after|önce-sonra|kusursuz|flawless|%\s*100\s*(?:güvenli|uyumlu)|100%\s*(?:secure|compliant)|\bgaranti(?:li|yoruz|dir)?\b/i;
   const hits = [];
   if (exists("messages")) for (const f of fs.readdirSync(abs("messages")).filter((n) => n.endsWith(".json"))) for (const [k, v] of Object.entries(flat(readJSON(`messages/${f}`)))) if (typeof v === "string" && BANNED.test(v)) hits.push(`${f}:${k}`);
   hits.length ? add(G4, "FAIL", `doğrulanmamış/yasak iddia (${hits.length}): ${hits.slice(0, 4).join(", ")}`) : add(G4, "PASS", "metinlerde doğrulanmamış iddia yok (kilitli 60 FPS, 120 Hz, LCP/TBT/INP eşikleri, AV1, örnek yüzdeler, önce-sonra)");
@@ -486,9 +497,9 @@ for (const [file, re, what] of [
   ["lib/enhance/reveal.ts", /prefers-reduced-motion/, "azaltılmış hareket"],
 ]) exists(file) && re.test(read(file)) ? add(G6, "PASS", `${file}: ${what} kontrolü var`) : add(G6, "FAIL", `${file}: ${what} kontrolü yok`);
 const css6 = exists("app/globals.css") ? stripComments(read("app/globals.css")) : "";
-/@media\s*\(prefers-reduced-motion:\s*no-preference\)\s*\{\s*\[data-mask=['"]load['"]\][^{]*\{[^}]*animation:\s*mask-rise/.test(css6)
-  ? add(G6, "PASS", "hero girişi yalnızca prefers-reduced-motion: no-preference altında çalışıyor")
-  : add(G6, "FAIL", "hero giriş animasyonu prefers-reduced-motion: no-preference ile sınırlı değil");
+/@media\s*\(prefers-reduced-motion:\s*no-preference\)\s*\{[^@]*\.hero-img\s*\{[^}]*animation:\s*hero-settle/.test(css6) && /@media\s*\(prefers-reduced-motion:\s*no-preference\)\s*\{[^@]*\.hero-line\s*\{[^}]*animation:\s*hero-rise/.test(css6)
+  ? add(G6, "PASS", "hero girişi (fotoğrafın yerleşmesi, satırların yükselişi; M2) yalnızca prefers-reduced-motion: no-preference altında çalışıyor")
+  : add(G6, "FAIL", "hero giriş animasyonu (hero-settle / hero-rise) prefers-reduced-motion: no-preference ile sınırlı değil");
 // Blueprint ışığı (docs/adr/0006): imleç ışığı ve manyetik düğme yalnızca ince işaretçide ve azaltılmış hareket yokken; halkalar azaltılmış harekette dolu kalır.
 for (const [file, what] of [["lib/enhance/spotlight.ts", "imleç ışığı"], ["lib/enhance/magnetic.ts", "manyetik düğme"], ["lib/enhance/rings.ts", "Lighthouse halkaları"]]) {
   const t = exists(file) ? read(file) : "";
@@ -656,12 +667,12 @@ const G9 = "9. Kök adres, Hero ve kimlik";
     const logoJsx = [...walk(abs("components"), [".tsx"]), ...walk(abs("app"), [".tsx"])].filter((f) => /<Logo\b[^>]*champagne/.test(fs.readFileSync(f, "utf8"))).map(rel);
     logoRule || logoJsx.length ? add(G9, "FAIL", `logoya şampanya/parlama/gölge/gradyan verilmiş: ${logoJsx.join(", ") || "globals.css"}`) : add(G9, "PASS", "amblem ve wordmark yalnızca platin: logoda şampanya, parlama, gölge, gradyan yok");
     // 8) Hero: sabit sahne yalnızca yetenekli masaüstünde; maske çerçevesi JS'siz açık.
-    /@media \(min-width: 64rem\)[^{]*\(hover: hover\)[^{]*\(prefers-reduced-motion: no-preference\)\s*\{[^@]*\.hero-stage\s*\{[^}]*sticky/.test(css) ? add(G9, "PASS", "hero sahnesi yalnızca ince işaretçili, yeterince uzun, hareket azaltmasız masaüstünde sabit") : add(G9, "FAIL", "hero sticky kuralı yetenek koşullarına bağlı değil");
+    /\.hero\s*\{[^}]*min-height:\s*clamp\(780px,\s*100svh,\s*960px\)/.test(css) && !/\.hero-stage/.test(css) && /@supports\s*\(animation-timeline:\s*scroll\(\)\)\s*\{[^@]*\.hero-photo picture\s*\{[^}]*animation:\s*hero-parallax/.test(css) ? add(G9, "PASS", "hero bir fotoğraf (780-960 px): sabitlenen sahne yok, parallax yalnız @supports animation-timeline içinde (M3)") : add(G9, "FAIL", "hero kuralı D3 değil: .hero min-height clamp(780px, 100svh, 960px) ya da @supports içindeki parallax eksik, ya da .hero-stage kaldı");
     /var\(--mf,\s*1\)/.test(css) && /prefers-reduced-motion/.test(code("lib/enhance/mask-frame.ts")) ? add(G9, "PASS", "maske çerçeveleri JS'siz ve azaltılmış harekette açık (var(--mf, 1))") : add(G9, "FAIL", "maske çerçevesi JS'siz gizli kalabilir ya da azaltılmış hareketi saymıyor");
     // 9) Hero amblemi ilk karede başlar: bekletecek bir kapı yok (ekran dışı duran animasyonlar hariç, onlar ui-state.ts'in işi).
-    /@keyframes emblem-in/.test(css) && !/(?:html|:root)[^{]*animation-play-state:\s*paused/.test(css) && !/\.hero-monogram\s*\{[^}]*animation-play-state:\s*paused/.test(css)
-      ? add(G9, "PASS", "hero girişi ilk karede başlıyor: önünde bekletilecek katman yok (ADR 0038 §16)")
-      : add(G9, "FAIL", "hero girişi hâlâ bir katmanı bekliyor (animation-play-state: paused)");
+    /@keyframes hero-settle/.test(css) && /@keyframes hero-rise/.test(css) && !/(?:html|:root)[^{]*animation-play-state:\s*paused/.test(css)
+      ? add(G9, "PASS", "hero girişi ilk karede başlıyor (hero-settle, hero-rise): önünde bekletilecek katman yok (ADR 0038 §16, 0040)")
+      : add(G9, "FAIL", "hero girişi hâlâ bir katmanı bekliyor (animation-play-state: paused) ya da hero-settle / hero-rise keyframe'leri yok");
     // 10) Film yedeği: motor çekilirse posterler yüklenir (ADR 0014 boşluğu).
     /CINEMA_OFF_EVENT/.test(code("lib/enhance/film.ts")) && /reportCinemaOff\(\)/.test(code("lib/cinema/engine.ts")) && /reportCinemaOff\(\)/.test(code("components/cinema/CinemaStage.tsx")) ? add(G9, "PASS", "motor başlamaz ya da kendini kapatırsa film posterlerini yükler (cinema:off)") : add(G9, "FAIL", "motor çekilince film posterleri yüklenmiyor (cinema:off bağlantısı eksik)");
   }
@@ -711,7 +722,7 @@ const G11 = "11. Vaka incelemeleri, Stüdyo, simülatörler ve bayraklar";
 
     // 1) Vaka incelemesi dört sektörle sınırlıdır (kilitli dörtlü) ve her sektörde 14 anahtar, her dilde var.
     const slugs = [...(/BREAKDOWN_SLUGS\s*=\s*\[([^\]]*)\]/.exec(code("lib/breakdown.ts"))?.[1] ?? "").matchAll(/'(\w+)'/g)].map((m) => m[1]);
-    const cards = [...code("components/sections/Showcase.tsx").matchAll(/key:\s*'(\w+)',\s*id:/g)].map((m) => m[1]);
+    const cards = [...code("components/sections/Showcase.tsx").matchAll(/slug:\s*'(\w+)',\s*photo:/g)].map((m) => m[1]);
     JSON.stringify(slugs) === JSON.stringify(SLUGS) && JSON.stringify(cards) === JSON.stringify(SLUGS) ? add(G11, "PASS", "vaka incelemeleri vitrinin kilitli üçlüsüyle birebir aynı: estate, clinic, law") : add(G11, "FAIL", `inceleme sektörleri (${slugs.join(",")}) vitrin kartlarıyla (${cards.join(",")}) ya da kilitli üçlüyle uyuşmuyor`);
     const KEYS = ["scenario", "c1", "c2", "c3", "s1", "s2", "s3", "i1", "i2", "i3", "m1", "m2", "m3", "note"];
     const COMMON = ["kicker", "specimen", "briefLabel", "navLabel", "challengeTitle", "challengeLead", "solutionTitle", "solutionLead", "integrationTitle", "integrationLead", "integrationNote", "impactTitle", "impactLead", "measuredTitle", "measuredLead", "tilePerformance", "tileLcp", "tileCls", "tileAudit", "metricCaption", "roiTitle", "roiText", "roi1Title", "roi1", "roi2Title", "roi2", "roi3Title", "roi3", "baselineLabel", "howTitle", "howText", "howLink", "back", "metaTitle", "metaDescription"];
@@ -798,8 +809,8 @@ ${read("lib/cinema/core.ts")}`, tokens = read("lib/motion/tokens.ts"), css = rea
     emoji.length ? add(G11, "FAIL", `bayrak emojisi var (Windows'ta iki harf olarak görünür; SVG kullanın): ${emoji.join(", ")}`) : add(G11, "PASS", "bayrak emojisi yok: bayraklar SVG resimli CSS arka planı (Windows'ta da aynı görünür)");
     const routing = read("i18n/routing.ts"), flagSrc = code("components/ui/Flag.tsx"), flagCss = read("app/flags.css");
     const flags = [...routing.matchAll(/flag:\s*'(\w+)'/g)].map((m) => m[1]);
-    flags.length === 8 && ["us", "tr", "ae", "de", "fr", "es", "cn", "jp"].every((f) => flags.includes(f)) && ["us", "tr", "ae", "de", "fr", "es", "cn", "jp"].every((f) => flagCss.includes(`.flag[data-flag='${f}']`)) ? add(G11, "PASS", "her dilin bir bayrağı var (en us, tr tr, ar ae, de de, fr fr, es es, zh cn) ve hepsi app/flags.css'te çizili") : add(G11, "FAIL", "LOCALE_LABELS bayrakları ya da app/flags.css çizimleri eksik");
-    /Flag/.test(code("components/layout/LanguageSwitcher.tsx")) && /Flag/.test(code("components/layout/Footer.tsx")) ? add(G11, "PASS", "dil seçici ve footer dil listesi bayrakları kullanıyor") : add(G11, "FAIL", "bayraklar seçicide ya da footer'da kullanılmıyor");
+    flags.length === 9 && ["us", "tr", "ae", "de", "fr", "es", "cn", "jp", "ru"].every((f) => flags.includes(f)) && ["us", "tr", "ae", "de", "fr", "es", "cn", "jp", "ru"].every((f) => flagCss.includes(`.flag[data-flag='${f}']`)) ? add(G11, "PASS", "her dilin bir bayrağı var (en us, tr tr, ar ae, de de, fr fr, es es, zh cn) ve hepsi app/flags.css'te çizili") : add(G11, "FAIL", "LOCALE_LABELS bayrakları ya da app/flags.css çizimleri eksik");
+    /Flag/.test(code("components/layout/LanguageSwitcher.tsx")) && !/Flag/.test(code("components/layout/Footer.tsx")) && /hrefLang=\{LOCALE_LABELS\[code\]\.hreflang\}/.test(code("components/layout/Footer.tsx")) ? add(G11, "PASS", "bayrak yalnız dil seçicide; footer dilleri düz metin bağlantı olarak listeler (docs/adr/0040)") : add(G11, "FAIL", "bayrak seçicide yok ya da footer hâlâ bayrak çiziyor");
     /#(?:fff(?:fff)?|000(?:000)?)\b|%23(?:fff(?:fff)?|000(?:000)?)\b|\b(?:white|black)\b/i.test(flagCss + code("scripts/build-flags.mjs")) ? add(G11, "FAIL", "bayraklar saf siyah ya da beyaz taşıyor (beyaz = platin, siyah = grafit)") : add(G11, "PASS", "bayraklar paletin içinde: beyaz yerine platin, siyah yerine grafit");
     // Bayrak bir CSS arka planıdır (ADR 0021 §3): bileşen tek, boş bir öğe çizer (satır içi SVG = bayrak başına 3-7 düğüm ve her yazı tipi değişiminde yeniden stil), üretici ile CSS aynıdır.
     /<svg|<path|<rect|<circle|<polygon/.test(flagSrc) || !/data-flag=\{code\}/.test(flagSrc) ? add(G11, "FAIL", "Flag.tsx tek bir boş öğe çizmeli (data-flag); satır içi SVG DOM'u şişirir") : add(G11, "PASS", "Flag.tsx tek bir boş öğe çizer, resim app/flags.css'te (satır içi SVG yok)");
@@ -853,11 +864,13 @@ const G12 = "12. Üretim performansı (kurumsal kanıt 30.11.2026'da silindi, AD
     /content-visibility:\s*auto/.test(cvRule) && /contain-intrinsic-block-size:\s*auto\b/.test(cvRule) && /\.cv\[data-cv-prime\]/.test(css) && /:has\(:target\)/.test(css)
       ? add(G12, "PASS", "film altındaki bloklar yakına gelene kadar atlanır: content-visibility: auto, hatırlanan boyut (contain-intrinsic-block-size: auto), çapa ve derin bağlantı için çizim kilidi")
       : add(G12, "FAIL", ".cv kuralı content-visibility: auto, contain-intrinsic-block-size: auto, .cv[data-cv-prime] ya da :has(:target) eksik");
-    const owners = [["components/sections/Architecture.tsx", "architecture"], ["components/sections/Showcase.tsx", "showcase"], ["components/sections/Studio.tsx", "studio"], ["components/sections/Closing.tsx", "closing"], ["components/layout/Footer.tsx", "footer"]];
+    // Prototip D3 (docs/adr/0040): ana sayfa kısadır ve hiçbir bölümü atlamaz; uzun iki blok (Architecture, Studio) /teknik'tedir ve cv taşır. Hero, film, vitrin, kapanış ve footer taşımaz.
+    const owners = [["components/sections/Architecture.tsx", "architecture"], ["components/sections/Studio.tsx", "studio"]];
     const missing = owners.filter(([f, name]) => !new RegExp(`className="[^"]*\\bcv cv-${name}\\b`).test(read(f))).map(([, name]) => name);
-    missing.length === 0 && !/className="[^"]*\bcv\b/.test(read("components/sections/Hero.tsx")) && !/className="[^"]*\bcv\b/.test(read("components/sections/Film.tsx"))
-      ? add(G12, "PASS", "beş blok (Architecture, Showcase, Studio, Closing, footer) cv sınıfını taşır; hero ve film (betikle ölçülen yapışkan sahneler) taşımaz")
-      : add(G12, "FAIL", `cv sınıfı eksik: ${missing.join(", ") || "-"}, ya da hero/film cv taşıyor`);
+    const stray = ["components/sections/Hero.tsx", "components/sections/Film.tsx", "components/sections/Showcase.tsx", "components/sections/Closing.tsx", "components/layout/Footer.tsx"].filter((f) => /className="[^"]*\bcv\b/.test(read(f)));
+    missing.length === 0 && stray.length === 0
+      ? add(G12, "PASS", "/teknik'in iki uzun bloğu (Architecture, Studio) cv sınıfını taşır; ana sayfanın bölümleri, hero ve film taşımaz (ana sayfa kısa, docs/adr/0040)")
+      : add(G12, "FAIL", `cv sınıfı eksik: ${missing.join(", ") || "-"}; cv taşımaması gereken: ${stray.join(", ") || "-"}`);
     const users = ["lib/enhance/smooth-scroll.ts", "components/sections/BreakdownDialog.tsx", "lib/enhance/content-visibility.ts", "components/sections/AnchorPrime.tsx"].filter((f) => !/holdLayoutBefore/.test(code(f)));
     users.length === 0 ? add(G12, "PASS", "her kaydırma yolu (Lenis, yerel çapa, diyalog bağlantısı, yumuşak gezinti) hedefin üstündeki bölümleri önce gerçek hale getirir (lib/cv.ts)") : add(G12, "FAIL", `holdLayoutBefore kullanmayan kaydırma yolu: ${users.join(", ")}`);
     // Suspense bölümleri akıtır ve gizli bloğa koyar: JS'siz ve tarayıcı olmayan okuyucu için içerik görünmez olur (ADR 0021 §7)
@@ -865,9 +878,9 @@ const G12 = "12. Üretim performansı (kurumsal kanıt 30.11.2026'da silindi, AD
 
     // 2) ilk ekran: hero başlığı maskelerinden ilk karede yükselir (ADR 0038 §16: önünde kapı yok), eklentiler dört görevde başlar, halkalar gözlemciyle kurulur
     const hero = read("components/sections/Hero.tsx");
-    /data-mask="load"/.test(hero) && /\[data-mask='load'\]/.test(css) && !/\.gate/.test(css)
-      ? add(G12, "PASS", "hero başlığı ilk karede maskelerinden yükselir (CSS, data-mask=\"load\"); önünde bekleyecek bir kapı yok: ölçülen LCP ilk karedir")
-      : add(G12, "FAIL", "hero başlığı ilk karede gelmiyor ya da önünde hâlâ bir kapı katmanı var");
+    (hero.match(/className="hero-line"/g) ?? []).length === 2 && !/data-mask/.test(hero) && /@keyframes hero-rise/.test(css) && !/\.gate/.test(css)
+      ? add(G12, "PASS", "hero başlığı ilk yanıtta iki blok satırdır; CSS keyframe'i satırları kaldırır (maske yok, betik yok, önünde kapı yok): ölçülen LCP ilk karedir")
+      : add(G12, "FAIL", "hero başlığı ilk karede gelmiyor: iki .hero-line yok, data-mask kaldı, hero-rise keyframe'i yok ya da önünde hâlâ bir kapı katmanı var");
     const idx = code("lib/enhance/index.ts");
     /GROUPS/.test(idx) && /yieldToMain/.test(idx) && /scheduler\??\.yield|scheduler/.test(idx) && /initContentVisibility/.test(idx)
       ? add(G12, "PASS", "eklentiler tek görevde değil dört yield'li görevde başlar (TBT bir görevi 50 ms üstünden sayar)")
@@ -875,9 +888,9 @@ const G12 = "12. Üretim performansı (kurumsal kanıt 30.11.2026'da silindi, AD
     !/host\.getBoundingClientRect\(\)\.top\s*</.test(code("lib/enhance/rings.ts")) && /armObserver/.test(code("lib/enhance/rings.ts"))
       ? add(G12, "PASS", "halkalar yüklemede geometri okumaz (atlanan bloğu çizdirirdi): gözlemciyle kurulur")
       : add(G12, "FAIL", "rings.ts yüklemede hâlâ getBoundingClientRect okuyor");
-    /new IntersectionObserver/.test(code("components/sections/ShowcaseStrip.tsx")) && /previous\.start === start/.test(code("components/sections/ShowcaseStrip.tsx"))
-      ? add(G12, "PASS", "ShowcaseStrip ilk ölçümünü yakına gelince yapar ve aynı değer için yeniden çizmez")
-      : add(G12, "FAIL", "ShowcaseStrip hâlâ yüklemede ölçüyor ya da eşit durumda yeniden çiziyor");
+    !exists("components/sections/ShowcaseStrip.tsx") && !/use client|IntersectionObserver|useEffect/.test(code("components/sections/Showcase.tsx"))
+      ? add(G12, "PASS", "vitrin sunucu bileşenidir: şerit, gözlemci ve istemci ölçümü yok (docs/adr/0040; ShowcaseStrip silindi)")
+      : add(G12, "FAIL", "ShowcaseStrip hâlâ depoda ya da Showcase.tsx istemci kodu (use client / IntersectionObserver / useEffect) taşıyor");
     /useMemo/.test(code("components/i18n/ClientI18n.tsx"))
       ? add(G12, "PASS", "i18n bağlamı useMemo ile sabit (briefing ve fiyat biçimleyicisi 30.11.2026'da silindi, ADR 0039)")
       : add(G12, "FAIL", "ClientI18n memoization eksik");
@@ -886,7 +899,7 @@ const G12 = "12. Üretim performansı (kurumsal kanıt 30.11.2026'da silindi, AD
       : add(G12, "FAIL", "dil menüsü hâlâ yüklemede çiziliyor");
 
     // 3-4) yerleşim kararlılığı (sağdan sola): medya çerçevesi ve kartlar overflow: clip. Simülatör boyu kontrolleri simülatörlerle silindi (ADR 0039).
-    const clip = ["frame", "beam-card", "show-card"].filter((c) => !new RegExp(`\\.${c}\\s*\\{[^}]*overflow:\\s*clip`).test(css));
+    const clip = ["frame", "beam-card", "work-frame"].filter((c) => !new RegExp(`\\.${c}\\s*\\{[^}]*overflow:\\s*clip`).test(css));
     clip.length === 0 ? add(G12, "PASS", "medya çerçevesi ve onu taşıyan kartlar overflow: clip kullanır (kaydırma kapsayıcısı sağdan sola sayfada resim yakınlaştırmasını yerleşim kayması saydırıyordu)") : add(G12, "FAIL", `overflow: clip eksik: ${clip.join(", ")}`);
 
     // 5) kurumsal kanıt (lib/arch, tests/arch, docs/architecture, Sim.integration) 30.11.2026'da silindi (ADR 0039); kontrolleri koduyla gitti.
@@ -937,9 +950,9 @@ const G13 = "13. Satışa hazır sürüm (ADR 0035)";
       : add(G13, "FAIL", `kodda yazılı e-posta adresi var ya da lib/site.ts NEXT_PUBLIC_CONTACT_EMAIL'ı okumuyor: ${hardcoded.join(", ")}`);
     // 4) Çağrı bağlantıları: denetim çağrısının konusu ve gövdesi istendiği gibi; tek kodlayıcı lib/mailto.ts (satır sonları %0D%0A, RFC 6068) ve birim testi var.
     const contact = code("lib/contact.ts"), mailto = code("lib/mailto.ts");
-    /AUDIT_SUBJECT = 'Free site audit request'/.test(mailto) && /AUDIT_BODY = 'Website URL:\\n\\nWhat matters most \(speed \/ SEO \/ mobile \/ redesign\):\\n'/.test(mailto) && /replace\(\/\\r\\n\|\\r\|\\n\/g, '\\r\\n'\)/.test(mailto) && /buildMailto\(CONTACT_EMAIL/.test(contact) && ["en", "tr"].every((l) => (readJSON(`messages/${l}.json`).Contact?.auditCta ?? "").length > 0)
-      ? add(G13, "PASS", "ücretsiz site denetimi çağrısı: konu 'Free site audit request', gövde 'Website URL:' ve 'What matters most (speed / SEO / mobile / redesign):'; EN ve TR etiketi var; bağlantıyı tek kodlayıcı kurar ve gövdenin satır sonları %0D%0A olur")
-      : add(G13, "FAIL", "denetim çağrısının konusu, gövdesi, CRLF kodlaması ya da EN/TR etiketi eksik");
+    /AUDIT_SUBJECT = 'Free site analysis request'/.test(mailto) && /AUDIT_BODY = 'Website URL:\\n\\nWhat matters most \(speed \/ SEO \/ mobile \/ redesign\):\\n'/.test(mailto) && /replace\(\/\\r\\n\|\\r\|\\n\/g, '\\r\\n'\)/.test(mailto) && /buildMailto\(CONTACT_EMAIL/.test(contact) && ["en", "tr"].every((l) => (readJSON(`messages/${l}.json`).Contact?.auditCta ?? "").length > 0)
+      ? add(G13, "PASS", "ücretsiz site analizi çağrısı: konu 'Free site analysis request' (docs/adr/0040 §7b), gövde 'Website URL:' ve 'What matters most (speed / SEO / mobile / redesign):'; EN ve TR etiketi var; bağlantıyı tek kodlayıcı kurar ve gövdenin satır sonları %0D%0A olur")
+      : add(G13, "FAIL", "analiz çağrısının konusu, gövdesi, CRLF kodlaması ya da EN/TR etiketi eksik");
     exists("tests/delivery/mailto.test.mjs") && /\['lib', 'mailto'\]/.test(read("scripts/delivery-verify.mjs"))
       ? add(G13, "PASS", "mailto kodlayıcısının birim testi var ve `npm run delivery:verify` onu koşar (tam href, %0D%0A, yedi özel karakter, adres kodlaması)")
       : add(G13, "FAIL", "tests/delivery/mailto.test.mjs yok ya da delivery-verify onu koşmuyor");
@@ -974,6 +987,42 @@ const G13 = "13. Satışa hazır sürüm (ADR 0035)";
       : add(G13, "FAIL", "iletişim adresi hero, footer ya da vaka çağrısında düz metin olarak görünmüyor");
     // 6) Tutar yazan tek yer (başvuru formu) 30.11.2026'da silindi (ADR 0039); sayfada tutar olmadığı G10'da ve sürüm hijyeni taramasında (smoke) sınanır.
   }
+}
+
+/* ───────── 14) Prototip D3: fotoğraflar, hareket, yazı tipleri, teklifin adı (docs/adr/0040) ───────── */
+const G14 = "14. Prototip D3: fotoğraflar, hareket, yazı tipleri (ADR 0040)";
+{
+  const run = (args) => spawnSync(process.execPath, args, { cwd: ROOT, encoding: "utf8" });
+  const code = (f) => stripComments(read(f));
+  const photos = run(["scripts/build-photos.mjs", "--check"]);
+  photos.status === 0 ? add(G14, "PASS", "fotoğraflar: lib/photos.ts bildirimi, lib/photo-credits.ts defteri, docs/IMAGE-CREDITS.md ve bayt bütçeleri tutuyor (build-photos --check)") : add(G14, "FAIL", "fotoğraf hattı sapmış: node scripts/build-photos.mjs --check", (photos.stdout + photos.stderr).trim().split("\n").slice(-3).join(" | "));
+  const manifest = exists("lib/photos.ts") ? read("lib/photos.ts") : "";
+  const published = exists("public/photos") ? fs.readdirSync(abs("public/photos")).filter((n) => /\.(?:avif|webp)$/.test(n)) : [];
+  const orphan = published.filter((n) => !manifest.includes(`/photos/${n}`));
+  orphan.length ? add(G14, "FAIL", `lisans defterinde olmayan görsel (public/photos altında, bildirimde yok): ${orphan.slice(0, 4).join(", ")}`) : add(G14, "PASS", `public/photos altındaki ${published.length} dosyanın hepsi lib/photos.ts bildiriminde (dolayısıyla defterde)`);
+  const slots = [...new Set([...manifest.matchAll(/"slot":\s*"(S\d)"/g)].map((m) => m[1]))];
+  const credits = exists("lib/photo-credits.ts") ? read("lib/photo-credits.ts") : "";
+  const uncredited = slots.filter((s) => !new RegExp(`slot:\\s*'${s}'`).test(credits));
+  uncredited.length ? add(G14, "FAIL", `defterde kaydı olmayan yuva: ${uncredited.join(", ")}`) : add(G14, "PASS", `yayınlanan ${slots.length} yuvanın her birinin defterde fotoğrafçı, kaynak ve lisans kaydı var`);
+  const pal = run(["scripts/build-palette.mjs", "--check"]);
+  pal.status === 0 ? add(G14, "PASS", "app/palette.css lib/palette.ts ile aynı (renklerin tek kaynağı)") : add(G14, "FAIL", "app/palette.css lib/palette.ts'ten sapmış: npm run palette:build");
+  const home = code("app/[locale]/page.tsx"), layout = code("app/[locale]/layout.tsx"), teknik = exists("app/[locale]/teknik/page.tsx") ? code("app/[locale]/teknik/page.tsx") : "";
+  !/CinemaStage|Experience|StickyCta|<Film|<Architecture|<Studio|<Speed/.test(home + layout) ? add(G14, "PASS", "ana sayfa ve yerleşim sinema katmanını, eklenti parçasını (Lenis, ışık, manyetik, film) ve teknik bölümleri taşımaz (brief §5)") : add(G14, "FAIL", "ana sayfa ya da yerleşim hâlâ sinema/eklenti/teknik bölüm taşıyor");
+  /CinemaStage/.test(teknik) && /Experience/.test(teknik) && /<Film/.test(teknik) && /<Architecture/.test(teknik) && /<Studio/.test(teknik) && /<Speed/.test(teknik) ? add(G14, "PASS", "/teknik filmi, mimari kartları, Lighthouse kaydını, stüdyoyu, sinema katmanını ve eklentileri taşır (brief §8)") : add(G14, "FAIL", "app/[locale]/teknik/page.tsx eksik ya da film/mimari/hız/stüdyo/sinema/eklentileri taşımıyor");
+  const homeSections = ["Hero", "Difference", "Showcase", "TechnicalSummary", "Process", "Closing"].map((n) => `components/sections/${n}.tsx`);
+  const clientHome = homeSections.filter((f) => !exists(f) || /use client|lenis|@\/lib\/enhance|motion\/|gsap|framer/.test(read(f)));
+  clientHome.length ? add(G14, "FAIL", `ana sayfa bölümü eksik ya da istemci betiği/kütüphane taşıyor: ${clientHome.join(", ")}`) : add(G14, "PASS", "ana sayfanın altı bölümü sunucu bileşenidir: Lenis, hareket kütüphanesi, WebGL, video arka planı yok (brief §5)");
+  const c14 = stripComments(read("app/globals.css"));
+  /@media\s*\(prefers-reduced-motion:\s*no-preference\)\s*\{[^@]*\.hero-img\s*\{[^}]*animation:\s*hero-settle/.test(c14) && /@supports\s*\(animation-timeline:\s*scroll\(\)\)/.test(c14) && /@supports\s*\(animation-timeline:\s*view\(\)\)\s*\{[^@]*\[data-enter\]\s*\{[^}]*animation-timeline:\s*view\(\)/.test(c14)
+    ? add(G14, "PASS", "hareket CSS ile: hero yerleşmesi ve satır yükselişi, parallax, header ve bölüm girişleri yalnız prefers-reduced-motion: no-preference altında, kaydırma zaman çizelgeleri @supports içinde (M2-M5)")
+    : add(G14, "FAIL", "D3 hareket kuralları (hero-settle, @supports animation-timeline scroll()/view(), [data-enter]) kapılarının içinde değil");
+  /@view-transition\s*\{\s*navigation:\s*auto/.test(c14) ? add(G14, "PASS", "belgeler arası görünüm geçişi (M1) tanımlı, 350 ms") : add(G14, "FAIL", "@view-transition yok (M1)");
+  /@media print\s*\{[^}]*\[data-enter\]/.test(c14) ? add(G14, "PASS", "yazdırmada her bölüm tam görünür (kaydırmaya bağlı girişler kapalı)") : add(G14, "FAIL", "print kuralı eksik: kaydırmaya bağlı girişler yazdırmada gizli kalır");
+  const py = spawnSync("python", ["scripts/check-fonts.py"], { cwd: ROOT, encoding: "utf8" });
+  py.error ? add(G14, "WARN", "python yok: scripts/check-fonts.py (glif denetimi) bu makinede koşmadı") : py.status === 0 ? add(G14, "PASS", "yazı tipi dosyaları glif denetiminden geçti (scripts/check-fonts.py)") : add(G14, "FAIL", "glif denetimi başarısız (scripts/check-fonts.py)", (py.stdout + py.stderr).trim().split("\n").slice(-3).join(" | "));
+  const offerWords = [];
+  for (const l of ["en", "tr"]) for (const [k, v] of Object.entries(flat(readJSON(`messages/${l}.json`)))) if (typeof v === "string" && /site audit|free audit|audit request|site denetimi|ücretsiz denetim/i.test(v)) offerWords.push(`${l}:${k}`);
+  /AUDIT_SUBJECT = 'Free site analysis request'/.test(code("lib/mailto.ts")) && offerWords.length === 0 ? add(G14, "PASS", "teklifin adı her yerde 'analysis' (posta konusu dahil); EN/TR metinlerde 'site audit' yok (brief §7b/2)") : add(G14, "FAIL", `'audit' kalıntısı: ${offerWords.slice(0, 4).join(", ") || "lib/mailto.ts konusu"}`);
 }
 
 /* ───────── 7) Build (isteğe bağlı) ───────── */

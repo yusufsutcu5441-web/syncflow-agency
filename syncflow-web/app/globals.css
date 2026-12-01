@@ -81,6 +81,65 @@
   src: url('/fonts/jost-cyrillic-v1.woff2') format('woff2');
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
+/* The Arabic draft (closed, docs/adr/0040 §3.2): Amiri for headlines and IBM Plex Sans Arabic for text and interface, from the fontsource packages
+   (public/fonts/OFL-amiri.txt, OFL-ibm-plex-sans-arabic.txt). Bodoni Moda and Jost have no Arabic. Never preloaded: the language is not public.
+   font-display: optional, not swap: in a right-to-left page a width change moves a box's left edge, and Arabic shaping makes the real/fallback
+   width ratio vary 3-15 % from string to string (measured on /ar/showcase/estate: a swap shifted the breakdown's chips by 0.0109), so the first
+   visit keeps the measured system fallback and the next ones set the faces from the first paint. */
+@font-face {
+  font-family: 'Amiri';
+  font-style: normal;
+  font-weight: 400;
+  font-display: optional;
+  src: url('/fonts/amiri-arabic-v1.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFF, U+1EE00-1EEFF;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-style: normal;
+  font-weight: 400;
+  font-display: optional;
+  src: url('/fonts/ibm-plex-sans-arabic-400-v1.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFF, U+1EE00-1EEFF;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-style: normal;
+  font-weight: 500;
+  font-display: optional;
+  src: url('/fonts/ibm-plex-sans-arabic-500-v1.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFF, U+1EE00-1EEFF;
+}
+@font-face {
+  font-family: 'Amiri Fallback';
+  font-style: normal;
+  font-weight: 400;
+  src: local('Times New Roman');
+  size-adjust: 102.6%;
+  ascent-override: 109.55%;
+  descent-override: 61.79%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic Fallback';
+  font-style: normal;
+  font-weight: 400;
+  src: local('Segoe UI');
+  size-adjust: 91.4%;
+  ascent-override: 118.71%;
+  descent-override: 45.4%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Arabic Fallback';
+  font-style: normal;
+  font-weight: 500;
+  src: local('Segoe UI');
+  size-adjust: 94.8%;
+  ascent-override: 114.45%;
+  descent-override: 43.78%;
+  line-gap-override: 0%;
+}
 @font-face {
   font-family: 'Bodoni Moda Fallback';
   font-style: normal;
@@ -207,8 +266,9 @@
   /* The hero headline: 112 px on a desktop, 52 px on a 390 px phone, two lines in English and Turkish (docs/adr/0040 §3.2). */
   --hero-size: clamp(3.25rem, 6.5vw + 0.75rem, 7rem);
 
-  --space-section: clamp(6rem, 12vw, 10rem);
-  --space-gutter: 1.25rem;
+  /* 120-150 px on a desktop, 88 on a phone (docs/adr/0040 §3.2). */
+  --space-section: clamp(5.5rem, 9vw, 9.375rem);
+  --space-gutter: 1.5rem;
   --max-container: 82rem;
   --header-h: 72px;
   /* +1 in left-to-right, -1 in right-to-left: lets a hover nudge point the right way in both. */
@@ -281,12 +341,17 @@
 }
 
 /* Arabic and Japanese: system stacks, and no letter-spacing (tracking breaks Arabic's joined letters and loosens CJK). */
-:lang(ar) {
+/* An Arabic word inside another page (the footer's language link): the system stack, so no page fetches an Arabic file for one word. The Arabic
+   page itself takes its faces from the html:lang(ar) rule below (inherited by every element: :lang(ar) sets no font token). */
+html:not(:lang(ar)) :lang(ar) {
   --font-sans: 'Segoe UI', Tahoma, 'Geeza Pro', 'SF Arabic', 'Noto Sans Arabic', 'Noto Naskh Arabic', system-ui, sans-serif;
   --font-mono: var(--font-sans);
   --font-display: var(--font-sans);
   --font-wide: var(--font-sans);
   --font-ui: var(--font-sans);
+}
+/* Arabic: no letter-spacing (tracking breaks the joined letters), the display face at 400, its own hero size. */
+:lang(ar) {
   --tracking-display: 0em;
   --tracking-title: 0em;
   --tracking-body: 0em;
@@ -324,6 +389,22 @@
   --display-weight: 400;
   --display-fit: 1;
   --hero-size: clamp(2.9rem, 8.6vw + 0.2rem, 9.25rem);
+}
+/* Russian (a closed draft, docs/adr/0040 §3.2): the text is Jost's cyrillic subset; Bodoni Moda has no Cyrillic, so the headlines fall back to a
+   Cyrillic serif of the system (Georgia, then Times New Roman) until the language opens and a face is chosen and measured. */
+:lang(ru) {
+  --font-display: Georgia, 'Times New Roman', 'Noto Serif', serif;
+  --tracking-display: 0em;
+  --hero-size: clamp(2.9rem, 6vw + 0.5rem, 6.5rem);
+}
+/* The Arabic page itself (a closed draft, docs/adr/0040 §3.2): Amiri for the headlines, IBM Plex Sans Arabic for the text and interface, self-hosted
+   (the faces above), the system stacks behind them. Scoped to the page language, so another page never fetches an Arabic file for one word. */
+html:lang(ar) {
+  --font-sans: 'IBM Plex Sans Arabic', 'IBM Plex Sans Arabic Fallback', 'Segoe UI', Tahoma, 'Geeza Pro', 'SF Arabic', 'Noto Sans Arabic', 'Noto Naskh Arabic', system-ui, sans-serif;
+  --font-mono: var(--font-sans);
+  --font-display: 'Amiri', 'Amiri Fallback', 'Noto Naskh Arabic', 'Geeza Pro', 'Times New Roman', serif;
+  --font-wide: var(--font-sans);
+  --font-ui: var(--font-sans);
 }
 html:lang(ar) body,
 html:lang(ja) body,
@@ -525,15 +606,16 @@ html[lang='ar'] ::after {
     align-items: center;
     justify-content: center;
     gap: 0.75rem;
-    height: 3.25rem;
+    height: 3.5rem;
     padding-inline: 1.75rem;
     border: 1px solid transparent;
     border-radius: var(--radius-button);
     font-family: var(--font-ui);
-    font-size: 0.9375rem;
+    font-size: 0.8125rem;
     font-weight: 500;
     line-height: 1;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
     white-space: nowrap;
     cursor: pointer;
     text-decoration: none;
@@ -548,10 +630,16 @@ html[lang='ar'] ::after {
   .btn .arrow {
     transition: translate 0.4s var(--ease-lux);
   }
+  /* The primary button is the ink itself with the slab ink's text (13.3:1); on a slab, and on the hero's dark veil, it is inverted. */
   .btn-primary {
-    color: var(--color-ground);
-    background: var(--color-accent);
-    border-color: var(--color-accent);
+    color: var(--color-slab-ink);
+    background: var(--color-ink);
+    border-color: var(--color-ink);
+  }
+  .slab .btn-primary {
+    color: var(--color-ink);
+    background: var(--color-slab-ink);
+    border-color: var(--color-slab-ink);
   }
   .btn-outline,
   .btn-ghost {
@@ -564,15 +652,19 @@ html[lang='ar'] ::after {
     color: var(--color-slab-ink);
   }
   .btn-sm {
-    height: 2.5rem;
+    height: 2.75rem;
     padding-inline: 1.15rem;
     gap: 0.5rem;
-    font-size: 0.8125rem;
+    font-size: 0.6875rem;
   }
   @media (hover: hover) {
     .btn-primary:hover {
-      background: color-mix(in srgb, var(--color-accent) 85%, var(--color-ink));
-      border-color: color-mix(in srgb, var(--color-accent) 85%, var(--color-ink));
+      background: color-mix(in srgb, var(--color-ink) 82%, var(--color-slab-ink));
+      border-color: color-mix(in srgb, var(--color-ink) 82%, var(--color-slab-ink));
+    }
+    .slab .btn-primary:hover {
+      background: color-mix(in srgb, var(--color-slab-ink) 86%, var(--color-ink));
+      border-color: color-mix(in srgb, var(--color-slab-ink) 86%, var(--color-ink));
     }
     .btn:hover .arrow {
       translate: calc(4px * var(--dir-sign)) 0;
@@ -2018,8 +2110,8 @@ html:has(.bd-dialog[open]) {
   }
   .hero .btn-primary {
     color: var(--color-ink);
-    background: var(--color-slab-accent);
-    border-color: var(--color-slab-accent);
+    background: var(--color-slab-ink);
+    border-color: var(--color-slab-ink);
   }
   .hero .link-quiet {
     color: var(--color-slab-ink);
@@ -2030,8 +2122,8 @@ html:has(.bd-dialog[open]) {
   }
   @media (hover: hover) {
     .hero .btn-primary:hover {
-      background: color-mix(in srgb, var(--color-slab-accent) 88%, var(--color-slab-ink));
-      border-color: color-mix(in srgb, var(--color-slab-accent) 88%, var(--color-slab-ink));
+      background: color-mix(in srgb, var(--color-slab-ink) 86%, var(--color-ink));
+      border-color: color-mix(in srgb, var(--color-slab-ink) 86%, var(--color-ink));
     }
   }
 
@@ -2151,9 +2243,10 @@ html:has(.bd-dialog[open]) {
   }
   .work-actions {
     display: flex;
-    flex: none;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 1rem;
+    gap: 0.5rem 1rem;
+    min-width: 0;
   }
   /* The hover (M6): the photograph grows 3 % in 900 ms; pointers that hover, only. */
   .work-img {
@@ -2203,7 +2296,7 @@ html:has(.bd-dialog[open]) {
   .summary-number {
     font-family: var(--font-display);
     font-optical-sizing: auto;
-    font-size: clamp(3.5rem, 7.5vw + 1rem, 8.75rem);
+    font-size: clamp(5.5rem, 7.5vw + 1rem, 8.75rem);
     font-weight: 400;
     line-height: 0.95;
     letter-spacing: -0.01em;
@@ -2373,7 +2466,7 @@ html:has(.bd-dialog[open]) {
    boxes, the footer's two short columns side by side. ── */
 @media (max-width: 47.99rem) {
   :root {
-    --space-section: 4.5rem;
+    --space-section: 5.5rem;
   }
   .difference-grid {
     gap: 2rem;

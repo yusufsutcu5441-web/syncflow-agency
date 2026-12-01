@@ -21,7 +21,7 @@ const BASE = (process.argv[2] ?? 'https://syncflow.agency').replace(/\/$/, '');
 const { hostname: HOST, origin: ORIGIN } = new URL(BASE);
 const LANG_META = { en: ['/', 'ltr', 'en'], tr: ['/tr', 'ltr', 'tr'], ar: ['/ar', 'rtl', 'ar'], de: ['/de', 'ltr', 'de'], fr: ['/fr', 'ltr', 'fr'], es: ['/es', 'ltr', 'es'], zh: ['/zh', 'ltr', 'zh-Hans'] };
 const OPEN = (process.env.EXPECT_LOCALES ?? 'en,tr').split(',').map((s) => s.trim()).filter(Boolean);
-const CLOSED = [...Object.keys(LANG_META), 'ja'].filter((l) => !OPEN.includes(l));
+const CLOSED = [...Object.keys(LANG_META), 'ja', 'ru'].filter((l) => !OPEN.includes(l));
 const CONTACT = (process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? '').trim();
 const results = [];
 const say = (level, name, detail = '') => {
@@ -243,9 +243,11 @@ await expect(`sitemap lists the ${OPEN.length} languages, the ${OPEN.length * SL
   const res = await get('/?m=us');
   const html = res.status === 200 ? await res.text() : '';
   const text = html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
-  const cards = [...html.matchAll(/<article[^>]*\bid="(show-[a-z]+)"/g)].map((m) => m[1]);
-  const CARD_IDS = SLUGS_LIVE.map((slug) => `show-${slug}`);
-  say(cards.join(',') === CARD_IDS.join(',') ? 'PASS' : 'FAIL', 'the showcase has the three studio cards (estate, clinic, law) and no logistics card (deleted, docs/adr/0039)', cards.join(', ') || `-> ${res.status || res.error}`);
+  const markupOnly = html.replace(/<script[\s\S]*?<\/script>/g, '');
+  // Prototype D3 (docs/adr/0040): three photograph cards, <article class="work-frame" data-card="estate|clinic|law">; the strip's show-* ids are gone.
+  const cards = [...markupOnly.matchAll(/<article[^>]*\bdata-card="([a-z]+)"/g)].map((m) => m[1]);
+  const CARD_IDS = SLUGS_LIVE;
+  say(cards.join(',') === CARD_IDS.join(',') ? 'PASS' : 'FAIL', 'the showcase has the three concept-study cards (estate, clinic, law) as photographs and no logistics card (deleted, docs/adr/0039; cards of docs/adr/0040)', cards.join(', ') || `-> ${res.status || res.error}`);
   say(text.includes('Three industries.') && !text.includes('Four industries.') && !/href="\/#show-logistics"/.test(html) ? 'PASS' : 'FAIL', 'the showcase headline counts three industries and the footer has no logistics link (docs/adr/0038 section 12, 0039)');
   say(!PLACE_WORDS.test(text) ? 'PASS' : 'FAIL', 'the home page claims no location for the estate card: no Bosphorus, Istanbul or district name (docs/adr/0038 section 12)', text.match(PLACE_WORDS)?.[0] ?? '');
   say(!/Fail-Safe Enterprise Automation|Deep Enterprise Integrations|Salesforce|HubSpot|Oracle|\bSAP\b|Zero-Trust Security Flow/.test(text) ? 'PASS' : 'FAIL', 'the architecture section is the front end only: no enterprise column, no vendor names, no zero-trust card (docs/adr/0038; deleted, docs/adr/0039)');
@@ -259,10 +261,15 @@ await expect(`sitemap lists the ${OPEN.length} languages, the ${OPEN.length * SL
   const html = res.status === 200 ? await res.text() : '';
   const markup = html.replace(/<script[\s\S]*?<\/script>/g, '');
   const text = markup.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
-  say(markup.includes('id="studio"') && (markup.match(/<details class="note"/g) ?? []).length === 3 && /Zero defects, as a method/.test(text) ? 'PASS' : 'FAIL', 'the Studio section is there with its three engineering notes');
-  say(!markup.includes('data-sim=') && /<a\b[^>]*data-lighthouse-evidence[^>]*href="\/specimens\/studio-site"|<a\b[^>]*href="\/specimens\/studio-site"[^>]*data-lighthouse-evidence/.test(markup) ? 'PASS' : 'FAIL', 'no simulator is on the page, and the Lighthouse card links to the studio-site specimen (docs/adr/0038)');
+  const teknikRes = await get('/teknik');
+  const teknik = teknikRes.status === 200 ? (await teknikRes.text()).replace(/<script[\s\S]*?<\/script>/g, '') : '';
+  const teknikText = teknik.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+  say(teknikRes.status === 200 && ['film', 'architecture', 'speed', 'studio'].every((id) => teknik.includes(`id="${id}"`)) && (teknik.match(/<h1\b/g) ?? []).length === 1 ? 'PASS' : 'FAIL', 'the technical page (/teknik) answers 200 with the film, the architecture cards, the Lighthouse record and the studio under one h1 (docs/adr/0040 §8)', `-> ${teknikRes.status || teknikRes.error}`);
+  say(['top', 'difference', 'showcase', 'technical', 'process', 'contact'].every((id) => markup.includes(`id="${id}"`)) && !/<section[^>]*id="(architecture|studio|speed|film)"/.test(markup) ? 'PASS' : 'FAIL', 'the home page carries the six sections of prototype D3 and none of the technical page\u2019s (docs/adr/0040 §7)');
+  say(teknik.includes('id="studio"') && (teknik.match(/<details class="note"/g) ?? []).length === 3 && /Zero defects, as a method/.test(teknikText) ? 'PASS' : 'FAIL', 'the Studio section is on the technical page with its three engineering notes (docs/adr/0040)');
+  say(!markup.includes('data-sim=') && !teknik.includes('data-sim=') && /<a\b[^>]*data-lighthouse-evidence[^>]*href="\/specimens\/studio-site"|<a\b[^>]*href="\/specimens\/studio-site"[^>]*data-lighthouse-evidence/.test(teknik) ? 'PASS' : 'FAIL', 'no simulator is on either page, and the Lighthouse card on the technical page links to the studio-site specimen (docs/adr/0038, 0040)');
   say((markup.match(/data-breakdown-link/g) ?? []).length === SLUGS_LIVE.length && (markup.match(/data-card-hit/g) ?? []).length === SLUGS_LIVE.length && !/\sposter="/.test(markup) ? 'PASS' : 'FAIL', `${SLUGS_LIVE.length} cards lead to their breakdown (one link each, plus a text-less hit area that is not a link), and no video carries a poster attribute`);
-  say((markup.match(/data-flag=/g) ?? []).length >= OPEN.length + 1 && !/[\u{1F1E6}-\u{1F1FF}]/u.test(markup) ? 'PASS' : 'FAIL', 'the language menu and footer carry SVG flags (no flag emoji)');
+  say((markup.match(/data-flag=/g) ?? []).length >= 1 && !/[\u{1F1E6}-\u{1F1FF}]/u.test(markup) && (markup.match(/<footer[\s\S]*?<\/footer>/)?.[0] ?? '').split('hreflang="').length - 1 >= OPEN.length ? 'PASS' : 'FAIL', 'the language trigger carries an SVG flag (no flag emoji) and the footer lists the public languages as plain links (docs/adr/0040)');
 }
 {
   const SLUGS = SLUGS_LIVE;

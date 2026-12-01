@@ -24,4 +24,7 @@
   .flag[data-flag='jp'] {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 14'%3E%3Crect width='20' height='14' fill='%23e3ddd1'/%3E%3Ccircle cx='10' cy='7' r='3.6' fill='%23b0353f'/%3E%3C/svg%3E");
   }
+  .flag[data-flag='ru'] {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 14'%3E%3Crect width='20' height='14' fill='%23e3ddd1'/%3E%3Crect y='4.67' width='20' height='4.67' fill='%232f4c9a'/%3E%3Crect y='9.33' width='20' height='4.67' fill='%23b0353f'/%3E%3C/svg%3E");
+  }
 }

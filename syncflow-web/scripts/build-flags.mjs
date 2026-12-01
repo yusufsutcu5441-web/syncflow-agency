@@ -57,6 +57,7 @@ const FLAGS = {
     polygon(star(9.9, 5.9, 0.85, -10), '#e6c246') +
     polygon(star(8.5, 7.7, 0.85, -30), '#e6c246'),
   jp: rect("width='20' height='14'", PLATIN) + circle(10, 7, 3.6, RED),
+  ru: rect("width='20' height='14'", PLATIN) + rect("y='4.67' width='20' height='4.67'", '#2f4c9a') + rect("y='9.33' width='20' height='4.67'", RED),
 };
 
 /** The characters a data URI in a quoted url() must not carry raw. */

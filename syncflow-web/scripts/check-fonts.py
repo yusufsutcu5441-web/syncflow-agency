@@ -44,7 +44,7 @@ syne = cmap('syne-latin-v1.woff2', 'syne-latin-ext-v1.woff2')
 # Arabic, Chinese and Japanese are set in system font stacks on purpose (app/globals.css :lang rules), so the two faces are not
 # expected to cover them. These symbols are drawn by the system symbol font if a face lacked them; listing them keeps that a
 # decision instead of a silent fallback.
-SYSTEM_FONT_LOCALES = {'ar', 'zh', 'ja'}
+SYSTEM_FONT_LOCALES = {'ar', 'zh', 'ja', 'ru'}  # ru: the text is Jost's cyrillic file, the headlines a system serif (Bodoni Moda has no Cyrillic)
 SYMBOL_FALLBACK = {'⌘', '≤'}  # keyboard hint and the less-or-equal sign (a tolerance in the studio notes): neither face has them; the system symbol font draws them
 
 missing = {}

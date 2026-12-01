@@ -165,7 +165,7 @@
   },
   "Technical": {
     "dates": "Each measurement below carries its own date. The Lighthouse record is from {lighthouse}. The frame-time record is from {frames}: it was taken on an earlier build of this site and has not been repeated since.",
-    "pageLead": "How this site is built and what was measured on it: the film, the architecture cards, the Lighthouse record and the studio notes, each with its date."
+    "pageLead": "How this site is built and what was measured on it: the film, the architecture cards, the studio notes and the Lighthouse record, with their dates."
   },
   "Studio": {
     "n3Title": "Lenis smooth scroll on this page, within tolerances",
