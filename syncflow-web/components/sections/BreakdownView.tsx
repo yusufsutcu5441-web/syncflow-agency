@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { Photo } from '@/components/ui/Photo';
 import type { BreakdownData } from '@/lib/breakdown';
 
 /**
@@ -11,7 +12,8 @@ import type { BreakdownData } from '@/lib/breakdown';
  *
  * variant "page": a document of its own (h1, an in-page navigation, real links). variant "dialog": inside the dialog over the home page
  * (h2 as the title; the links that lead back to the home page's own sections call `onAnchor` instead of navigating, so the dialog can close
- * first and the page behind it scrolls there).
+ * first and the page behind it scrolls there). The head opens with the sector's photograph (docs/adr/0041: no word inside any medium; the
+ * concept-site recording that stood here carried the fictional firm's words): a CSS reveal and settle, off under reduced motion.
  */
 export function BreakdownView({ data, variant, onAnchor }: { data: BreakdownData; variant: 'page' | 'dialog'; onAnchor?: (hash: string) => void }) {
   const Title = variant === 'page' ? 'h1' : 'h2';
@@ -49,6 +51,9 @@ export function BreakdownView({ data, variant, onAnchor }: { data: BreakdownData
   return (
     <article className="bd" data-variant={variant} data-breakdown={data.slug}>
       <header className="bd-head">
+        <div className="bd-photo">
+          <Photo name={data.photo} alt={data.photoAlt} sizes="(min-width: 64rem) 56rem, 100vw" className="bd-img" />
+        </div>
         <p className="label">
           {data.kicker} — {data.tag}
         </p>

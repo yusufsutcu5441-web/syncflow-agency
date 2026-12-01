@@ -1601,6 +1601,27 @@ html.lenis body {
     justify-items: start;
     gap: 1.5rem;
   }
+  /* The breakdown's photograph (docs/adr/0041): the wide crop of the sector's picture where the concept-site recording stood. It opens from
+     the foot (clip-path, 1 s) and settles from 1.035 (1.4 s): transform and clip only, the box is reserved (CLS 0); off under reduced motion. */
+  .bd-photo {
+    width: 100%;
+    justify-self: stretch;
+    aspect-ratio: 2 / 1;
+    overflow: clip;
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    animation: card-unveil 1s var(--ease-lux) both;
+  }
+  .bd-photo picture,
+  .bd-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .bd-img {
+    animation: bd-settle 1.4s var(--ease-lux) both;
+  }
   .bd-title {
     /* 30.11.2026 (docs/adr/0038 §24, ADR 0022 note): the measure used to be 22ch. `ch` is the width of "0" in the face that is drawn at
        that moment: 0.5942em in Inter Display 300, 0.5246em in the metric-matched fallback, so the same 22ch was 703 px in the real face
@@ -2621,6 +2642,14 @@ main[data-technical] > :not(.film) {
     transform: scale(1);
   }
 }
+@keyframes bd-settle {
+  from {
+    transform: scale(1.035);
+  }
+  to {
+    transform: scale(1);
+  }
+}
 @keyframes header-solid {
   0%,
   78% {
@@ -2676,12 +2705,18 @@ main[data-technical] > :not(.film) {
   .work-img {
     transition: none;
   }
+  .bd-photo,
+  .bd-img {
+    animation: none;
+  }
 }
 /* A printed page shows every section complete. */
 @media print {
   [data-enter],
   .work-frame,
   .work-img,
+  .bd-photo,
+  .bd-img,
   .hero-img,
   .hero-line,
   .site-header {

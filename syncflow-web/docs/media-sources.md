@@ -2,6 +2,17 @@
 
 Sitedeki sahne filmlerinin kaynakları. **27.11.2026'dan beri** (ADR 0038 bölüm 23) yayındaki adlar `estate-5`, `clinic-5`, `law-5`, `monolith-5`'tir (`logistics-2` ve Remotion sahnesi 30.11.2026'da lojistik kırılımıyla silindi, ADR 0039) ve depo ayrıca üç **dikey telefon sürümü** taşır (`estate-m-5`, `clinic-m-5`, `law-m-5`; henüz hiçbir bileşen kullanmaz). Beş yayın filminden dördü sahibin 27.11.2026 teslimidir ve **zemini doğrudan sayfanın `#1c1915`'i ile üretilmiştir** (derecelendirme adımı yok); `logistics-2`, bölüm 22'nin derecelendirmesiyle kalan Remotion türevidir. Eski kuşakların kayıtları aşağıda, tarih düşürülerek duruyor.
 
+## 01.12.2026 — Medyanın içinde metin yok (ADR 0041)
+
+Sahibin kuralı: hiçbir medyanın (video, poster, fotoğraf, görsel) içinde metin olmaz; metin HTML'de durur ve dille değişir. Denetim (Windows OCR
+en-US + tr, videolar kare başına; `scripts/media-text-check.mjs`, `npm run media:check`, kapının adımı): `estate-5`, `clinic-5`, `law-5` ve dikey
+`estate-m-5`, `clinic-m-5`, `law-m-5` kayıtları her karede konsept sitenin kendi başlıklarını, menülerini, alan adını ve "ÖRNEK TASARIM" damgasını
+taşıyordu (20–80 sözcük/kare); `monolith-5`, film sahneleri (`public/film/scene-*`), fotoğraflar (S1–S5) ve logo 0 sözcük. Altı kayıt (18 dosya,
+≈ 10,9 MB) depodan **silindi**, adları 404 kilidinde (smoke, live-check); kalan tek film `monolith-5`. Yerlerinde D3 fotoğrafları ve CSS hareketi:
+ana sayfa kartları S2–S4 (zaten), kırılım sayfaları ve diyalog `S2w/S3w/S4w` geniş kırpımları (`scripts/build-photos.mjs`, `BreakdownView`).
+Paylaşım kartı (`/og`) başlığı taşır: dile göre ayrı çizilir, sahibin 01.12.2026 kararı (ADR 0040), kuralın bilinçli istisnası. Aşağıdaki kayıt
+(27.11.2026 teslimi ve öncesi) tarihçe olarak durur.
+
 ## Yayındaki filmler — 27.11.2026 teslimi (`syncflow-klipler-v3.zip`, bölüm 23)
 
 **Teslim ve doğrulama.** `syncflow-klipler-v3.zip` (Downloads, 27.11.2026 21:45; 11.030.329 B) içindeki `MANIFEST.md5` 21 dosyanın 21'iyle eşleşti ve `monolith.mp4`'ün md5'i brief'in sabitlediği değerin aynısıydı (`83ee6e3e3d63c62077309987f1bf2f7c`). ffprobe: yatay dört film H.264 (MP4) + VP9 (WebM) **1920 × 1080**, dikey üç film **1080 × 1350**; hepsi 30 fps, 8,00 sn, **240 kare** (webm'ler `-count_frames` ile sayıldı), ses yok; WebP posterler kendi ailesinin boyutunda. Kodlanmış kenar zemini (kenar halkasının modu, üç karede): üç sektör ailesi ve dikeyleri **(26,21,18)**, monolith **(28,23,20)** — sayfa zemini (28,25,21)'den sapma kanal başına ≤ 4, yani kodlayıcı kaybı aralığında ve sayfadaki ≤ 8 kuralının içinde; **derecelendirme uygulanmadı** (brief'in kendi kuralı). Eşleme: `klinik→clinic-5`, `hukuk→law-5`, `emlak→estate-5`, `monolith→monolith-5`, dikeyler `*-m-5`.

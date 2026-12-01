@@ -34,6 +34,7 @@
     "film:render": "node scripts/render-film.mjs",
     "remotion:studio": "node scripts/render-film.mjs --studio",
     "palette:build": "node scripts/build-palette.mjs",
+    "media:check": "node scripts/media-text-check.mjs",
     "palette:check": "node scripts/build-palette.mjs --check"
   },
   "dependencies": {

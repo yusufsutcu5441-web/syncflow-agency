@@ -95,6 +95,8 @@ try {
   step('type check, lint and message parity (npm run check)', npm, ['run', 'check'], { shell: true });
   step('design audit with a production build of the FEATURE build (faz2-denetim --build; seven languages)', node, ['faz2-denetim.mjs', '--build'], { env: FEATURE_BUILD });
   step('the mail-link encoder contract tests (npm run delivery:verify)', npm, ['run', 'delivery:verify'], { shell: true });
+  // docs/adr/0041: no word inside any medium. Windows OCR over every photograph, still, poster and three frames of every film; one word is red.
+  step('no word inside any medium: OCR over every photograph, still, poster and film frame (scripts/media-text-check.mjs; docs/adr/0041)', node, ['scripts/media-text-check.mjs']);
 
   if (rows.every((row) => row.ok)) {
     // The audit just built the FEATURE build into .next: the seven languages, with the gate's reserved mailbox.

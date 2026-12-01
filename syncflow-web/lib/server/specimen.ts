@@ -17,10 +17,11 @@ const ROMAN = ['I', 'II', 'III', 'IV'] as const;
  */
 export async function loadSpecimen(slug: SpecimenSlug, locale: AppLocale): Promise<BreakdownData> {
   const key = SPECIMEN_KEY[slug];
-  const [t, b, tm, format] = await Promise.all([
+  const [t, b, tm, hero, format] = await Promise.all([
     getTranslations({ locale, namespace: 'Specimen' }),
     getTranslations({ locale, namespace: 'Breakdown' }),
     getTranslations({ locale, namespace: 'Metrics' }),
+    getTranslations({ locale, namespace: 'Hero' }),
     getFormatter({ locale }),
   ]);
   const number = (n: number, digits = 0) => format.number(n, { minimumFractionDigits: digits, maximumFractionDigits: digits });
@@ -56,6 +57,9 @@ export async function loadSpecimen(slug: SpecimenSlug, locale: AppLocale): Promi
     // Specimen 01 described the pipeline of the briefing form, which was deleted (docs/adr/0039): it is labelled a reference architecture (docs/adr/0035).
     tag: t('studioSite.tagReference'),
     title: t(`${key}.title`),
+    // The studio's own site: its hero photograph opens the specimen (docs/adr/0041).
+    photo: 'S1',
+    photoAlt: hero('photoAlt'),
     specimen: t('note'),
     briefLabel: t('briefLabel'),
     scenario: t(`${key}.scenario`),

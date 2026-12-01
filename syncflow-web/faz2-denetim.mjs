@@ -457,12 +457,11 @@ exists("CLAUDE.md") ? add(G4, "PASS", "CLAUDE.md kökte") : add(G4, "WARN", "CLA
 
 /* ───────── 5) Sahne videoları (önceden render edilmiş, docs/adr/0003 ve 0006) ───────── */
 const G5 = "5. Sahne videoları (önceden render edilmiş)";
-// Dosya adları (sahne adı değil): 27.11.2026'dan beri (bölüm 23) beş yayın filmi sahibin teslim ettiği, zemini doğrudan #1c1915 üretilmiş -5
-// sürümleridir (üç konsept site kaydı + three.js monolit; logistics 30.11.2026'da silindi, ADR 0039) ve depo ayrıca Aşama 3 için bekleyen üç
-// DİKEY 1080×1350 kaydı taşır (estate-m-5, clinic-m-5, law-m-5 — henüz hiçbir bileşen kullanmaz); /media bir hafta önbelleklendiği için her
-// değişen film yeni ad taşır (lib/clips.ts).
-const CLIPS = ["monolith-5", "estate-5", "clinic-5", "law-5"];
-const PORTRAIT_CLIPS = ["estate-m-5", "clinic-m-5", "law-m-5"];
+// Dosya adları (sahne adı değil): 01.12.2026'dan beri (ADR 0041: medyanın içinde metin yok) tek yayın filmi sahibin teslim ettiği three.js
+// monolitidir (monolith-5, hiçbir karede sözcük yok). Üç konsept site kaydı ve dikey sürümleri kurgusal firmaların sözcüklerini piksel olarak
+// taşıdığından dosyalarıyla silindi; /media bir hafta önbelleklendiği için her değişen film yeni ad taşır (lib/clips.ts).
+const CLIPS = ["monolith-5"];
+const PORTRAIT_CLIPS = [];
 const clipMissing = [];
 for (const name of [...CLIPS, ...PORTRAIT_CLIPS]) for (const ext of ["mp4", "webm", "webp"]) {
   const p = `public/media/clips/${name}.${ext}`;
@@ -471,6 +470,17 @@ for (const name of [...CLIPS, ...PORTRAIT_CLIPS]) for (const ext of ["mp4", "web
 clipMissing.length
   ? add(G5, "FAIL", `video dosyası eksik ya da boş (${clipMissing.length}): ${clipMissing.slice(0, 3).join(", ")}${clipMissing.length > 3 ? " ..." : ""}`, "teslim dosyalarını geri koy (yalın render yayına girmez, ADR 0038 bölüm 23)")
   : add(G5, "PASS", `${CLIPS.length} sahne + ${PORTRAIT_CLIPS.length} dikey sürüm × (mp4, webm, webp) = ${(CLIPS.length + PORTRAIT_CLIPS.length) * 3} dosya var`);
+// 01.12.2026 (ADR 0041): klasörde monolith-5 dışında dosya yok, lib/clips.ts yalnız monolith'i eşler, /media/clips'e SceneVideo ve lib/clips.ts dışında
+// kimse başvurmaz, OCR denetimi (scripts/media-text-check.mjs + scripts/ocr-windows.ps1) kapının adımı. Metin kuralı betikte sabit (ADR 0041); burada yalnız kablolama sınanır.
+{
+  const extra = exists("public/media/clips") ? fs.readdirSync(abs("public/media/clips")).filter((n) => !/^monolith-5\.(mp4|webm|webp)$/.test(n)) : [];
+  const walk = (d) => fs.readdirSync(abs(d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : /\.(tsx?|mjs|css)$/.test(e.name) ? [`${d}/${e.name}`] : []));
+  const refs = ["components", "app", "lib"].flatMap(walk).filter((f) => !/^lib\/clips\.ts$|SceneVideo\.tsx$/.test(f) && /media\/clips/.test(stripComments(read(f))));
+  const wired = /SCENE_NAMES = \['monolith'\] as const/.test(stripComments(read("lib/clips.ts"))) && exists("scripts/media-text-check.mjs") && exists("scripts/ocr-windows.ps1") && /media-text-check\.mjs/.test(read("scripts/release-verify.mjs"));
+  extra.length === 0 && refs.length === 0 && wired
+    ? add(G5, "PASS", "medyada metin yok (ADR 0041): klasörde yalnız monolith-5 (altı konsept site kaydı silindi), lib/clips.ts yalnız monolith'i eşler, /media/clips'e başka başvuru yok, OCR denetimi kapının adımı")
+    : add(G5, "FAIL", `ADR 0041 kuralı: fazla klip ${extra.join(", ") || "-"}; başvuru ${refs.join(", ") || "-"}; kablolama ${wired}`);
+}
 exists("components/media/SceneVideo.tsx") && !exists("components/remotion") ? add(G5, "PASS", "oynatıcı <video> tabanlı (SceneVideo); tarayıcıda Remotion yok") : add(G5, "FAIL", "components/media/SceneVideo.tsx yok ya da components/remotion hâlâ var");
 if (exists("components/media/SceneVideo.tsx")) {
   const t = read("components/media/SceneVideo.tsx");
@@ -817,32 +827,31 @@ ${read("lib/cinema/core.ts")}`, tokens = read("lib/motion/tokens.ts"), css = rea
     const flagsCheck = spawnSync(process.execPath, ["scripts/build-flags.mjs", "--check"], { cwd: ROOT, encoding: "utf8" });
     flagsCheck.status === 0 ? add(G11, "PASS", "app/flags.css üreticisiyle (scripts/build-flags.mjs) aynı") : add(G11, "FAIL", "app/flags.css üreticisinden sapmış: npm run flags:build", (flagsCheck.stderr || flagsCheck.stdout || "").trim());
 
-    // 10) Sahne videoları: dört yatay film 1920 × 1080, üç dikey sürüm 1080 × 1350 (bölüm 23), posterler tembel <img>; şampanya dışında yeni renk yok.
+    // 10) Sahne videoları: tek film monolith-5 1920 × 1080 (bölüm 23; ADR 0041'den beri sektör kayıtları yok), posteri tembel <img>; şampanya dışında yeni renk yok.
     const webp = (f) => { const b = fs.readFileSync(abs(f)); const t = b.toString("ascii", 12, 16); return t === "VP8 " ? [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff] : t === "VP8L" ? [1 + (((b[22] & 0x3f) << 8) | b[21]), 1 + (((b[24] & 0x0f) << 10) | (b[23] << 2) | ((b[22] & 0xc0) >> 6))] : t === "VP8X" ? [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)] : [0, 0]; };
     const mp4 = (f) => { const b = fs.readFileSync(abs(f)); const at = b.indexOf("tkhd"); if (at < 0) return [0, 0]; const v = b[at + 4]; const o = at + (v === 1 ? 92 : 80); return [b.readUInt32BE(o) / 65536, b.readUInt32BE(o + 4) / 65536]; };
     const wrong = [];
-    // Dikey -m-5 dosyaları 1080×1350'dir (telefon vitrini için teslim, bölüm 23): beklenen boyut artık ada bağlıdır; bu, eski 1920×1080
-    // sabitinin gevşetilmesi değil, yeni teslimin kendi sayısal kapısıdır (yanlış boyutlu bir dikey dosya da burada yakalanır).
-    const CLIP_DIMS = { "estate-5": [1920, 1080], "clinic-5": [1920, 1080], "law-5": [1920, 1080], "monolith-5": [1920, 1080], "estate-m-5": [1080, 1350], "clinic-m-5": [1080, 1350], "law-m-5": [1080, 1350] };
+    // ADR 0041 (01.12.2026): yalnız monolith-5 kaldı; boyut kapısı ona uygulanır (1920×1080).
+    const CLIP_DIMS = { "monolith-5": [1920, 1080] };
     for (const [name, want] of Object.entries(CLIP_DIMS)) {
       for (const [f, size] of [[`public/media/clips/${name}.webp`, webp(`public/media/clips/${name}.webp`)], [`public/media/clips/${name}.mp4`, mp4(`public/media/clips/${name}.mp4`)]]) if (size[0] !== want[0] || size[1] !== want[1]) wrong.push(`${f} ${size.join("x")} (beklenen ${want.join("x")})`);
     }
-    wrong.length ? add(G11, "FAIL", `klip ya da poster çözünürlüğü tutmuyor: ${wrong.slice(0, 4).join("; ")}`) : add(G11, "PASS", "dört yatay film 1920×1080, üç dikey sürüm 1080×1350 (MP4 ve WebP başlıklarından okundu; ADR 0038 bölüm 23)");
+    wrong.length ? add(G11, "FAIL", `klip ya da poster çözünürlüğü tutmuyor: ${wrong.slice(0, 4).join("; ")}`) : add(G11, "PASS", "monolith-5 1920×1080 (MP4 ve WebP başlıklarından okundu; ADR 0038 bölüm 23; ADR 0041'den beri tek film)");
     /SCALE\s*=\s*\{[^}]*estate:\s*1\.5[^}]*clinic:\s*1\.5[^}]*law:\s*1\.5/.test(read("scripts/render-film.mjs")) ? add(G11, "PASS", "render betiği üç sektör sahnesini --scale=1.5 ile işliyor (sahne koordinatları değişmeden)") : add(G11, "FAIL", "scripts/render-film.mjs sektör sahneleri için ölçek 1,5 taşımıyor");
     const sv = code("components/media/SceneVideo.tsx");
     /loading="lazy"/.test(sv) && !/\bposter=/.test(sv) ? add(G11, "PASS", "klip görüntüsü tembel <img> (video poster'ı sayfa yüklenirken indirilirdi); video preload=none") : add(G11, "FAIL", "SceneVideo hâlâ poster= kullanıyor ya da tembel <img> yok");
-    // 27.11.2026 (docs/adr/0038 bölüm 23): dört yayın filmi sahibin teslim ettiği -5 adlarını taşır (lib/clips.ts eşler; logistics-2 30.11.2026'da silindi, ADR 0039);
+    // 27.11.2026 (docs/adr/0038 bölüm 23): tek yayın filmi (monolith-5) sahibin teslim ettiği adı taşır (lib/clips.ts eşler; logistics-2 30.11.2026'da silindi, ADR 0039; estate/clinic/law kayıtları ve dikey sürümleri 01.12.2026'da silindi, ADR 0041);
     //     aşılmış her ad depoda yoktur (bir haftalık /media önbelleği eski filmi gösterirdi).
     const clipsSrc = code("lib/clips.ts");
-    const deliveredClips = [["estate", "estate-5"], ["clinic", "clinic-5"], ["law", "law-5"], ["monolith", "monolith-5"]];
-    const superseded = ["estate", "clinic", "law", "monolith", "logistics", "logistics-2", "monolith-2", "estate-2", "clinic-2", "law-2", "monolith-3", "estate-3", "clinic-3", "law-3", "monolith-4", "estate-4", "clinic-4", "law-4"];
+    const deliveredClips = [["monolith", "monolith-5"]];
+    const superseded = ["estate", "clinic", "law", "monolith", "logistics", "logistics-2", "monolith-2", "estate-2", "clinic-2", "law-2", "monolith-3", "estate-3", "clinic-3", "law-3", "monolith-4", "estate-4", "clinic-4", "law-4", "estate-5", "clinic-5", "law-5", "estate-m-5", "clinic-m-5", "law-m-5"];
     const mapped =
       deliveredClips.every(([scene, file]) => new RegExp(`${scene}:\\s*'${file}'`).test(clipsSrc) && ["mp4", "webm", "webp"].every((e) => exists(`public/media/clips/${file}.${e}`))) &&
       superseded.every((name) => ["mp4", "webm", "webp"].every((e) => !exists(`public/media/clips/${name}.${e}`)));
-    mapped && /clipSrc\(name, 'webp'\)/.test(sv) && /clipSrc\(name, 'mp4'\)/.test(sv) && /clipSrc\(name, 'webm'\)/.test(sv) && !/media\/clips\/\$\{name\}/.test(sv) ? add(G11, "PASS", "dört film sahibin teslim ettiği -5 dosyalarından oynar (lib/clips.ts eşlemesi, SceneVideo clipSrc); aşılmış on sekiz ad depoda yok (ADR 0038 bölüm 12, 14, 15, 19, 21, 22, 23)") : add(G11, "FAIL", "klip eşlemesi eksik: lib/clips.ts estate -> estate-5, clinic -> clinic-5, law -> law-5, monolith -> monolith-5 -> logistics-2, SceneVideo clipSrc, yeni dosyalar var ve aşılmış adlar yok olmalı");
+    mapped && /clipSrc\(name, 'webp'\)/.test(sv) && /clipSrc\(name, 'mp4'\)/.test(sv) && /clipSrc\(name, 'webm'\)/.test(sv) && !/media\/clips\/\$\{name\}/.test(sv) ? add(G11, "PASS", "tek film (monolith-5) sahibin teslim ettiği dosyadan oynar; altı konsept site kaydı silindi (ADR 0041) (lib/clips.ts eşlemesi, SceneVideo clipSrc); aşılmış on sekiz ad depoda yok (ADR 0038 bölüm 12, 14, 15, 19, 21, 22, 23)") : add(G11, "FAIL", "klip eşlemesi eksik: lib/clips.ts estate -> estate-5, clinic -> clinic-5, law -> law-5, monolith -> monolith-5 -> logistics-2, SceneVideo clipSrc, yeni dosyalar var ve aşılmış adlar yok olmalı");
     // Kaynak kaydı: yayındaki filmlerin ne olduğu, dikey sürümler ve kullanımdan kalkan fotoğrafların adresi/fotoğrafçısı depoda durur (brief 24-27.11.2026).
     const mediaSources = exists("docs/media-sources.md") ? read("docs/media-sources.md") : "";
-    ["estate-5", "clinic-5", "law-5", "monolith-5", "estate-m-5", "clinic-m-5", "law-m-5"].every((f) => mediaSources.includes(f)) && /unsplash\.com\/photos\//.test(mediaSources) ? add(G11, "PASS", "docs/media-sources.md yayındaki filmleri, dikey sürümleri ve kullanımdan kalkan fotoğraf kaynaklarını (adres ve fotoğrafçı) kayıt altında tutuyor") : add(G11, "FAIL", "docs/media-sources.md yok, yayındaki klipleri (-5 adları ve dikey -m-5 sürümleri) saymıyor ya da fotoğraf adresi taşımıyor");
+    ["monolith-5", "0041"].every((f) => mediaSources.includes(f)) && /estate-5[\s\S]*?silindi/.test(mediaSources) && /unsplash\.com\/photos\//.test(mediaSources) ? add(G11, "PASS", "docs/media-sources.md kalan filmi, silinen kayıtları (ADR 0041) ve kullanımdan kalkan fotoğraf kaynaklarını (adres ve fotoğrafçı) kayıt altında tutuyor") : add(G11, "FAIL", "docs/media-sources.md yok, yayındaki klipleri (-5 adları ve dikey -m-5 sürümleri) saymıyor ya da fotoğraf adresi taşımıyor");
   }
 }
 

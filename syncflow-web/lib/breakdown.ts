@@ -37,6 +37,9 @@ export type BreakdownData = {
   /** The sector, as on its showcase card. */
   tag: string;
   title: string;
+  /** The photograph at the breakdown's head (the wide crop of the sector's picture; the hero's for the studio-site specimen; docs/adr/0041) and what it shows. */
+  photo: 'S1' | 'S2w' | 'S3w' | 'S4w';
+  photoAlt: string;
   /** "Architectural specimen: ... not client work." */
   specimen: string;
   briefLabel: string;

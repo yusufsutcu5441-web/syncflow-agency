@@ -23,10 +23,14 @@ const SLOTS = {
   S2: { ratio: [4, 5], widths: [960, 640, 480], position: 'centre' },
   S3: { ratio: [4, 5], widths: [960, 640, 480], position: 'centre' },
   S4: { ratio: [4, 5], widths: [960, 640, 480], position: 'centre' },
+  // Wide crops of the three sector photographs for the breakdown pages and the dialog (docs/adr/0041: a photograph where a clip with words stood).
+  S2w: { from: 'S2', ratio: [2, 1], widths: [1440, 960, 640], position: 'centre' },
+  S3w: { from: 'S3', ratio: [2, 1], widths: [1440, 960, 640], position: 'centre' },
+  S4w: { from: 'S4', ratio: [2, 1], widths: [1440, 960, 640], position: 'centre' },
   S5: { ratio: [21, 9], widths: [1920, 1440, 960], position: 'centre' },
 };
 /** Byte budgets (docs/adr/0040 §4.4), on the AVIF file the 1440 px page actually loads. */
-const BUDGET = { 'S1@1440': 160_000, 'S1-m@800': 70_000, card640: 90_000, firstScreen: 250_000, pageTotal: 800_000 };
+const BUDGET = { 'S1@1440': 160_000, 'S1-m@800': 70_000, 'S2w@1440': 160_000, 'S3w@1440': 160_000, 'S4w@1440': 160_000, card640: 90_000, firstScreen: 250_000, pageTotal: 800_000 };
 /** Art direction, the same for every file: a touch less saturation, a warm cast, blacks near the ink. */
 const tone = (img) => img.modulate({ saturation: 0.9 }).linear([1.02, 1.0, 0.965], [0, 0, 0]);
 

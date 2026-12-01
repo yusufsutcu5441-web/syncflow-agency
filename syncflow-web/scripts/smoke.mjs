@@ -576,11 +576,10 @@ section('Scene videos (docs/adr/0003, 0006)');
 const mediaTypes = { mp4: 'video/mp4', webm: 'video/webm', webp: 'image/webp' };
 let mediaOk = true;
 let mediaDetail = '';
-// File names, not scene names: since docs/adr/0038 section 23 the four referenced films are the owner-delivered -5 versions (three
-// concept-site recordings and a three.js monolith, all produced on the page's #1c1915 ground), and the repo also ships three PORTRAIT 1080x1350
-// recordings (-m-5) that are staged for the phone showcase: served, but referenced by nothing yet. New names on every replacement because /media is
-// cached for a week. The logistics film (logistics-2) was deleted with its breakdown on 30.11.2026 (docs/adr/0039).
-const CLIP_FILES = ['monolith-5', 'estate-5', 'clinic-5', 'law-5', 'estate-m-5', 'clinic-m-5', 'law-m-5'];
+// File names, not scene names. Since 01.12.2026 (docs/adr/0041: no word inside any medium) the only film is the owner-delivered three.js monolith
+// (monolith-5, no text in any frame). The three concept-site recordings and their portrait versions carried the fictional firms' words in their
+// pixels and were deleted with their files; their names are in the 404 list below. New names on every replacement because /media is cached for a week.
+const CLIP_FILES = ['monolith-5'];
 for (const name of CLIP_FILES) {
   for (const [ext, type] of Object.entries(mediaTypes)) {
     const res = await get(`/media/clips/${name}.${ext}`, { headers: { range: 'bytes=0-0' } });
@@ -592,16 +591,16 @@ for (const name of CLIP_FILES) {
     await res.arrayBuffer();
   }
 }
-check('all 21 clip files are served with the right content type (4 scenes + 3 portrait versions, x mp4/webm/webp)', mediaOk, mediaDetail);
-// Every film that was replaced must be gone under its old name, or a browser with a week-old cache would keep the old one. Eighteen superseded
+check('the monolith clip files (mp4, webm, webp) are served with the right content type; it is the only film left (docs/adr/0041)', mediaOk, mediaDetail);
+// Every film that was replaced must be gone under its old name, or a browser with a week-old cache would keep the old one. Twenty-four superseded or deleted
 // names by now: the five scene names, the -2, -3 and -4 generations of the sector films and the monolith (docs/adr/0038 sections 12, 14, 15, 19, 21, 22, 23) and the
-// deleted logistics film logistics-2 (docs/adr/0039).
-const oldNames = await Promise.all(['estate', 'clinic', 'law', 'monolith', 'logistics', 'logistics-2', 'monolith-2', 'estate-2', 'clinic-2', 'law-2', 'monolith-3', 'estate-3', 'clinic-3', 'law-3', 'monolith-4', 'estate-4', 'clinic-4', 'law-4'].flatMap((name) => ['mp4', 'webm', 'webp'].map(async (ext) => `${name}.${ext}:${(await get(`/media/clips/${name}.${ext}`)).status}`)));
-check('docs/adr/0038 sections 12, 14, 15, 19, 21, 22 and 23: every replaced or deleted clip is gone under its old name (404), all eighteen superseded names', oldNames.every((r) => r.endsWith(':404')), oldNames.filter((r) => !r.endsWith(':404')).join(' '));
-const ranged = await get('/media/clips/estate-5.mp4', { headers: { range: 'bytes=0-99' } });
+// deleted logistics film logistics-2 (docs/adr/0039), and the six concept-site recordings deleted on 01.12.2026 because their frames carried words (docs/adr/0041).
+const oldNames = await Promise.all(['estate', 'clinic', 'law', 'monolith', 'logistics', 'logistics-2', 'monolith-2', 'estate-2', 'clinic-2', 'law-2', 'monolith-3', 'estate-3', 'clinic-3', 'law-3', 'monolith-4', 'estate-4', 'clinic-4', 'law-4', 'estate-5', 'clinic-5', 'law-5', 'estate-m-5', 'clinic-m-5', 'law-m-5'].flatMap((name) => ['mp4', 'webm', 'webp'].map(async (ext) => `${name}.${ext}:${(await get(`/media/clips/${name}.${ext}`)).status}`)));
+check('docs/adr/0038 sections 12, 14, 15, 19, 21, 22 and 23: every replaced or deleted clip is gone under its old name (404), all twenty-four superseded or deleted names (docs/adr/0041: the six concept-site recordings carried words)', oldNames.every((r) => r.endsWith(':404')), oldNames.filter((r) => !r.endsWith(':404')).join(' '));
+const ranged = await get('/media/clips/monolith-5.mp4', { headers: { range: 'bytes=0-99' } });
 check('the mp4 answers byte-range requests (preload="none" needs it)', ranged.status === 206 && /^bytes 0-99\//.test(ranged.headers.get('content-range') ?? '') && ranged.headers.get('accept-ranges') === 'bytes', `${ranged.status} ${ranged.headers.get('content-range')} ${ranged.headers.get('accept-ranges')}`);
 await ranged.arrayBuffer();
-const cached = (await get('/media/clips/estate-5.webp')).headers.get('cache-control') ?? '';
+const cached = (await get('/media/clips/monolith-5.webp')).headers.get('cache-control') ?? '';
 check('scene files are cacheable for a week with background revalidation', /max-age=604800/.test(cached) && /stale-while-revalidate/.test(cached), cached);
 check('the old architecture film is gone (404)', (await get('/media/showcase/architecture-en-wide.mp4')).status === 404);
 
@@ -625,6 +624,8 @@ for (const locale of OPEN) {
     const ids = ['challenge', 'solution', 'integration', 'impact'].map((id) => body.includes(`id="bd-${id}"`));
     const canonical = new RegExp(`<link rel="canonical" href="[^"]*${breakdownPath(locale, slug).replace(/\//g, '\\/')}"`).test(body);
     const hreflangs = (body.match(/<link rel="alternate" hrefLang="/g) ?? body.match(/<link rel="alternate" hreflang="/g) ?? []).length;
+    // docs/adr/0041: the sector's photograph (the wide crop of the card's picture) stands where the concept-site recording stood; no video, no clip.
+    const bdPhoto = (body.match(/<picture data-photo="S[234]w"/g) ?? []).length === 1 && !/<video\b/.test(body) && !/media\/clips/.test(body);
     // Structured data: a WebPage that names its own address and a two-step BreadcrumbList (lib/jsonld.ts buildBreakdownJsonLd).
     let graph = [];
     try {
@@ -635,8 +636,8 @@ for (const locale of OPEN) {
     const page = graph.find((node) => node['@type'] === 'WebPage');
     const crumbs = graph.find((node) => node['@type'] === 'BreadcrumbList');
     const ld = Boolean(page) && page.url.endsWith(breakdownPath(locale, slug)) && crumbs?.itemListElement?.length === 2 && crumbs.itemListElement[1].item === page.url;
-    const ok = res.status === 200 && /<h1\b/.test(body) && ids.every(Boolean) && canonical && ld && hreflangs >= OPEN.length + 1 && /noindex/.test(body) === false && !FORBIDDEN_IN_BREAKDOWN.test(text) && text.includes(`${perfDesktop} · ${perfMobile}`) && new RegExp(`${lcpSeconds.replace('.', '[.,]')}\\s?s\\b`).test(text) && /0[.,]00/.test(text);
-    if (!ok) breakdownFailures.push(`${locale}/${slug}: status ${res.status}, parts ${ids.join('')}, canonical ${canonical}, structured data ${ld}, hreflang ${hreflangs}`);
+    const ok = res.status === 200 && bdPhoto && /<h1\b/.test(body) && ids.every(Boolean) && canonical && ld && hreflangs >= OPEN.length + 1 && /noindex/.test(body) === false && !FORBIDDEN_IN_BREAKDOWN.test(text) && text.includes(`${perfDesktop} · ${perfMobile}`) && new RegExp(`${lcpSeconds.replace('.', '[.,]')}\\s?s\\b`).test(text) && /0[.,]00/.test(text);
+    if (!ok) breakdownFailures.push(`${locale}/${slug}: status ${res.status}, parts ${ids.join('')}, canonical ${canonical}, structured data ${ld}, hreflang ${hreflangs}, photograph ${bdPhoto}`);
     if (slug === 'estate' && PLACE_WORDS.test(text)) placeHits.push(`${locale}/estate: ${text.match(PLACE_WORDS)[0]}`);
   }
 }

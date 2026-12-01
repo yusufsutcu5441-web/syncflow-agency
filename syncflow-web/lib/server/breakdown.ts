@@ -15,6 +15,9 @@ const ROMAN = ['I', 'II', 'III', 'IV'] as const;
  * carry no figure at all, and the last part names how impact would be established on an engagement (baseline, target, verification), never a result.
  * Used by the page (app/[locale]/showcase/[slug]/page.tsx) and by the API the dialog reads (app/api/breakdown/route.ts).
  */
+/** The wide crop of each sector's photograph (scripts/build-photos.mjs), shown where the concept-site recording stood until docs/adr/0041. */
+const BREAKDOWN_PHOTO: Record<BreakdownSlug, 'S2w' | 'S3w' | 'S4w'> = { estate: 'S2w', clinic: 'S3w', law: 'S4w' };
+
 export async function loadBreakdown(slug: BreakdownSlug, locale: AppLocale): Promise<BreakdownData> {
   const [t, show, hero, tm, format] = await Promise.all([
     getTranslations({ locale, namespace: 'Breakdown' }),
@@ -38,6 +41,8 @@ export async function loadBreakdown(slug: BreakdownSlug, locale: AppLocale): Pro
     kicker: t('kicker'),
     tag: show(`${slug}.tag`),
     title: show(`${slug}.title`),
+    photo: BREAKDOWN_PHOTO[slug],
+    photoAlt: show(`${slug}.photoAlt`),
     specimen: t('specimen'),
     briefLabel: t('briefLabel'),
     scenario: t(`${slug}.scenario`),

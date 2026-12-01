@@ -250,6 +250,147 @@ export const PHOTOS = {
       }
     ]
   },
+  "S2w": {
+    "slot": "S2",
+    "ratio": "2/1",
+    "width": 6048,
+    "height": 3024,
+    "dominant": "#6a6356",
+    "avif": [
+      {
+        "w": 1440,
+        "h": 720,
+        "file": "/photos/S2w-1440.avif",
+        "bytes": 122262
+      },
+      {
+        "w": 960,
+        "h": 480,
+        "file": "/photos/S2w-960.avif",
+        "bytes": 57862
+      },
+      {
+        "w": 640,
+        "h": 320,
+        "file": "/photos/S2w-640.avif",
+        "bytes": 27530
+      }
+    ],
+    "webp": [
+      {
+        "w": 1440,
+        "h": 720,
+        "file": "/photos/S2w-1440.webp",
+        "bytes": 168134
+      },
+      {
+        "w": 960,
+        "h": 480,
+        "file": "/photos/S2w-960.webp",
+        "bytes": 78664
+      },
+      {
+        "w": 640,
+        "h": 320,
+        "file": "/photos/S2w-640.webp",
+        "bytes": 36704
+      }
+    ]
+  },
+  "S3w": {
+    "slot": "S3",
+    "ratio": "2/1",
+    "width": 4096,
+    "height": 2048,
+    "dominant": "#96897a",
+    "avif": [
+      {
+        "w": 1440,
+        "h": 720,
+        "file": "/photos/S3w-1440.avif",
+        "bytes": 38969
+      },
+      {
+        "w": 960,
+        "h": 480,
+        "file": "/photos/S3w-960.avif",
+        "bytes": 20333
+      },
+      {
+        "w": 640,
+        "h": 320,
+        "file": "/photos/S3w-640.avif",
+        "bytes": 10788
+      }
+    ],
+    "webp": [
+      {
+        "w": 1440,
+        "h": 720,
+        "file": "/photos/S3w-1440.webp",
+        "bytes": 43496
+      },
+      {
+        "w": 960,
+        "h": 480,
+        "file": "/photos/S3w-960.webp",
+        "bytes": 21948
+      },
+      {
+        "w": 640,
+        "h": 320,
+        "file": "/photos/S3w-640.webp",
+        "bytes": 11532
+      }
+    ]
+  },
+  "S4w": {
+    "slot": "S4",
+    "ratio": "2/1",
+    "width": 5420,
+    "height": 2710,
+    "dominant": "#1e1b0f",
+    "avif": [
+      {
+        "w": 1440,
+        "h": 720,
+        "file": "/photos/S4w-1440.avif",
+        "bytes": 72939
+      },
+      {
+        "w": 960,
+        "h": 480,
+        "file": "/photos/S4w-960.avif",
+        "bytes": 35001
+      },
+      {
+        "w": 640,
+        "h": 320,
+        "file": "/photos/S4w-640.avif",
+        "bytes": 16662
+      }
+    ],
+    "webp": [
+      {
+        "w": 1440,
+        "h": 720,
+        "file": "/photos/S4w-1440.webp",
+        "bytes": 83996
+      },
+      {
+        "w": 960,
+        "h": 480,
+        "file": "/photos/S4w-960.webp",
+        "bytes": 40956
+      },
+      {
+        "w": 640,
+        "h": 320,
+        "file": "/photos/S4w-640.webp",
+        "bytes": 19632
+      }
+    ]
+  },
   "S5": {
     "slot": "S5",
     "ratio": "21/9",
