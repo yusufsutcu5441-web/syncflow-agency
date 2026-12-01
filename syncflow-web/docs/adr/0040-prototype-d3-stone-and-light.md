@@ -59,7 +59,7 @@ yalnız CSS ile sakin hareket; ana sayfada betik yok; teknik okuma ayrı sayfada
 - Hero: S1, alttan yükselen perde (telefonda daha yüksek), eyebrow + iki satır Bodoni başlık (vurgu sözcüğü `components/ui/AccentText.tsx` ile
   `*…*` işaretinden italik), lead, "Request a free analysis" + "See the work" + adres.
 - Çalışmalar: üç 4:5 fotoğraf kartı, üstte konsept adı + iki sözcük, altta cümle ve "… by appointment · WhatsApp", kartın altında numara +
-  sektör, "Concept study" ve tek gerçek bağlantı (kırılım). `data-breakdown-card` ile kart üstü tıklama diyaloğu açar (BreakdownHost).
+  sektör, "Concept study" ve tek gerçek bağlantı (kırılım). `data-breakdown-card` ile kart üstü tıklama diyaloğu açar (BreakdownHost). Kart canlı sitenin `id="show-<slug>"` kimliğini korur (derin bağlantı hedefi; smoke ve live-check sınar).
 - Teknik özet: koyu levha, CSS ışık huzmesi, dört Bodoni rakam ve tarih YALNIZ `lib/metrics.ts`'ten; sayma animasyonu yok; "Method and detail" → `/teknik`.
 - Süreç: üç yüzey kutusu, büyük italik 01 02 03; süre ve gün sözü yok. Kapanış: S5 üstünde açık yüzey paneli; WhatsApp varsa birincil, analiz
   postası yoksa; adres + kopyala. Footer: koyu levha, wordmark, "Measured, not promised.", sayfalar, diller düz bağlantı, hukuk.

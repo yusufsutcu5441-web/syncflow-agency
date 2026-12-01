@@ -45,8 +45,9 @@ export async function Showcase() {
           {cards.map((card, index) => {
             const n = String(index + 1).padStart(2, '0');
             const href = withLocale(breakdownPath(card.slug), locale);
+            // The card keeps the live site's id (show-estate, show-clinic, show-law): the deep-link target the pages and the tests address.
             return (
-              <li key={card.slug} className="work-card" data-breakdown-card="" data-enter="">
+              <li key={card.slug} id={`show-${card.slug}`} className="work-card" data-breakdown-card="" data-enter="">
                 <article className="work-frame" data-card={card.slug}>
                   <div className="work-photo">
                     <Photo name={card.photo} alt="" sizes="(min-width: 64rem) 30vw, (min-width: 48rem) 45vw, 100vw" className="work-img" />

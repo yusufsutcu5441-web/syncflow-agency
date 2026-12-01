@@ -244,10 +244,11 @@ await expect(`sitemap lists the ${OPEN.length} languages, the ${OPEN.length * SL
   const html = res.status === 200 ? await res.text() : '';
   const text = html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
   const markupOnly = html.replace(/<script[\s\S]*?<\/script>/g, '');
-  // Prototype D3 (docs/adr/0040): three photograph cards, <article class="work-frame" data-card="estate|clinic|law">; the strip's show-* ids are gone.
+  // Prototype D3 (docs/adr/0040): three photograph cards, <article class="work-frame" data-card="estate|clinic|law">; the ids show-estate|clinic|law sit on the <li> around each card: the live site's deep-link targets.
   const cards = [...markupOnly.matchAll(/<article[^>]*\bdata-card="([a-z]+)"/g)].map((m) => m[1]);
+  const ids = [...markupOnly.matchAll(/<li[^>]*\bid="show-([a-z]+)"/g)].map((m) => m[1]);
   const CARD_IDS = SLUGS_LIVE;
-  say(cards.join(',') === CARD_IDS.join(',') ? 'PASS' : 'FAIL', 'the showcase has the three concept-study cards (estate, clinic, law) as photographs and no logistics card (deleted, docs/adr/0039; cards of docs/adr/0040)', cards.join(', ') || `-> ${res.status || res.error}`);
+  say(cards.join(',') === CARD_IDS.join(',') && ids.join(',') === CARD_IDS.join(',') ? 'PASS' : 'FAIL', 'the showcase has the three concept-study cards (estate, clinic, law) as photographs with their show-* ids and no logistics card (deleted, docs/adr/0039; cards of docs/adr/0040)', cards.length ? `${cards.join(', ')} / ids ${ids.join(', ')}` : `-> ${res.status || res.error}`);
   say(text.includes('Three industries.') && !text.includes('Four industries.') && !/href="\/#show-logistics"/.test(html) ? 'PASS' : 'FAIL', 'the showcase headline counts three industries and the footer has no logistics link (docs/adr/0038 section 12, 0039)');
   say(!PLACE_WORDS.test(text) ? 'PASS' : 'FAIL', 'the home page claims no location for the estate card: no Bosphorus, Istanbul or district name (docs/adr/0038 section 12)', text.match(PLACE_WORDS)?.[0] ?? '');
   say(!/Fail-Safe Enterprise Automation|Deep Enterprise Integrations|Salesforce|HubSpot|Oracle|\bSAP\b|Zero-Trust Security Flow/.test(text) ? 'PASS' : 'FAIL', 'the architecture section is the front end only: no enterprise column, no vendor names, no zero-trust card (docs/adr/0038; deleted, docs/adr/0039)');
