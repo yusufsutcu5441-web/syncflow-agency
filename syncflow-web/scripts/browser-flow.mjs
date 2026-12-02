@@ -736,7 +736,12 @@ if (want('casestudy')) {
     check(`${lang}: a click opens the breakdown in a dialog over the page, with a title, four headings and its own address`, opened && dialog.title.length > 4 && dialog.headings >= 4 && /\/showcase\/[a-z]+$/.test(dialog.path) && !dialog.overflow, JSON.stringify(dialog));
     await page.keyboard.press('Escape');
     const closed = await page.waitForFunction(() => !document.querySelector('dialog[open]'), { timeout: 5000 }).then(() => true, () => false);
-    await sleep(400);
+    // The address returns through the history, which is a navigation and not a repaint: on a loaded machine it takes longer than the
+    // 400 ms this used to wait, and the check then read the old address and failed with the dialog closed and the focus already back
+    // (it did so on two of four gate runs on 02.12.2026 and passed on the other two, on the same code). Waiting for the address itself
+    // asserts exactly the same thing without the race: if it never returns, the check below still fails.
+    await page.waitForFunction((h) => location.pathname === h, { timeout: 5000 }, home).catch(() => undefined);
+    await sleep(150);
     const back = await page.evaluate(() => ({ path: location.pathname, focus: document.activeElement?.matches?.('a[data-breakdown-link]') ?? false }));
     check(`${lang}: Escape closes it, the address returns to the page and focus goes back to the card's link`, closed && back.path === home && back.focus, JSON.stringify({ closed, home, ...back }));
     check(`${lang}: no page or console errors on the home page`, errors.length === 0, errors.slice(0, 3).join(' | '));
