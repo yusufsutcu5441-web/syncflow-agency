@@ -478,7 +478,7 @@
   },
   "Difference": {
     "label": "Fark",
-    "title": "Şablon değil. Hazır editör değil. Tek bir marka için elle yazılmış bir site.",
+    "title": "Şablon değil. Hazır editör değil. Tek bir marka için *elle yazılmış* bir site.",
     "i1Title": "Elle yazılır",
     "i1Text": "Şablon yok, sayfa oluşturucu yok. Her satır tek bir marka için yazılır; ödünç bir şey, fazlalık yok.",
     "i2Title": "Tarihle ölçülür",
