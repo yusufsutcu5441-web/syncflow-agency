@@ -252,10 +252,22 @@ else {
   // Ön yükleme: yalnızca metin yüzü (Latin; Türkçede Türkçe dosya da). Syne ön yüklenmez.
   {
     const layout = read("app/[locale]/layout.tsx");
-    // 02.12.2026 (ADR 0043 §3): one preload, the file the headline is drawn in. Jost follows the stylesheet and swaps from its measured
-    // fallback; the Turkish headline has no letter outside the Latin subset, so it needs no second file either.
-    /preload\('\/fonts\/bodoni-moda-latin-v2\.woff2'/.test(layout) && !/preload\('\/fonts\/syn/.test(layout) && (layout.match(/preload\('\/fonts\//g) ?? []).length === 1
-      ? add(G2, "PASS", "ilk görünümde tek ön yükleme: başlığın çizildiği Bodoni latin v2 (ADR 0043 §3); Jost ve Syne ön yüklenmez") : add(G2, "FAIL", "layout.tsx ön yüklemesi tek Bodoni latin v2 dosyası değil");
+    // 02.12.2026 (ADR 0043 §3): one preload on a page that answers, the file the headline is drawn in. Jost follows the stylesheet and
+    // swaps from its measured fallback; the Turkish headline has no letter outside the Latin subset, so it needs no second file either.
+    // The Arabic page is the one exception and it is counted separately: its two faces are declared font-display: optional, which is
+    // right for a right-to-left page (a face swapped in late moves a box's left edge) but means a face that does not arrive inside the
+    // block period is never used at all - so that page was laid out in its own faces on some loads and in the fallbacks on others, two
+    // of its sections 28 and 35 px apart (measured 02.12.2026). Preloading is what completes optional. This rule therefore asks: exactly
+    // one preload for every page that is not Arabic, and it is the Bodoni file; the Arabic ones are exactly its own three faces and sit
+    // inside the branch that only an Arabic page takes; Syne is never preloaded.
+    const preloads = (layout.match(/preload\('\/fonts\/[^']+'/g) ?? []).map((m) => m.slice(m.indexOf("/fonts/")).replace(/'$/, ""));
+    const arabicFaces = ["/fonts/amiri-arabic-v1.woff2", "/fonts/ibm-plex-sans-arabic-400-v1.woff2", "/fonts/ibm-plex-sans-arabic-500-v1.woff2"];
+    const others = preloads.filter((p) => !arabicFaces.includes(p));
+    const arabic = preloads.filter((p) => arabicFaces.includes(p));
+    const arabicGuarded = arabic.length === 0 || (arabicFaces.every((f) => arabic.includes(f)) && new RegExp("if \\(locale === 'ar'\\) \\{[^}]*amiri-arabic-v1[^}]*ibm-plex-sans-arabic-400-v1[^}]*ibm-plex-sans-arabic-500-v1[^}]*\\}").test(layout));
+    others.length === 1 && others[0] === "/fonts/bodoni-moda-latin-v2.woff2" && !/preload\('\/fonts\/syn/.test(layout) && arabicGuarded
+      ? add(G2, "PASS", `ilk görünümde tek ön yükleme: başlığın çizildiği Bodoni latin v2 (ADR 0043 §3); Jost ve Syne ön yüklenmez${arabic.length ? "; Arapça sayfa kendi üç yüzünü ön yükler (font-display: optional'ın diğer yarısı)" : ""}`)
+      : add(G2, "FAIL", `layout.tsx ön yüklemeleri kurala uymuyor: ${JSON.stringify(preloads)}`);
   }
   // 02.12.2026 (ADR 0043 §3): 800 is the weight the display face is drawn at, so a rule may ask for it on the display family (or through
   // --display-weight) and on Syne. It may still not be asked of the text face, which has no 800 cut on the page and would be synthesised.
