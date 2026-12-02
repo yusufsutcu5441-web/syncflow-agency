@@ -114,6 +114,17 @@ function counters(): Teardown {
     if (!digits) return;
     const target = Number(digits.replace(/[^\d.]/g, ''));
     if (!Number.isFinite(target) || target <= 0) return;
+    // The box keeps the width of the number the server rendered, before the first smaller value is written into it. Counting from 27
+    // to 100 otherwise widens this element by a character and moves the unit beside it, which is a layout shift and was measured as
+    // one: 0.0064 and 0.0072 on the scroll-through of the technical page, where the gate asks for less than 0.005 (02.12.2026). The
+    // effect itself is untouched - what moved has been taken out of it. The reserved width is exactly the final width, so nothing
+    // about the design changes, and every value on the way there is shorter than the one it ends on.
+    const reserved = cell.getBoundingClientRect().width;
+    if (reserved > 0) {
+      cell.style.display = 'inline-block';
+      cell.style.minWidth = `${Math.ceil(reserved * 100) / 100}px`;
+      cell.style.textAlign = 'start';
+    }
     const decimals = (digits.split(/[.,]/)[1] ?? '').length;
     const separator = digits.includes(',') ? ',' : '.';
     const started = performance.now();
