@@ -30,7 +30,7 @@
   font-style: normal;
   font-weight: 400 900;
   font-display: swap;
-  src: url('/fonts/bodoni-moda-latin-v1.woff2') format('woff2');
+  src: url('/fonts/bodoni-moda-latin-v2.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
@@ -38,7 +38,7 @@
   font-style: normal;
   font-weight: 400 900;
   font-display: swap;
-  src: url('/fonts/bodoni-moda-latin-ext-v1.woff2') format('woff2');
+  src: url('/fonts/bodoni-moda-latin-ext-v2.woff2') format('woff2');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
@@ -46,7 +46,7 @@
   font-style: italic;
   font-weight: 400 900;
   font-display: swap;
-  src: url('/fonts/bodoni-moda-latin-italic-v1.woff2') format('woff2');
+  src: url('/fonts/bodoni-moda-latin-italic-v2.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
@@ -54,7 +54,7 @@
   font-style: italic;
   font-weight: 400 900;
   font-display: swap;
-  src: url('/fonts/bodoni-moda-latin-ext-italic-v1.woff2') format('woff2');
+  src: url('/fonts/bodoni-moda-latin-ext-italic-v2.woff2') format('woff2');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
@@ -170,6 +170,29 @@
   descent-override: 41.88%;
   line-gap-override: 0%;
 }
+/* The weight the cinema direction draws every headline and numeral at (docs/adr/0043): measured on 02.12.2026 against Georgia with the
+   site's own strings, the same recipe as the faces above (the width of the real face over the width of Georgia is the size-adjust; the
+   vertical overrides are the real face's own box, rescaled by it), so a late font swaps into the same line boxes and shifts nothing. */
+@font-face {
+  font-family: 'Bodoni Moda Fallback';
+  font-style: normal;
+  font-weight: 800;
+  src: local('Georgia Bold');
+  size-adjust: 97.2%;
+  ascent-override: 116.23%;
+  descent-override: 41.15%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Bodoni Moda Fallback';
+  font-style: italic;
+  font-weight: 800;
+  src: local('Georgia Bold Italic');
+  size-adjust: 92.5%;
+  ascent-override: 122.17%;
+  descent-override: 43.25%;
+  line-gap-override: 0%;
+}
 @font-face {
   font-family: 'Jost Fallback';
   font-style: normal;
@@ -243,11 +266,13 @@
   --font-wide: 'Syne', 'Syne Fallback', 'Jost', ui-sans-serif, system-ui, Arial, sans-serif;
   --font-ui: var(--font-sans);
 
-  /* Tracking: a Didone is never set tight (the hairlines need air); the small capitals label is set wide, the text as drawn. */
-  --tracking-display: -0.005em;
+  /* Tracking: the bold cut of the cinema direction (docs/adr/0043) is set tight, which is what carries a headline at 112 px; the
+     hairline cut of docs/adr/0040 §3.2 could not be, and the rule that asked for -0.005em moved with the direction. The small
+     capitals label is set wide, the text as drawn. */
+  --tracking-display: -0.015em;
   --tracking-title: 0em;
   --tracking-body: 0em;
-  --tracking-label: 0.28em;
+  --tracking-label: 0.2em;
 
   /* Stone, not glass: corners are nearly square; the pill stays for the language trigger only. */
   --radius-card: 2px;
@@ -259,12 +284,13 @@
 }
 
 :root {
-  /* Headlines: Bodoni Moda 400, optical sizing on. --display-fit stays 1 for the Latin faces; the system faces of Arabic, Chinese and
-     Japanese keep their own factor below. */
-  --display-weight: 400;
+  /* Headlines: Bodoni Moda 800 at the pinned optical size (docs/adr/0043: the shipped files carry no opsz axis, and every rule that
+     draws them says font-optical-sizing: none, so a 112 px headline is the sturdy cut, not the hairline display cut).
+     --display-fit stays 1 for the Latin faces; the system faces of Arabic, Chinese and Japanese keep their own factor below. */
+  --display-weight: 800;
   --display-fit: 1;
-  /* The hero headline: 112 px on a desktop, 52 px on a 390 px phone, two lines in English and Turkish (docs/adr/0040 §3.2). */
-  --hero-size: clamp(3.25rem, 6.5vw + 0.75rem, 7rem);
+  /* The hero headline: 112 px from 1440 px up, 44 px at the narrowest phone (docs/adr/0043 §3). */
+  --hero-size: clamp(2.75rem, 7.8vw, 7rem);
 
   /* 130 px on a desktop (the canvas of docs/adr/0042; docs/adr/0040 §3.2 allowed 120-150), 88 on a phone. */
   --space-section: clamp(5.5rem, 9vw, 8.125rem);
@@ -291,10 +317,10 @@
     --space-gutter: 4rem;
   }
 }
-/* The header of the canvas: 104 px above the sheet (docs/adr/0042 §4). */
+/* The header of the canvas: 96 px on the scene (docs/adr/0043 §4). */
 @media (min-width: 64rem) {
   :root {
-    --header-h: 104px;
+    --header-h: 96px;
   }
 }
 
@@ -311,7 +337,7 @@
 
   body {
     font-family: var(--font-sans);
-    font-weight: 300;
+    font-weight: 400;
     line-height: 1.75;
     letter-spacing: var(--tracking-body);
     font-synthesis: none;
@@ -446,36 +472,36 @@ html[lang='ar'] ::after {
 /* ── Type scale ──────────────────────────────────────────────────────────────────────────────────────────────── */
 @utility text-hero {
   font-family: var(--font-display);
-  font-optical-sizing: auto;
+  font-optical-sizing: none;
   font-size: var(--hero-size);
+  font-weight: var(--display-weight);
+  line-height: 0.94;
+  letter-spacing: var(--tracking-display);
+}
+/* h2: 80 px from 1440 px up, 36 on a phone (docs/adr/0043 §3). The statement of the difference section asks for 92: .statement-title. */
+@utility text-headline {
+  font-family: var(--font-display);
+  font-optical-sizing: none;
+  font-size: calc(clamp(2.25rem, 5.5vw, 5rem) * var(--display-fit));
   font-weight: var(--display-weight);
   line-height: 0.98;
   letter-spacing: var(--tracking-display);
-}
-/* h2: 68 px on a desktop, 40 on a phone. */
-@utility text-headline {
-  font-family: var(--font-display);
-  font-optical-sizing: auto;
-  font-size: calc(clamp(2.5rem, 3vw + 1.3rem, 4.25rem) * var(--display-fit));
-  font-weight: var(--display-weight);
-  line-height: 1.02;
-  letter-spacing: var(--tracking-display);
   text-wrap: balance;
 }
-/* h3: 36 px on a desktop, 30 on a phone; weight 500 under 36 px keeps the hairlines of a Didone visible. */
+/* h3: 54 px from 1440 px up, 28 on a phone; the bold cut holds its line at every size (no weight bump). */
 @utility text-title {
   font-family: var(--font-display);
-  font-optical-sizing: auto;
-  font-size: clamp(1.875rem, 0.6vw + 1.6rem, 2.25rem);
-  font-weight: 500;
-  line-height: 1.1;
-  letter-spacing: var(--tracking-title);
+  font-optical-sizing: none;
+  font-size: clamp(1.75rem, 2.4vw + 0.8rem, 3.375rem);
+  font-weight: var(--display-weight);
+  line-height: 1;
+  letter-spacing: var(--tracking-display);
 }
-/* Running text: Jost 300 at 17 px (16 on a phone), line height 1.75. */
+/* Running text: Jost 400 at 18-21 px, line height 1.55-1.75 (docs/adr/0043 §3). */
 @utility text-lead {
-  font-size: clamp(1rem, 0.2vw + 0.95rem, 1.0625rem);
-  font-weight: 300;
-  line-height: 1.75;
+  font-size: clamp(1.125rem, 0.4vw + 1rem, 1.3125rem);
+  font-weight: 400;
+  line-height: 1.6;
 }
 @utility text-micro {
   font-size: 0.9375rem;
@@ -545,9 +571,9 @@ html[lang='ar'] ::after {
     content-visibility: visible;
   }
 
-  /* ── Label: the ONE recipe for every small caption, chip, badge and code (Jost 500, capitals, 0.28em; docs/adr/0040) ──────
-     11 px, capitals, wide tracking, and 12 px on a phone (owner's design review, 24.11.2026, item D: nothing below 11 px,
-     nothing below 12 px on mobile; the smallest type on the page is set here, once, so no element needs its own size).
+  /* ── Label: the ONE recipe for every small caption, chip, badge and code (Jost 500, capitals, 0.2em; docs/adr/0043) ──────
+     12 px everywhere (docs/adr/0043 §3 asks for 12-13; the owner's design review of 24.11.2026 asked for nothing below 11 px and
+     nothing below 12 px on mobile, which this clears at every width; the smallest type on the page is set here, once).
      Each part below only adds its own colour, box and position, never its own type.
      Arabic and Japanese drop the capitals and the tracking through the :lang rules at the top of this file. */
   .label,
@@ -557,7 +583,7 @@ html[lang='ar'] ::after {
   .lang-trigger,
   .lang-item .code {
     font-family: var(--font-ui);
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 500;
     line-height: 1.4;
     letter-spacing: var(--tracking-label);
@@ -649,9 +675,13 @@ html[lang='ar'] ::after {
   }
   .btn-outline,
   .btn-ghost {
-    color: var(--color-ink);
+    color: currentColor;
     background: transparent;
     border-color: currentColor;
+  }
+  /* The header's action is the pill of the canvas (docs/adr/0043 §4). */
+  .site-header .btn-outline {
+    border-radius: var(--radius-pill);
   }
   .slab .btn-outline,
   .slab .btn-ghost {
@@ -698,8 +728,10 @@ html[lang='ar'] ::after {
     color: var(--color-muted);
   }
 
-  /* ── Header (M5): 72 px. Its base state is the 92 % surface with a hairline; over the hero it is transparent, through the scroll-driven
-     animation at the end of this file (no script). A browser without animation-timeline, and reduced motion, keep the surface from the start. ── */
+  /* ── Header (docs/adr/0043 §4): 96 px on a desktop, on the scene and in the paper colour; the scroll-driven animation at the end of this
+     file brings the surface and the ink back once the hero is behind (no script). A browser without animation-timeline, and reduced motion,
+     keep the surface from the start — which is why the base state is the readable one. Every part of the header draws in the current
+     colour, so one animated property carries the whole bar. ── */
   .site-header {
     position: fixed;
     inset-inline: 0;
@@ -711,21 +743,22 @@ html[lang='ar'] ::after {
     border-bottom: 1px solid var(--color-line);
   }
 
-  /* The logo is drawn in the current text colour (ink) and never restyled: no tint, shadow, glow or gradient. */
+  /* The logo is drawn in the current text colour and never restyled: no tint, shadow, glow or gradient. */
   .logo {
     display: block;
     flex: none;
-    color: var(--color-ink);
+    color: currentColor;
   }
 
   .nav-link {
     position: relative;
     padding-block: 0.4rem;
     font-family: var(--font-ui);
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     font-weight: 500;
-    letter-spacing: 0.02em;
-    color: var(--color-ink);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: currentColor;
   }
   .nav-link::after {
     content: '';
@@ -755,9 +788,9 @@ html[lang='ar'] ::after {
     height: 2.5rem;
     padding-inline: 0.85rem 0.7rem;
     border-radius: var(--radius-pill);
-    border: 1px solid var(--color-line);
+    border: 1px solid currentColor;
     background: transparent;
-    color: var(--color-ink);
+    color: currentColor;
     cursor: pointer;
     transition:
       background-color 0.25s ease,
@@ -1960,7 +1993,7 @@ html:has(.bd-dialog[open]) {
   }
   .numeral {
     font-family: var(--font-display);
-    font-optical-sizing: auto;
+    font-optical-sizing: none;
     font-style: italic;
     font-weight: 400;
     line-height: 1;
@@ -2029,171 +2062,121 @@ html:has(.bd-dialog[open]) {
     }
   }
 
-  /* ── Hero: the drawing sheet (docs/adr/0042 §4, B-1 to B-3; it replaces the full-width photograph of docs/adr/0040 §7.1) ──
-     On the paper ground, under the header, a sheet of 1312 × 900 (max-width: calc(100% - 128px)): the picture area at 32 px, 1248 × 836,
-     with a 1 px ink frame; the outer frame 1 px at 28 %; the drawing layer over it (DrawingOverlay: a 1312 × 900 viewBox, which maps one
-     to one onto the sheet because the sheet's aspect ratio is locked); the copy at 96 / 130 on a paper veil over the picture's left 64 %;
-     the title block in the bottom-right corner, flush with the picture frame. Every length of the sheet is designed at 1312 px and scales
-     with the sheet's width through --u (one design pixel: a container query unit), so the overlay, the copy and the plate stay aligned at
-     every desktop width; from 1440 px up --u is exactly 1 px, the sizes of the target canvas (strateji/site-yama/hedef/P1-Proje.dc.html).
-     Below 64rem the sheet is a plain frame in the flow (the end of this block): the picture (the 4:5 crop under 48rem), then the copy,
-     then the plate in two columns. */
+  /* ── Hero: the scene, full bleed (docs/adr/0043 §4; it replaces the drawing sheet of docs/adr/0042, whose frame, drawing layer and
+     title block are gone) ──
+     The whole first screen is the generated scene with the headline over its dark left side. The scrim is two gradients of the ink token
+     (the brief's rgba(42,33,24,…) is that token: a veil is a token mixed with transparency, never a second colour): one from the left,
+     which carries the copy, and one from the foot, which carries the strip. The contrast over it is measured, not assumed, on the poster
+     and on the first and last frame of the video (scripts/browser-flow.mjs). The header sits on the scene, transparent. */
   .hero {
     position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: clamp(640px, 100svh, 1000px);
     padding-top: var(--header-h);
-    color: var(--color-ink);
-    background: var(--color-ground);
-  }
-  .sheet-wrap {
-    width: min(1312px, 100% - 128px);
-    margin-inline: auto;
-    container-type: inline-size;
-  }
-  .sheet {
-    --u: 1px;
-    position: relative;
-    aspect-ratio: 1312 / 900;
-  }
-  @supports (width: 1cqw) {
-    .sheet {
-      --u: calc(100cqw / 1312);
-    }
-  }
-  .sheet-photo {
-    position: absolute;
-    left: calc(32 * var(--u));
-    top: calc(32 * var(--u));
-    width: calc(1248 * var(--u));
-    height: calc(836 * var(--u));
     overflow: clip;
-    background: var(--color-surface);
+    color: var(--color-ground);
+    background: var(--color-ink);
   }
-  /* The picture is 8 % taller than its frame and anchored at its top, so the parallax (M3, -6 %) never uncovers the frame. */
-  .hero-photo picture {
+  .hero-photo {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
+  /* The picture is 8 % taller than the hero and anchored at its top, so the parallax (E3, ±4 %) never uncovers the ground. */
+  .hero-photo picture,
+  .hero-media {
     position: absolute;
     inset: 0 0 -8% 0;
     display: block;
   }
-  .hero-img {
+  .hero-img,
+  .hero-video {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
     object-position: 74% 50%;
   }
-  /* The paper veil over the picture's left part: the copy reads on it at 4.5:1 or better (measured, scripts/browser-flow.mjs "d3"). */
+  /* The video arrives after the poster and over it, and its first frame is the poster's: the swap is a fade, never a jump (E/§6). */
+  .hero-video {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.6s linear;
+  }
+  .hero-video[data-ready] {
+    opacity: 1;
+  }
   .hero-veil {
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, color-mix(in srgb, var(--color-ground) 94%, transparent) 0%, color-mix(in srgb, var(--color-ground) 84%, transparent) 34%, transparent 64%);
-  }
-  .sheet-overlay {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    color: var(--color-ink);
-  }
-  .sheet-overlay svg {
-    display: block;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-  }
-  .sheet-marks {
-    font-family: var(--font-ui);
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: 0.2em;
-    fill: var(--color-muted);
-  }
-  /* The dimension label: on the paper, over the middle of the dimension line; it sizes itself (the bytes and the language change its length). */
-  .sheet-dim {
-    position: absolute;
-    top: calc(6 * var(--u));
-    left: 50%;
-    display: flex;
-    align-items: center;
-    height: calc(20 * var(--u));
-    padding-inline: 0.75rem;
-    translate: -50% 0;
-    white-space: nowrap;
-    letter-spacing: 0.2em;
-    color: var(--color-ink);
-    background: var(--color-ground);
+    background:
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--color-ink) 94%, transparent) 0%,
+        color-mix(in srgb, var(--color-ink) 88%, transparent) 45%,
+        color-mix(in srgb, var(--color-ink) 72%, transparent) 60%,
+        color-mix(in srgb, var(--color-ink) 35%, transparent) 76%,
+        transparent 92%
+      ),
+      linear-gradient(0deg, color-mix(in srgb, var(--color-ink) 55%, transparent) 0%, transparent 28%),
+      /* The header band: the canvas carries the bar over the bright ceiling of the scene, where the paper colour reads under 3:1. The
+         rule of the brief is to darken the veil, never to move the text colour, so the band has its own gradient and the measurement
+         (scripts/browser-flow.mjs, every header box over the picture) decides how dark it is. */
+      linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 78%, transparent) 0%, color-mix(in srgb, var(--color-ink) 52%, transparent) 9%, transparent 20%);
   }
   .hero-copy {
-    position: absolute;
-    left: calc(96 * var(--u));
-    top: calc(130 * var(--u));
-    width: calc(780 * var(--u));
+    position: relative;
+    z-index: 1;
   }
   .hero .eyebrow {
     width: fit-content;
-    letter-spacing: 0.2em;
-    color: var(--color-ink);
+    color: var(--color-ground);
   }
   .hero .eyebrow-rule {
-    width: 3rem;
-    background: var(--color-ink);
+    background: var(--color-ground);
   }
+  /* On the scene the accent brown reads 2.4:1 against the ink: the accent word stays the paper colour and italic (docs/adr/0043 §3). */
   .hero .accent {
-    color: var(--color-accent);
+    color: var(--color-ground);
   }
-  /* The headline: Bodoni Moda 88 px on two lines, the canvas's tracking; the first letter W is set 0.07 em tighter (docs/adr/0040 §3.2 a). */
   .hero-title {
-    margin-top: calc(28 * var(--u));
-    font-family: var(--font-display);
-    font-optical-sizing: auto;
-    font-size: calc(88 * var(--u));
-    font-weight: var(--display-weight);
-    line-height: 0.96;
-    letter-spacing: -0.02em;
+    max-width: 14em;
+    margin-top: 1.75rem;
+    color: var(--color-ground);
   }
-  /* Each line is its own box, as wide as its text: the contrast of the copy is measured on the box (scripts/browser-flow.mjs), and a line box
-     that ran to the column's edge took the picture beyond the veil into the measurement. */
+  /* Each line is its own box, as wide as its text: the contrast of the copy is measured on the box, and a line box that ran to the
+     column's edge would take the bright side of the scene into the measurement. */
   .hero-line {
     display: block;
     width: fit-content;
   }
   .hero-w {
-    letter-spacing: -0.07em;
+    letter-spacing: -0.075em;
   }
-  /* The draft languages (de, fr, es: not public, they answer 404) still carry the English headline of docs/adr/0040 — "Luxury websites, /
-     built like architecture." — which is a quarter longer than this brief's and takes a third line in the sheet's 780 px column at 1440 px.
-     The owner's brief leaves their message files untouched until the "cut or keep the languages" decision, so the sheet holds them at a
-     smaller size instead; nothing else about them changes, and a translated headline later makes this rule unnecessary. Only where the sheet
-     governs: below 64rem the headline is the phone scale. */
-  @media (min-width: 64rem) {
-    html[lang='de'] .hero-title,
-    html[lang='fr'] .hero-title,
-    html[lang='es'] .hero-title {
-      font-size: calc(78 * var(--u));
-    }
-  }
+  /* The canvas sets the headline at 228 and the lead at 560 of a 900 px screen: about 120 px of air under the headline, which this keeps
+     in proportion as the screen grows or shrinks. */
   .hero-foot {
-    margin-top: calc(34 * var(--u));
+    margin-top: clamp(2rem, 13vh, 7.5rem);
   }
   .hero-lead {
-    max-width: calc(430 * var(--u));
-    font-size: 1.0625rem;
-    line-height: 1.75;
-    color: var(--color-ink);
+    max-width: 25em;
+    color: var(--color-ground);
   }
-  /* 22em: the line wraps to two at every phone width in the fallback face and in Jost alike (one line sat exactly at its limit and flipped
-     when the font arrived: a layout shift). */
   .hero-focus {
-    max-width: 22em;
+    max-width: 24em;
     margin-top: 0.75rem;
     font-size: 0.9375rem;
-    color: var(--color-muted);
+    color: color-mix(in srgb, var(--color-ground) 78%, var(--color-ink));
   }
-  /* The actions on one line, as on the canvas (the button, the quiet link, the address), wrapping where the width runs out. */
   .hero-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 1rem 1.75rem;
-    margin-top: calc(36 * var(--u));
+    gap: 1rem 1.5rem;
+    margin-top: 2.25rem;
   }
   .hero-actions-row {
     display: flex;
@@ -2201,181 +2184,43 @@ html:has(.bd-dialog[open]) {
     align-items: center;
     gap: 0.75rem 1.75rem;
   }
-  /* The primary action of the canvas: 60 px, 34 px sides, 12 px capitals. */
+  /* The filled paper pill of the canvas, and beside it the quiet underlined link; both on the scene. */
   .hero .btn-primary {
-    height: 3.75rem;
+    color: var(--color-ink);
+    background: var(--color-ground);
+    border-color: var(--color-ground);
+    border-radius: var(--radius-pill);
+    height: 3.5rem;
     padding-inline: 2.125rem;
-    font-size: 0.75rem;
+  }
+  .hero .link-quiet {
+    color: var(--color-ground);
+    border-bottom: 1px solid var(--color-ground);
+    padding-bottom: 0.25rem;
   }
   .hero-address {
     font-size: 0.875rem;
-    color: var(--color-muted);
+    color: color-mix(in srgb, var(--color-ground) 78%, var(--color-ink));
   }
-
-  /* ── The title block (B-3): on the paper, an ink rule on its top and left, hairlines between the cells ── */
-  .plate {
+  @media (hover: hover) {
+    .hero .btn-primary:hover {
+      background: color-mix(in srgb, var(--color-ground) 86%, var(--color-ink));
+      border-color: color-mix(in srgb, var(--color-ground) 86%, var(--color-ink));
+    }
+  }
+  /* The strip at the foot of the scene: "Scroll" on the left, what the picture is on the right. */
+  .hero-strip {
     position: absolute;
-    right: calc(32 * var(--u));
-    bottom: calc(32 * var(--u));
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    width: calc(560 * var(--u));
-    margin: 0;
-    background: var(--color-ground);
-    border-top: 1px solid var(--color-ink);
-    border-left: 1px solid var(--color-ink);
+    inset-inline: 0;
+    bottom: clamp(1.5rem, 3vh, 2rem);
+    z-index: 1;
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    color: var(--color-ground);
   }
-  .plate-cell {
-    min-width: 0;
-    padding: 0.875rem 1rem 1rem;
-    border-right: 1px solid var(--color-line);
-    border-bottom: 1px solid var(--color-line);
-  }
-  .plate-cell[data-span='2'] {
-    grid-column: span 2;
-  }
-  /* Four columns: the third and the seventh cell end a row, and the second row has no rule under it. */
-  .plate-cell:nth-child(3),
-  .plate-cell:nth-child(7) {
-    border-right: 0;
-  }
-  .plate-cell:nth-child(n + 4) {
-    border-bottom: 0;
-  }
-  /* The label recipe (class "label") gives the type; the canvas's tracking is 0.2 em here. */
-  .plate-label {
-    letter-spacing: 0.2em;
-  }
-  .plate-value {
-    margin-top: 0.5rem;
-    font-family: var(--font-display);
-    font-optical-sizing: auto;
-    font-size: max(1.0625rem, calc(25 * var(--u)));
-    font-weight: 400;
-    line-height: 1.1;
-    letter-spacing: var(--tracking-display);
-    color: var(--color-ink);
-  }
-  html[lang='tr'] .plate-cell[data-cell='drawing'] .plate-value {
-    font-size: max(1.0625rem, calc(21 * var(--u)));
-    white-space: nowrap;
-  }
-  /* Between 64 and 80rem the sheet is narrower than its design: the plate takes two columns (two 2 × 2 blocks) so that no label is cut. */
-  @media (max-width: 79.99rem) {
-    .plate {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      width: calc(400 * var(--u));
-    }
-    .plate-cell:nth-child(3),
-    .plate-cell:nth-child(7) {
-      border-right: 1px solid var(--color-line);
-    }
-    .plate-cell:nth-child(n + 4) {
-      border-bottom: 1px solid var(--color-line);
-    }
-    .plate-cell:nth-child(odd) {
-      border-right: 0;
-    }
-    .plate-cell:nth-child(n + 6) {
-      border-bottom: 0;
-    }
-  }
-  /* Below 64rem: the sheet in the flow (docs/adr/0042 §4, the phone). The frame stays (1 px at 28 %), the dimension line and the zone
-     letters go, the picture is 16:10 on a tablet and the 4:5 crop on a phone, the copy and the plate follow on the paper. No veil: nothing
-     is written over the picture. */
-  @media (max-width: 63.99rem) {
-    .hero {
-      padding-top: calc(var(--header-h) + 1rem);
-      padding-bottom: 1.5rem;
-    }
-    .sheet-wrap {
-      width: min(100% - 2 * var(--space-gutter), 1312px);
-    }
-    .sheet {
-      display: grid;
-      gap: 1.5rem;
-      aspect-ratio: auto;
-      padding: 1rem;
-      border: 1px solid color-mix(in srgb, var(--color-ink) 28%, transparent);
-    }
-    .sheet-photo {
-      position: relative;
-      inset: auto;
-      width: auto;
-      height: auto;
-      aspect-ratio: 16 / 10;
-      border: 1px solid color-mix(in srgb, var(--color-ink) 90%, transparent);
-    }
-    .hero-veil,
-    .sheet-overlay {
-      display: none;
-    }
-    .hero-copy {
-      position: static;
-      width: auto;
-      padding-inline: 0.5rem;
-    }
-    .hero-title {
-      max-width: 11em;
-      margin-top: 1.25rem;
-      font-size: var(--hero-size);
-    }
-    .hero-foot {
-      margin-top: 1.25rem;
-    }
-    .hero-lead {
-      max-width: 34em;
-    }
-    .hero-actions {
-      margin-top: 1.25rem;
-    }
-    .plate {
-      position: static;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      width: auto;
-      margin-inline: 0.5rem;
-    }
-    .plate-cell:nth-child(3),
-    .plate-cell:nth-child(7) {
-      border-right: 1px solid var(--color-line);
-    }
-    .plate-cell:nth-child(n + 4) {
-      border-bottom: 1px solid var(--color-line);
-    }
-    .plate-cell:nth-child(odd) {
-      border-right: 0;
-    }
-    .plate-cell:nth-child(n + 6) {
-      border-bottom: 0;
-    }
-  }
-  @media (max-width: 47.99rem) {
-    .sheet {
-      gap: 1rem;
-      padding: 0.625rem;
-    }
-    .sheet-photo {
-      aspect-ratio: 4 / 5;
-    }
-    /* 45 px at 390 (the brief's scale said 52 for a two-line headline; "Websites built / like architecture." is three lines at 45 and
-       four at 52, and the phone page must end within 6,500 px, docs/adr/0042 §4). */
-    .hero-title {
-      font-size: clamp(2.5rem, 11.5vw, 3.25rem);
-    }
-    .plate-cell {
-      padding: 0.625rem 0.75rem 0.75rem;
-    }
-    .plate-value {
-      margin-top: 0.25rem;
-      font-size: 1.25rem;
-    }
-    .hero-copy {
-      padding-inline: 0.25rem;
-    }
-    .plate {
-      margin-inline: 0.25rem;
-    }
-    /* (12 px on a phone comes with the label recipe.) */
+  .hero-strip > * {
+    color: var(--color-ground);
   }
 
   /* ── The difference (§7.2) ── */
@@ -2490,7 +2335,7 @@ html:has(.bd-dialog[open]) {
   .work-line {
     margin-top: 0.875rem;
     font-family: var(--font-display);
-    font-optical-sizing: auto;
+    font-optical-sizing: none;
     font-size: clamp(1.75rem, 1.2vw + 1.1rem, 2.25rem);
     font-weight: 400;
     line-height: 1.02;
@@ -2568,7 +2413,7 @@ html:has(.bd-dialog[open]) {
   /* 140 px on a desktop (the brief), 56 on a phone; lining figures, the hairlines kept by the optical size. */
   .summary-number {
     font-family: var(--font-display);
-    font-optical-sizing: auto;
+    font-optical-sizing: none;
     font-size: clamp(5.5rem, 7.5vw + 1rem, 8.75rem);
     font-weight: 400;
     line-height: 0.95;
@@ -2663,7 +2508,7 @@ html:has(.bd-dialog[open]) {
   }
   .closing-title {
     font-family: var(--font-display);
-    font-optical-sizing: auto;
+    font-optical-sizing: none;
     font-size: calc(clamp(2.5rem, 3vw + 1.3rem, 4.25rem) * var(--display-fit));
     font-weight: var(--display-weight);
     line-height: 1.02;
@@ -2977,10 +2822,12 @@ main[data-technical] > :not(.film) {
 @keyframes header-solid {
   0%,
   78% {
+    color: var(--color-ground);
     background-color: transparent;
     border-bottom-color: transparent;
   }
   100% {
+    color: var(--color-ink);
     background-color: color-mix(in srgb, var(--color-surface) 92%, transparent);
     border-bottom-color: var(--color-line);
   }

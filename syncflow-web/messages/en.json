@@ -38,19 +38,7 @@
     "measured": "Measured {date} · {tool} · {profile}",
     "primaryCta": "Request a free analysis",
     "photoAlt": "Concept render: a white plaster pavilion with a stone canopy, loungers and a still pool at golden hour",
-    "sheet": {
-      "dimension": "Hero image · 16:10 · AVIF {kb} KB",
-      "dimensionPlain": "Hero image · 16:10",
-      "drawing": "Drawing",
-      "drawingValue": "SyncFlow — Home",
-      "sheet": "Sheet",
-      "revision": "Revision",
-      "lcp": "LCP",
-      "cls": "CLS",
-      "lighthouse": "Lighthouse",
-      "status": "Status",
-      "concept": "Concept"
-    }
+    "renderNote": "Concept study · generated render"
   },
   "Film": {
     "label": "Cinematic showreel",

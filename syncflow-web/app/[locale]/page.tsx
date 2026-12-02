@@ -9,7 +9,7 @@ import { TechnicalSummary } from '@/components/sections/TechnicalSummary';
 import { isOpenLocale } from '@/i18n/launch';
 import { buildJsonLd, jsonLdString } from '@/lib/jsonld';
 
-/** The sections after the hero, in order: the hero's title block counts them (its sheet "01 / 06" is derived from this list, never typed). */
+/** The sections after the hero, in the order of docs/adr/0043 §4: the statement, the three project rows, the measured numbers, the process and the closing. */
 const AFTER_HERO = [Difference, Showcase, TechnicalSummary, Process, Closing] as const;
 
 type Props = {
@@ -32,7 +32,7 @@ export default async function HomePage({ params }: Props) {
         {/* The order of prototype D3 (docs/adr/0040 §7): the photograph and the promise, what makes the work different, the three concept
             studies, the measured numbers, how a project runs, the closing. The film, the architecture cards and the studio notes are the
             technical page now (/teknik); the home page carries no script of its own beyond the breakdown dialog and the language switch. */}
-        <Hero sheets={AFTER_HERO.length + 1} />
+        <Hero />
         {AFTER_HERO.map((Section, i) => (
           <Section key={i} />
         ))}

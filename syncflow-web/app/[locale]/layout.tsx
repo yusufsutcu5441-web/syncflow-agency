@@ -77,15 +77,13 @@ export default async function LocaleLayout({ children, params }: Props) {
   if (!isOpenLocale(locale)) notFound();
   setRequestLocale(locale);
 
-  // Preload only the font files this page needs (at most three, docs/adr/0040 §3.2). Fonts are always fetched in CORS mode, hence crossOrigin.
-  // The headline (the likely LCP text) is Bodoni Moda, the text and the interface Jost: both latin files. A Turkish page adds the Jost latin-ext file
-  // (ş, ğ, İ in its running text); its headline has no letter outside the latin file, so Bodoni's latin-ext arrives with the rest. Syne (the film's
-  // chapter words, /teknik) is not preloaded. Arabic, Chinese and Japanese are set in system stacks (app/globals.css :lang rules): nothing to preload.
+  // One preload: the file the headline is drawn in (docs/adr/0043 §3 — Bodoni Moda 800, the opsz-pinned Latin subset). Every other face
+  // follows the stylesheet and swaps from its metric-matched fallback without moving a line box; the hero's own picture, not a word, is the
+  // largest contentful paint. Turkish needs no second preload: its headline has no letter outside the Latin subset. Fonts are always fetched
+  // in CORS mode, hence crossOrigin. Arabic, Chinese and Japanese are set in system stacks (app/globals.css :lang rules): nothing to preload.
   const systemFonts = locale === 'ar' || locale === 'zh' || locale === 'ja';
   const font = { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' } as const;
-  if (!systemFonts) preload('/fonts/bodoni-moda-latin-v1.woff2', font);
-  if (!systemFonts) preload('/fonts/jost-latin-v1.woff2', font);
-  if (locale === 'tr') preload('/fonts/jost-latin-ext-v1.woff2', font);
+  if (!systemFonts) preload('/fonts/bodoni-moda-latin-v2.woff2', font);
 
   const [messages, a11y] = await Promise.all([getMessages(), getTranslations('A11y')]);
 

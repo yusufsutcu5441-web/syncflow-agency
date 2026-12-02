@@ -1,91 +1,83 @@
 import Link from 'next/link';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { AccentText } from '@/components/ui/AccentText';
-import { Arrow } from '@/components/ui/Arrow';
 import { Photo } from '@/components/ui/Photo';
 import type { AppLocale } from '@/i18n/routing';
 import { auditHref, writeHref } from '@/lib/contact';
 import { withLocale } from '@/lib/i18n-paths';
-import { PHOTO_BYTES } from '@/lib/photos';
 import { CONTACT_EMAIL, SECTION_IDS } from '@/lib/site';
-import { DrawingOverlay } from './DrawingOverlay';
-import { SpecPlate } from './SpecPlate';
+import { HeroMedia } from './HeroMedia';
 
 /**
- * The hero of the "project" language (docs/adr/0042 §4; it replaces the full-width photograph of docs/adr/0040 §7.1): a drawing sheet on
- * the paper ground, 1312 × 900 under the header, with the generated scene (S1, the only eager picture: it is the largest contentful paint)
- * in a framed picture area, the drawing layer over it (DrawingOverlay: frames, the dimension line with the hero file's real bytes, zone
- * letters), the copy on a paper veil over the picture's left part (the contrast is measured, not assumed: scripts/browser-flow.mjs "d3"),
- * and the title block in the corner (SpecPlate: the figures of lib/metrics.ts). Everything is plain server markup; the settle of the
- * picture, the rise of the headline lines, the drawing of the lines and the entrance of the plate cells are CSS keyframes that reduced
- * motion switches off. The picture says what it shows (Hero.photoAlt); only the veil and the drawing layer are hidden from assistive
- * technology. `sheets` is the number of sections of the page (the plate prints "01 / 06"), derived by the page, never typed here.
+ * The hero of the cinema direction (docs/adr/0043 §4): the whole first screen is the generated scene, with the headline over its dark left
+ * side. The drawing sheet of docs/adr/0042 is gone — no frame, no drawing layer, no title block. The scene is one eager picture (it is the
+ * largest contentful paint: the poster is an <img> in the server HTML, never the video) under a scrim of the ink token, and on it the
+ * eyebrow, the two-line headline with its italic accent word, the lead, the focus line and the two actions; at the foot a strip that says
+ * "Scroll" and what the picture is. The contrast of every one of those boxes is measured against the pixels behind it, on the poster and on
+ * the first and last frame of the video (scripts/browser-flow.mjs).
+ *
+ * `HeroMedia` is the only client part: it adds the silent loop of the same scene on a wide pointer-driven screen, after the page has loaded,
+ * and never on a phone, under reduced motion or on a saving connection (docs/adr/0043 §6). Everything here is server markup: with no script
+ * at all the hero is the poster and the copy, complete.
  */
-export async function Hero({ sheets }: { sheets: number }) {
+export async function Hero() {
   const [t, locale] = await Promise.all([getTranslations('Hero'), getLocale() as Promise<AppLocale>]);
   const write = writeHref();
   const analysis = auditHref(locale) ?? write;
-  // The dimension label prints the bytes of the AVIF the 1440 px page loads (lib/photos.ts, written by the pipeline); without a figure it names the format alone.
-  const kb = Math.round(PHOTO_BYTES.hero / 1024);
-  const dimension = kb > 0 ? t('sheet.dimension', { kb }) : t('sheet.dimensionPlain');
-  // The headline's first letter: a "W" at 88 px in Bodoni Moda opens too wide a gap before "e" (docs/adr/0040 §3.2 a), so it is set 0.07 em tighter.
+  // The headline's first letter: a "W" at 112 px opens too wide a gap before the next letter, in English ("Websites") and Turkish ("Web") alike.
   const title1 = t('title1');
   const w = title1.startsWith('W') ? ['W', title1.slice(1)] : ['', title1];
 
   return (
     <section id="top" className="hero" aria-labelledby="hero-title">
-      <div className="sheet-wrap">
-        <div className="sheet">
-          <div className="sheet-photo hero-photo">
-            <Photo name="S1" phone="S1-m" alt={t('photoAlt')} sizes="(min-width: 64rem) min(1248px, 100vw - 192px), 100vw" priority className="hero-img" />
-            <div className="hero-veil" aria-hidden="true" />
-          </div>
-          <DrawingOverlay label={dimension} />
+      <div className="hero-photo">
+        <Photo name="S1" phone="S1-m" alt={t('photoAlt')} sizes="100vw" priority className="hero-img" />
+        <HeroMedia />
+        <div className="hero-veil" aria-hidden="true" />
+      </div>
 
-          <div className="hero-copy">
-            <p className="eyebrow">
-              <span className="eyebrow-rule" aria-hidden="true" />
-              {t('eyebrow')}
-            </p>
-            <h1 id="hero-title" className="hero-title">
-              <span className="hero-line">
-                {w[0] ? <span className="hero-w">{w[0]}</span> : null}
-                {w[1]}
-              </span>
-              <span className="hero-line">
-                <AccentText text={t('title2')} />
-              </span>
-            </h1>
-            <div className="hero-foot">
-              <div>
-                <p className="lead hero-lead">{t('subtitle')}</p>
-                <p className="hero-focus">{t('focus')}</p>
-              </div>
-              <div className="hero-actions">
-                {analysis ? (
-                  <a href={analysis} className="btn btn-primary">
-                    {t('primaryCta')}
-                    <Arrow />
-                  </a>
-                ) : null}
-                <div className="hero-actions-row">
-                  <Link href={withLocale(`/#${SECTION_IDS.showcase}`, locale)} prefetch={false} className="link-quiet">
-                    {t('ctaSecondary')}
-                  </Link>
-                  {/* The address as plain text beside the mail action: a visitor whose browser opens no mail program can still copy it. */}
-                  {write ? (
-                    <bdi dir="ltr" className="hero-address select-all">
-                      {CONTACT_EMAIL}
-                    </bdi>
-                  ) : null}
-                </div>
-              </div>
+      <div className="container-x hero-copy">
+        <p className="eyebrow">
+          <span className="eyebrow-rule" aria-hidden="true" />
+          {t('eyebrow')}
+        </p>
+        <h1 id="hero-title" className="text-hero hero-title">
+          <span className="hero-line">
+            {w[0] ? <span className="hero-w">{w[0]}</span> : null}
+            {w[1]}
+          </span>
+          <span className="hero-line">
+            <AccentText text={t('title2')} />
+          </span>
+        </h1>
+        <div className="hero-foot">
+          <p className="lead hero-lead">{t('subtitle')}</p>
+          <p className="hero-focus">{t('focus')}</p>
+          <div className="hero-actions">
+            {analysis ? (
+              <a href={analysis} className="btn btn-primary">
+                {t('primaryCta')}
+              </a>
+            ) : null}
+            <div className="hero-actions-row">
+              <Link href={withLocale(`/#${SECTION_IDS.showcase}`, locale)} prefetch={false} className="link-quiet">
+                {t('ctaSecondary')}
+              </Link>
+              {/* The address as plain text beside the mail action: a visitor whose browser opens no mail program can still copy it. */}
+              {write ? (
+                <bdi dir="ltr" className="hero-address select-all">
+                  {CONTACT_EMAIL}
+                </bdi>
+              ) : null}
             </div>
           </div>
-
-          <SpecPlate sheet={1} of={sheets} />
         </div>
       </div>
+
+      <p className="container-x hero-strip label" aria-hidden="true">
+        <span>{t('scroll')}</span>
+        <span>{t('renderNote')}</span>
+      </p>
     </section>
   );
 }

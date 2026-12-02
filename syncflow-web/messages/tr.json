@@ -38,19 +38,7 @@
     "measured": "Ölçüm {date} · {tool} · {profile}",
     "primaryCta": "Ücretsiz analiz isteyin",
     "photoAlt": "Konsept render: altın saatte taş saçaklı beyaz sıva bir pavyon, şezlonglar ve durgun bir havuz",
-    "sheet": {
-      "dimension": "Hero görseli · 16:10 · AVIF {kb} KB",
-      "dimensionPlain": "Hero görseli · 16:10",
-      "drawing": "Çizim",
-      "drawingValue": "SyncFlow — Ana sayfa",
-      "sheet": "Pafta",
-      "revision": "Revizyon",
-      "lcp": "LCP",
-      "cls": "CLS",
-      "lighthouse": "Lighthouse",
-      "status": "Durum",
-      "concept": "Konsept"
-    }
+    "renderNote": "Konsept çalışma · üretilmiş render"
   },
   "Film": {
     "label": "Sinematik tanıtım filmi",
