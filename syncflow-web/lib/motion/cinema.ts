@@ -118,6 +118,8 @@ function counters(): Teardown {
     const separator = digits.includes(',') ? ',' : '.';
     const started = performance.now();
     const DURATION = 900;
+    // The element the counter writes into holds the number and nothing else (a unit or a separator is its own element beside it), and the
+    // text it ends on is the text the server rendered, character for character.
     const step = (now: number) => {
       const t = Math.min(1, (now - started) / DURATION);
       // ease-out: fast at the start, settling on the value

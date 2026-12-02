@@ -616,26 +616,59 @@ if (want('d3')) {
           const image = new Image();
           image.src = `data:image/png;base64,${base64}`;
           await image.decode();
-          const box = el.getBoundingClientRect();
           const scale = image.width / innerWidth;
-          const sx = Math.max(0, box.x * scale);
-          const sy = Math.max(0, box.y * scale);
-          const sw = Math.min(image.width - sx, box.width * scale);
-          const sh = Math.min(image.height - sy, box.height * scale);
-          if (!(sw >= 2 && sh >= 2)) return { text: (el.textContent || '').trim().slice(0, 24), error: 'the box is not inside the captured viewport', box: [Math.round(box.x), Math.round(box.y), Math.round(box.width), Math.round(box.height)] };
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.max(1, Math.min(200, Math.round(sw)));
-          canvas.height = Math.max(1, Math.min(80, Math.round(sh)));
-          const ctx = canvas.getContext('2d', { willReadFrequently: true });
-          ctx.drawImage(image, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-          const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
           const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
           const lum = (r, g, b) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
           const lf = lum(fr, fg, fb);
+          // The pixels behind the TEXT, one line at a time, and not behind the element's box. A box is as wide as the element, which
+          // for a headline is the whole column, and reading the column would take the bright side of the scene into a measurement of
+          // what is behind a word. Shaping the box to the text instead (width: fit-content) is what made the hero the one place where
+          // a late font swap counted as a layout shift, because the far edge of such a box follows the text (app/globals.css,
+          // .hero-line). A Range gives the text's own runs, which is tighter horizontally than either.
+          // Vertically it is LOOSER, and that has to be cut back: a Range rect is as tall as the font's own box (1.525 em for this
+          // face, 171 px at 112 px) while a line of this headline is 105 px, so the rect of one line reaches into the glyphs of the
+          // line above and below it. Those glyphs are the copy colour, so a headline would be measured against its own ink and read
+          // 1:1 (measured 02.12.2026: 273 of 669 pixels in the first row of the second line's rect were the copy colour, and the
+          // line reported 2.86:1 where the pixels behind it are 8:1 and better). So every rect is clipped to the element's own
+          // content box, which is the line box: for every other box on the list the clip changes nothing, because their text is
+          // inside their padding.
+          const cs2 = getComputedStyle(el);
+          const bb = el.getBoundingClientRect();
+          const pad = (name) => parseFloat(cs2.getPropertyValue(name)) || 0;
+          const clip = { left: bb.left + pad('padding-left'), top: bb.top + pad('padding-top'), right: bb.right - pad('padding-right'), bottom: bb.bottom - pad('padding-bottom') };
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const lines = Array.from(range.getClientRects())
+            .map((r) => {
+              const left = Math.max(r.left, clip.left);
+              const top = Math.max(r.top, clip.top);
+              const right = Math.min(r.right, clip.right);
+              const bottom = Math.min(r.bottom, clip.bottom);
+              return { x: left, y: top, width: right - left, height: bottom - top };
+            })
+            .filter((r) => r.width >= 2 && r.height >= 2);
+          const boxes = lines.length ? lines : [el.getBoundingClientRect()];
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
           const ratios = [];
-          for (let k = 0; k < data.length; k += 4) {
-            const lb = lum(data[k], data[k + 1], data[k + 2]);
-            ratios.push(lf > lb ? (lf + 0.05) / (lb + 0.05) : (lb + 0.05) / (lf + 0.05));
+          for (const box of boxes) {
+            const sx = Math.max(0, box.x * scale);
+            const sy = Math.max(0, box.y * scale);
+            const sw = Math.min(image.width - sx, box.width * scale);
+            const sh = Math.min(image.height - sy, box.height * scale);
+            if (!(sw >= 2 && sh >= 2)) continue;
+            canvas.width = Math.max(1, Math.min(200, Math.round(sw)));
+            canvas.height = Math.max(1, Math.min(80, Math.round(sh)));
+            ctx.drawImage(image, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+            const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            for (let k = 0; k < data.length; k += 4) {
+              const lb = lum(data[k], data[k + 1], data[k + 2]);
+              ratios.push(lf > lb ? (lf + 0.05) / (lb + 0.05) : (lb + 0.05) / (lf + 0.05));
+            }
+          }
+          if (!ratios.length) {
+            const box = el.getBoundingClientRect();
+            return { text: (el.textContent || '').trim().slice(0, 24), error: 'the text is not inside the captured viewport', box: [Math.round(box.x), Math.round(box.y), Math.round(box.width), Math.round(box.height)] };
           }
           ratios.sort((a, b) => a - b);
           const at = (q) => ratios[Math.min(ratios.length - 1, Math.floor(q * ratios.length))];

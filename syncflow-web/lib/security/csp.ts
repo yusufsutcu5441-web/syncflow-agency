@@ -49,7 +49,10 @@ export function buildCsp({ nonce, isDev, isHttps }: CspOptions): string {
     // allowed separately from <style> elements.
     'style-src-attr': ["'unsafe-inline'"],
     'img-src': ["'self'", 'data:', 'blob:'],
-    'font-src': ["'self'"],
+    // data: for the one font the stylesheet carries itself (app/fonts-hero.css, the headline's own glyphs: see
+    // scripts/build-hero-font.py for why it is not a request). A font cannot execute, and a <style> element that could
+    // introduce one is already refused by style-src's nonce; every other font is still 'self' only.
+    'font-src': ["'self'", 'data:'],
     'connect-src': ["'self'", ...(isDev ? ['ws://localhost:*', 'ws://127.0.0.1:*'] : [])],
     'frame-src': ["'none'"],
     'media-src': ["'self'"],

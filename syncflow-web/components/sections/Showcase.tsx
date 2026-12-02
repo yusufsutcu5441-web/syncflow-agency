@@ -17,14 +17,14 @@ import { BreakdownHost } from './BreakdownHost';
  * plain element, so a reader view prints no empty link. The names are the site's own neutral ones (Showcase.<slug>.frameName): no client.
  */
 /**
- * Each row shows the wide 2:1 crop of its scene on a desktop and the 4:5 crop on a phone (the `phone` file of components/ui/Photo.tsx):
- * a row is a landscape box, and a portrait file in it would be cropped to its flattest band — the clinic colonnade measured a luma range
- * of 92 that way against the 100 the card check asks for, and 109 through the wide crop, which is also the better composition.
+ * Each row shows the wide 2:1 crop of its scene, at every width and uncut (the box is 2:1 too, app/globals.css): a row is a landscape
+ * block, and a portrait file in it would be cropped to its flattest band — the clinic colonnade, the palest of the five renders, then
+ * measured a luma range of 91 against the 100 the card check asks for, and 109 through the wide crop.
  */
-const CARDS: readonly { slug: BreakdownSlug; photo: PhotoName; phone: PhotoName; sector: 'sectorEstate' | 'sectorClinic' | 'sectorLaw' }[] = [
-  { slug: 'estate', photo: 'S2w', phone: 'S2', sector: 'sectorEstate' },
-  { slug: 'clinic', photo: 'S3w', phone: 'S3', sector: 'sectorClinic' },
-  { slug: 'law', photo: 'S4w', phone: 'S4', sector: 'sectorLaw' },
+const CARDS: readonly { slug: BreakdownSlug; photo: PhotoName; sector: 'sectorEstate' | 'sectorClinic' | 'sectorLaw' }[] = [
+  { slug: 'estate', photo: 'S2w', sector: 'sectorEstate' },
+  { slug: 'clinic', photo: 'S3w', sector: 'sectorClinic' },
+  { slug: 'law', photo: 'S4w', sector: 'sectorLaw' },
 ];
 
 /** "THE CLINIC" -> "The Clinic", "REZİDANSLAR" -> "Rezidanslar": the frame names are written in capitals; the row's title sets them as names. */
@@ -66,7 +66,7 @@ export async function Showcase() {
               <li key={card.slug} id={`show-${card.slug}`} className="work-row" data-breakdown-card="" data-row={index % 2 === 0 ? 'left' : 'right'}>
                 <div className="work-frame" data-card={card.slug} data-enter="">
                   <div className="work-photo">
-                    <Photo name={card.photo} phone={card.phone} alt={t(`${card.slug}.photoAlt`)} sizes="(min-width: 64rem) 66vw, 100vw" className="work-img" />
+                    <Photo name={card.photo} alt={t(`${card.slug}.photoAlt`)} sizes="(min-width: 64rem) 66vw, 100vw" className="work-img" />
                   </div>
                   {/* The whole picture leads to the breakdown: a plain element, not a second link. */}
                   <span className="card-hit" data-card-hit="" aria-hidden="true" />

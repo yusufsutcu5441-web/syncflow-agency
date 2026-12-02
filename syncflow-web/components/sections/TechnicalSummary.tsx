@@ -40,8 +40,10 @@ export async function TechnicalSummary() {
           {tiles.map((tile) => (
             <div key={tile.id} className="summary-item" data-enter="">
               <dt className="label summary-label">{tile.label}</dt>
-              <dd className="summary-number" dir="ltr" data-count="">
-                {tile.value}
+              <dd className="summary-number" dir="ltr">
+                {/* The counter writes into this span alone (docs/adr/0043 §7 E10): it may never touch the unit beside it, and the box it
+                    is in is the one the server rendered, so counting changes no layout (CLS 0). */}
+                <span data-count="">{tile.value}</span>
                 {tile.unit ? <span className="summary-unit">{tile.unit}</span> : null}
               </dd>
             </div>

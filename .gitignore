@@ -2,3 +2,6 @@
 # The finished files live in syncflow-web/public/media/clips; their sources and photographers are recorded in
 # syncflow-web/docs/media-sources.md. Nothing here belongs in the repository (ADR 0038 sections 14 and 15).
 _klip-isi/
+
+# Strategy, pricing and message templates: private, never pushed (27.11.2026).
+strateji/
