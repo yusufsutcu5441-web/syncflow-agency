@@ -94,7 +94,7 @@ i18n/       routing.ts (altyapıda 7 dil, LOCALE_LABELS: ad, hreflang, og:locale
 proxy.ts    hız sınırı + CSP nonce + dil yönlendirmesi (Next 16'da "middleware" yeni adıyla "proxy")
 docs/       adr/ (mimari kararlar 0001–0033) · architecture/ (kurumsal kanıt: şema, yedekli kuyruk, zarf, entegrasyonlar, örnekler; referanstır) · perf/ (ölçümler) · n8n-briefing.md (teslimat akışı) · deployment.md (dağıtım yapılandırması ve sürüm kilidi)
 tests/      arch/ (65 sözleşme testi)
-public/     fonts/ Inter Display (Latin + Türkçe) ve Syne alt kümeleri (OFL)   film/ sinema yedek posterleri   media/clips/ sahne videosu (yalnız monolith-5; konsept site kayıtları 01.12.2026'da silindi, ADR 0041: medyanın içinde metin yok)   brand/logo-512.png
+public/     fonts/ Inter Display (Latin + Türkçe) ve Syne alt kümeleri (OFL)   film/ sinema yedek posterleri   media/clips/ sahne videosu (yalnız monolith-5; konsept site kayıtları 01.12.2026'da silindi, ADR 0041: medyanın içinde metin yok)   brand/logo-512.png   photos/ üretilmiş sahnelerin AVIF/WebP kırpımları (S1–S5, S1-m, S2w–S4w; `scripts/build-photos.mjs`, defter `lib/photo-credits.ts`, ADR 0042: fotoğraf değil, kendi render'ımız)
 brand/      B1 monogram + özel çizim v2 wordmark (SVG, tek renk, eğri) · README.md (kurallar) · tools/outline_wordmark.py
 assets/     og-instrument-sans-600.ttf (paylaşım kartı yazı tipi)
 remotion/   Render kaynağı, siteye girmez: config.ts, fonts.ts, Root.tsx, scenes/ (Monolith, Estate, Clinic, Law, Logistics, fx: ortak bitiriş)

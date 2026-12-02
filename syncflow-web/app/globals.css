@@ -2158,6 +2158,18 @@ html:has(.bd-dialog[open]) {
   .hero-w {
     letter-spacing: -0.07em;
   }
+  /* The draft languages (de, fr, es: not public, they answer 404) still carry the English headline of docs/adr/0040 — "Luxury websites, /
+     built like architecture." — which is a quarter longer than this brief's and takes a third line in the sheet's 780 px column at 1440 px.
+     The owner's brief leaves their message files untouched until the "cut or keep the languages" decision, so the sheet holds them at a
+     smaller size instead; nothing else about them changes, and a translated headline later makes this rule unnecessary. Only where the sheet
+     governs: below 64rem the headline is the phone scale. */
+  @media (min-width: 64rem) {
+    html[lang='de'] .hero-title,
+    html[lang='fr'] .hero-title,
+    html[lang='es'] .hero-title {
+      font-size: calc(78 * var(--u));
+    }
+  }
   .hero-foot {
     margin-top: calc(34 * var(--u));
   }

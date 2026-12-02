@@ -2,6 +2,12 @@
 
 Sitedeki sahne filmlerinin kaynakları. **27.11.2026'dan beri** (ADR 0038 bölüm 23) yayındaki adlar `estate-5`, `clinic-5`, `law-5`, `monolith-5`'tir (`logistics-2` ve Remotion sahnesi 30.11.2026'da lojistik kırılımıyla silindi, ADR 0039) ve depo ayrıca üç **dikey telefon sürümü** taşır (`estate-m-5`, `clinic-m-5`, `law-m-5`; henüz hiçbir bileşen kullanmaz). Beş yayın filminden dördü sahibin 27.11.2026 teslimidir ve **zemini doğrudan sayfanın `#1c1915`'i ile üretilmiştir** (derecelendirme adımı yok); `logistics-2`, bölüm 22'nin derecelendirmesiyle kalan Remotion türevidir. Eski kuşakların kayıtları aşağıda, tarih düşürülerek duruyor.
 
+## 02.12.2026 — Görseller üretilmiş render (ADR 0042)
+
+Sitenin fotoğraf yuvaları (S1–S5) 02.12.2026'dan beri sahibin kodla ürettiği mimari render'larla doludur (kendi üretimimiz; fotoğrafçı ve lisans yok);
+kaynak, sahne numarası ve baytlar `docs/IMAGE-CREDITS.md` (üretilir) ve `lib/photo-credits.ts` içindedir. Bu dosya filmleri anlatmaya devam eder; depoda
+kalan tek film `monolith-5`.
+
 ## 01.12.2026 — Medyanın içinde metin yok (ADR 0041)
 
 Sahibin kuralı: hiçbir medyanın (video, poster, fotoğraf, görsel) içinde metin olmaz; metin HTML'de durur ve dille değişir. Denetim (Windows OCR

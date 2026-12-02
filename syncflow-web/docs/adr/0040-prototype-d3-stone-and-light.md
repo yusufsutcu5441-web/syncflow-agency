@@ -45,6 +45,10 @@ yalnız CSS ile sakin hareket; ana sayfada betik yok; teknik okuma ayrı sayfada
 
 ### 3. Fotoğraf: yalnız gerçek, lisanslı; defterde olmayan yayına girmez
 
+> **02.12.2026 (ADR 0042):** bu bölüm ve §4'ün hero ile kart maddeleri değişti: anayasa md. 44 (v3.5) "gerçek fotoğraf" şartını kaldırdı, beş yuva
+> sahibin üretilmiş mimari render'larıyla (kendi üretimimiz, `strateji/proje-sahneler`) dolduruldu, Unsplash fotoğrafları siteden çıktı; hero bir
+> pafta, kartlar proje kartı oldu. Defter, hat ve bütçe kuralları ADR 0042'de.
+
 - Beş yuva (S1 hero 16:9 + telefon 4:5, S2–S4 kart 4:5, S5 kapanış 21:9), hepsi Unsplash Lisansı altında, her sayfa 30.11.2026'da okunarak
   doğrulandı; Unsplash+, yapay zekâ, yüz, marka, tanınan yapı yok. Defter `lib/photo-credits.ts` → `docs/IMAGE-CREDITS.md` üretilir;
   `scripts/build-photos.mjs` (sharp) AVIF + WebP boyutları, baskın renk ve `lib/photos.ts` bildirimini yazar, `--check` bütçeleri tutar
