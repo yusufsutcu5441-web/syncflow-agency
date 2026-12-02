@@ -383,7 +383,8 @@ if (want('type')) {
   /** Runs in the page: what is wider than the screen, how many lines the hero takes, the layout shift so far and what shifted, which fonts were fetched. */
   const measureType = () => {
     const vw = innerWidth;
-    const hero = document.querySelector('.text-hero');
+    // The hero headline carries its own recipe since docs/adr/0042 (.hero-title, scaled with the sheet); the utility class stayed on no element.
+    const hero = document.querySelector('h1#hero-title, .text-hero');
     const lh = hero ? parseFloat(getComputedStyle(hero).lineHeight) : 0;
     const wide = [...document.querySelectorAll('h1,h2,.text-hero,.text-headline,.chapter-line,.how-title,.bd-title')].filter((el) => {
       const b = el.getBoundingClientRect();
@@ -455,7 +456,7 @@ if (want('type')) {
 // scrolling; with JavaScript off every heading and card is visible once scrolled to, and the breakdown links are plain links; and every text
 // that sits over a photograph reads at 4.5:1 or better against the pixels actually behind it (its box, text hidden, 5th percentile).
 if (want('d3')) {
-  group('Prototype D3: Bodoni Moda + Jost loaded and preloaded only, delayed fonts shift nothing, reduced motion and no-JS show every section, text over photographs reads (docs/adr/0040)');
+  group('Prototype D3 and the project language: Bodoni Moda + Jost loaded and preloaded only, delayed fonts shift nothing, reduced motion and no-JS show every section and the sheet complete, the copy on the veil and the sheet reads (docs/adr/0040, 0042)');
   const FONT_CHECKS = { bodoni: '400 32px "Bodoni Moda"', bodoniItalic: 'italic 400 32px "Bodoni Moda"', jost300: '300 16px Jost', jost500: '500 16px Jost' };
 
   // A. The faces: loaded, self-hosted, nothing else fetched, at most three preloads and exactly the first screen's files.
@@ -523,21 +524,22 @@ if (want('d3')) {
     const { page, errors } = await open('/', { viewport, reduced: true });
     const r = await page.evaluate(() => {
       const animated = [];
-      for (const s of ['.hero-img', '.hero-photo picture', '.hero-line', '[data-enter]', '.work-frame', '.work-img', '.site-header', '.summary-number']) {
+      for (const s of ['.hero-img', '.hero-photo picture', '.hero-line', '.sheet-line', '.sheet-marks', '.sheet-marks-line', '.sheet-dim', '.plate-cell', '[data-enter]', '.work-frame', '.work-img', '.site-header', '.summary-number']) {
         for (const el of document.querySelectorAll(s)) {
           const cs = getComputedStyle(el);
           if (cs.animationName !== 'none') animated.push(`${s}: ${cs.animationName}`);
         }
       }
-      const hidden = [...document.querySelectorAll('[data-enter], .work-frame, main h1, main h2')]
+      const hidden = [...document.querySelectorAll('[data-enter], .work-frame, main h1, main h2, .plate-cell, .sheet-dim, .sheet-marks')]
         .filter((el) => {
           const cs = getComputedStyle(el);
           return Number(cs.opacity) < 1 || cs.visibility !== 'visible' || /100%/.test(cs.clipPath);
         })
+        .concat([...document.querySelectorAll('.sheet-line')].filter((el) => Number(getComputedStyle(el).strokeDashoffset.replace('px', '')) !== 0))
         .map((el) => `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]} opacity ${getComputedStyle(el).opacity} clip ${getComputedStyle(el).clipPath}`);
       return { animated, hidden, header: getComputedStyle(document.querySelector('.site-header')).backgroundColor };
     });
-    check(`${label}, reduced motion: no animation on the hero, the header, the entrances or the cards; every section is complete without scrolling; the header is a surface from the start`, r.animated.length === 0 && r.hidden.length === 0 && r.header !== 'rgba(0, 0, 0, 0)', JSON.stringify(r).slice(0, 400));
+    check(`${label}, reduced motion: no animation on the hero, the sheet's lines and plate, the header, the entrances or the cards; every section is complete without scrolling; the header is a surface from the start`, r.animated.length === 0 && r.hidden.length === 0 && r.header !== 'rgba(0, 0, 0, 0)', JSON.stringify(r).slice(0, 400));
     check(`${label}, reduced motion: no error on the page`, errors.length === 0, errors.join(' | '));
     await page.close();
   }
@@ -642,16 +644,16 @@ if (want('d3')) {
     ['.site-header .nav-link', 'top'],
     ['.site-header .btn-outline', 'top'],
     ['.site-header .lang-trigger', 'top'],
-    ['.hero .eyebrow', 'top'],
-    ['.hero-line', 'top'],
-    ['.hero-lead', 'top'],
-    ['.hero-focus', 'top'],
-    ['.hero-actions .link-quiet', 'top'],
-    ['.hero-address', 'top'],
-    ['.work-name', 'center'],
-    ['.work-links', 'center'],
-    ['.work-line', 'center'],
-    ['.work-foot', 'center'],
+    // The sheet's copy and plate are scrolled into view: on a phone they sit under the 4:5 picture, past the first screen (reduced motion: no parallax).
+    ['.hero .eyebrow', 'center'],
+    ['.hero-line', 'center'],
+    ['.hero-lead', 'center'],
+    ['.hero-focus', 'center'],
+    ['.hero-actions .link-quiet', 'center'],
+    ['.hero-address', 'center'],
+    ['.sheet-dim', 'top'],
+    ['.plate-label', 'center'],
+    ['.plate-value', 'center'],
     ['.closing-panel h2', 'center'],
     ['.closing-panel .lead', 'center'],
     ['.closing-note', 'center'],
@@ -662,7 +664,7 @@ if (want('d3')) {
     const results = await contrastOf(page, OVER_PHOTO);
     const low = results.filter((r) => r.error || r.p5 < 4.5);
     const worst = results.filter((r) => !r.error).sort((a, b) => a.p5 - b.p5).slice(0, 3).map((r) => `${r.at} "${r.text}" ${r.p5}:1`);
-    check(`${label} px: every text over a photograph (${results.length} boxes: header, hero, cards, closing) reads at 4.5:1 or better against the pixels behind it (5th percentile; the lowest: ${worst.join(', ')})`, low.length === 0, low.map((r) => `${r.at} "${r.text}" ${r.error ?? `${r.p5}:1 (min ${r.min}, median ${r.median})`}`).join(' ; '));
+    check(`${label} px: every text over a picture or on the sheet (${results.length} boxes: header, the hero's copy on the veil, the dimension label, the plate, closing) reads at 4.5:1 or better against the pixels behind it (5th percentile; the lowest: ${worst.join(', ')})`, low.length === 0, low.map((r) => `${r.at} "${r.text}" ${r.error ?? `${r.p5}:1 (min ${r.min}, median ${r.median})`}`).join(' ; '));
     await page.close();
   }
 }

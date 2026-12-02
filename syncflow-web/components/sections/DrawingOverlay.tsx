@@ -38,7 +38,7 @@ export function DrawingOverlay({ label }: { label: string }) {
           ))}
         </g>
       </svg>
-      <span className="sheet-dim">{label}</span>
+      <span className="label sheet-dim">{label}</span>
     </div>
   );
 }

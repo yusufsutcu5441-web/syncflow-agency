@@ -2117,11 +2117,7 @@ html:has(.bd-dialog[open]) {
     padding-inline: 0.75rem;
     translate: -50% 0;
     white-space: nowrap;
-    font-family: var(--font-ui);
-    font-size: 0.6875rem;
-    font-weight: 500;
     letter-spacing: 0.2em;
-    text-transform: uppercase;
     color: var(--color-ink);
     background: var(--color-ground);
   }
@@ -2132,6 +2128,7 @@ html:has(.bd-dialog[open]) {
     width: calc(780 * var(--u));
   }
   .hero .eyebrow {
+    width: fit-content;
     letter-spacing: 0.2em;
     color: var(--color-ink);
   }
@@ -2152,8 +2149,11 @@ html:has(.bd-dialog[open]) {
     line-height: 0.96;
     letter-spacing: -0.02em;
   }
+  /* Each line is its own box, as wide as its text: the contrast of the copy is measured on the box (scripts/browser-flow.mjs), and a line box
+     that ran to the column's edge took the picture beyond the veil into the measurement. */
   .hero-line {
     display: block;
+    width: fit-content;
   }
   .hero-w {
     letter-spacing: -0.07em;
@@ -2230,14 +2230,9 @@ html:has(.bd-dialog[open]) {
   .plate-cell:nth-child(n + 4) {
     border-bottom: 0;
   }
+  /* The label recipe (class "label") gives the type; the canvas's tracking is 0.2 em here. */
   .plate-label {
-    font-family: var(--font-ui);
-    font-size: 0.6875rem;
-    font-weight: 500;
-    line-height: 1.4;
     letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--color-muted);
   }
   .plate-value {
     margin-top: 0.5rem;
@@ -2368,12 +2363,7 @@ html:has(.bd-dialog[open]) {
     .plate {
       margin-inline: 0.25rem;
     }
-    /* Nothing below 12 px on a phone (the label rule above). */
-    .plate-label,
-    .work-project,
-    .work-sector {
-      font-size: 0.75rem;
-    }
+    /* (12 px on a phone comes with the label recipe.) */
   }
 
   /* ── The difference (§7.2) ── */
@@ -2473,15 +2463,10 @@ html:has(.bd-dialog[open]) {
     justify-content: space-between;
     gap: 1rem;
   }
-  /* The label recipe at the canvas's 0.2 em (the site's labels are 0.28 em); 12 px on a phone, like every label. */
+  /* The label recipe (class "label") gives the type; the canvas's tracking is 0.2 em here. */
   .work-project,
   .work-sector {
-    font-family: var(--font-ui);
-    font-size: 0.6875rem;
-    font-weight: 500;
-    line-height: 1.4;
     letter-spacing: 0.2em;
-    text-transform: uppercase;
   }
   .work-project {
     color: var(--color-accent);

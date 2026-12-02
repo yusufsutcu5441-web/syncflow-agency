@@ -78,8 +78,8 @@ export async function Showcase() {
                   </div>
                   <figcaption className="work-caption">
                     <div className="work-top">
-                      <span className="work-project">{t('project', { n })}</span>
-                      <span className="work-sector">{t(card.sector)}</span>
+                      <span className="label work-project">{t('project', { n })}</span>
+                      <span className="label work-sector">{t(card.sector)}</span>
                     </div>
                     <p className="work-line">{t(`${card.slug}.frameLine`)}</p>
                     <div className="work-foot">

@@ -161,29 +161,29 @@ export const PHOTOS = {
   },
   "S3": {
     "slot": "S3",
-    "scene": 1093,
+    "scene": 1097,
     "ratio": "4/5",
     "width": 800,
     "height": 1000,
-    "dominant": "#b9b3a7",
+    "dominant": "#b1ac9f",
     "avif": [
       {
         "w": 800,
         "h": 1000,
         "file": "/photos/S3-800.avif",
-        "bytes": 17228
+        "bytes": 18139
       },
       {
         "w": 640,
         "h": 800,
         "file": "/photos/S3-640.avif",
-        "bytes": 11200
+        "bytes": 11337
       },
       {
         "w": 480,
         "h": 600,
         "file": "/photos/S3-480.avif",
-        "bytes": 7513
+        "bytes": 7495
       }
     ],
     "webp": [
@@ -191,19 +191,19 @@ export const PHOTOS = {
         "w": 800,
         "h": 1000,
         "file": "/photos/S3-800.webp",
-        "bytes": 15898
+        "bytes": 15420
       },
       {
         "w": 640,
         "h": 800,
         "file": "/photos/S3-640.webp",
-        "bytes": 11290
+        "bytes": 10964
       },
       {
         "w": 480,
         "h": 600,
         "file": "/photos/S3-480.webp",
-        "bytes": 7822
+        "bytes": 7514
       }
     ]
   },
@@ -305,29 +305,29 @@ export const PHOTOS = {
   },
   "S3w": {
     "slot": "S3",
-    "scene": 1093,
+    "scene": 1097,
     "ratio": "2/1",
     "width": 1600,
     "height": 800,
-    "dominant": "#bab4a8",
+    "dominant": "#b1ad9f",
     "avif": [
       {
         "w": 1440,
         "h": 720,
         "file": "/photos/S3w-1440.avif",
-        "bytes": 20233
+        "bytes": 20630
       },
       {
         "w": 960,
         "h": 480,
         "file": "/photos/S3w-960.avif",
-        "bytes": 10823
+        "bytes": 10729
       },
       {
         "w": 640,
         "h": 320,
         "file": "/photos/S3w-640.avif",
-        "bytes": 6871
+        "bytes": 6734
       }
     ],
     "webp": [
@@ -335,19 +335,19 @@ export const PHOTOS = {
         "w": 1440,
         "h": 720,
         "file": "/photos/S3w-1440.webp",
-        "bytes": 19340
+        "bytes": 18564
       },
       {
         "w": 960,
         "h": 480,
         "file": "/photos/S3w-960.webp",
-        "bytes": 11188
+        "bytes": 10758
       },
       {
         "w": 640,
         "h": 320,
         "file": "/photos/S3w-640.webp",
-        "bytes": 6972
+        "bytes": 6926
       }
     ]
   },
@@ -450,4 +450,4 @@ export const PHOTOS = {
 } as const satisfies Record<string, PhotoEntry>;
 export type PhotoName = keyof typeof PHOTOS;
 /** The file the 1440 px page loads for the hero sheet (its 1280 px AVIF: the drawing overlay prints these bytes) and the page totals. */
-export const PHOTO_BYTES = { heroWidth: 1280, hero: 41787, firstScreen: 41787, homePage: 175115 } as const;
+export const PHOTO_BYTES = { heroWidth: 1280, hero: 41787, firstScreen: 41787, homePage: 175252 } as const;

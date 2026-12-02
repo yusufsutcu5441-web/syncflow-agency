@@ -48,7 +48,7 @@ const own = { source: RENDER_SOURCE, photographer: RENDER_NONE, license: RENDER_
 export const PHOTO_CREDITS: readonly PhotoCredit[] = [
   {
     slot: 'S1',
-    use: 'Hero sheet (16:10; a 4:5 crop on a phone): a white plaster pavilion with a stone canopy, loungers and a still pool at golden hour; the headline reads on the paper veil over its left part.',
+    use: 'Hero sheet (16:10; a 4:5 crop on a phone): a pale plaster pavilion with a stone canopy, loungers and a still pool at golden hour; the headline reads on the paper veil over its left part.',
     scene: 1008,
     kind: 'terrace',
     sector: 'estate',
@@ -68,12 +68,12 @@ export const PHOTO_CREDITS: readonly PhotoCredit[] = [
   },
   {
     slot: 'S3',
-    use: 'Project 02, clinics (card 4:5, breakdown 2:1): a pale colonnade framing a calm concrete court under a soft sky.',
-    scene: 1093,
+    use: 'Project 02, clinics (card 4:5, breakdown 2:1): a pale colonnade of square piers leading to a plaster wall with a doorway, under a soft sky. The brief’s default, 1093, read a luma range of 91 through the card check of scripts/browser-flow.mjs (floor 100: a picture, not one flat colour), so its first alternate stands.',
+    scene: 1097,
     kind: 'colonnade',
     sector: 'clinic',
-    original: 'oneri-13/1093_colonnade_clinic.jpg',
-    alternates: [1097, 1073],
+    original: 'oneri-13/1097_colonnade_clinic.jpg',
+    alternates: [1073, 1093],
     ...own,
   },
   {

@@ -41,7 +41,7 @@ export async function SpecPlate({ sheet, of }: { sheet: number; of: number }) {
         .filter((cell): cell is NonNullable<typeof cell> => cell !== null)
         .map((cell, i) => (
           <div key={cell.id} className="plate-cell" data-cell={cell.id} data-span={cell.span} style={{ '--i': i } as React.CSSProperties}>
-            <dt className="plate-label">{cell.label}</dt>
+            <dt className="label plate-label">{cell.label}</dt>
             <dd className="plate-value" dir="ltr">
               {cell.value}
             </dd>
