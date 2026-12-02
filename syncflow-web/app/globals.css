@@ -291,6 +291,12 @@
     --space-gutter: 4rem;
   }
 }
+/* The header of the canvas: 104 px above the sheet (docs/adr/0042 §4). */
+@media (min-width: 64rem) {
+  :root {
+    --header-h: 104px;
+  }
+}
 
 @layer base {
   html {
@@ -2023,25 +2029,46 @@ html:has(.bd-dialog[open]) {
     }
   }
 
-  /* ── Hero (§7.1, M2, M3): the photograph, a veil rising from the foot, the copy on it ── */
+  /* ── Hero: the drawing sheet (docs/adr/0042 §4, B-1 to B-3; it replaces the full-width photograph of docs/adr/0040 §7.1) ──
+     On the paper ground, under the header, a sheet of 1312 × 900 (max-width: calc(100% - 128px)): the picture area at 32 px, 1248 × 836,
+     with a 1 px ink frame; the outer frame 1 px at 28 %; the drawing layer over it (DrawingOverlay: a 1312 × 900 viewBox, which maps one
+     to one onto the sheet because the sheet's aspect ratio is locked); the copy at 96 / 130 on a paper veil over the picture's left 64 %;
+     the title block in the bottom-right corner, flush with the picture frame. Every length of the sheet is designed at 1312 px and scales
+     with the sheet's width through --u (one design pixel: a container query unit), so the overlay, the copy and the plate stay aligned at
+     every desktop width; from 1440 px up --u is exactly 1 px, the sizes of the target canvas (strateji/site-yama/hedef/P1-Proje.dc.html).
+     Below 64rem the sheet is a plain frame in the flow (the end of this block): the picture (the 4:5 crop under 48rem), then the copy,
+     then the plate in two columns. */
   .hero {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    min-height: clamp(780px, 100svh, 960px);
-    padding-top: calc(var(--header-h) + 3rem);
-    padding-bottom: clamp(2.5rem, 5vh, 4rem);
-    overflow: clip;
-    color: var(--color-slab-ink);
-    background: var(--color-slab);
+    padding-top: var(--header-h);
+    color: var(--color-ink);
+    background: var(--color-ground);
   }
-  .hero-photo {
+  .sheet-wrap {
+    width: min(1312px, 100% - 128px);
+    margin-inline: auto;
+    container-type: inline-size;
+  }
+  .sheet {
+    --u: 1px;
+    position: relative;
+    aspect-ratio: 1312 / 900;
+  }
+  @supports (width: 1cqw) {
+    .sheet {
+      --u: calc(100cqw / 1312);
+    }
+  }
+  .sheet-photo {
     position: absolute;
-    inset: 0;
-    z-index: 0;
+    left: calc(32 * var(--u));
+    top: calc(32 * var(--u));
+    width: calc(1248 * var(--u));
+    height: calc(836 * var(--u));
+    overflow: clip;
+    background: var(--color-surface);
   }
-  /* The picture is 8 % taller than the hero and anchored at its top, so the parallax (M3, -6 %) never uncovers the ground. */
+  /* The picture is 8 % taller than its frame and anchored at its top, so the parallax (M3, -6 %) never uncovers the frame. */
   .hero-photo picture {
     position: absolute;
     inset: 0 0 -8% 0;
@@ -2052,62 +2079,93 @@ html:has(.bd-dialog[open]) {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: 74% 50%;
   }
-  /* The veil rises from the foot: opaque enough under the headline and the eyebrow for the slab ink to read at 4.5:1 over the stone
-     (measured, scripts/browser-flow.mjs "d3"), clear over the top quarter where the header sits in ink. The phone copy climbs higher,
-     so its veil does too. */
+  /* The paper veil over the picture's left part: the copy reads on it at 4.5:1 or better (measured, scripts/browser-flow.mjs "d3"). */
   .hero-veil {
     position: absolute;
     inset: 0;
-    background: linear-gradient(
-      to top,
-      color-mix(in srgb, var(--color-slab) 92%, transparent) 0%,
-      color-mix(in srgb, var(--color-slab) 86%, transparent) 44%,
-      color-mix(in srgb, var(--color-slab) 76%, transparent) 66%,
-      color-mix(in srgb, var(--color-slab) 38%, transparent) 82%,
-      transparent 94%
-    );
+    background: linear-gradient(90deg, color-mix(in srgb, var(--color-ground) 94%, transparent) 0%, color-mix(in srgb, var(--color-ground) 84%, transparent) 34%, transparent 64%);
   }
-  @media (max-width: 47.99rem) {
-    .hero-veil {
-      background: linear-gradient(
-        to top,
-        color-mix(in srgb, var(--color-slab) 94%, transparent) 0%,
-        color-mix(in srgb, var(--color-slab) 88%, transparent) 45%,
-        color-mix(in srgb, var(--color-slab) 76%, transparent) 72%,
-        color-mix(in srgb, var(--color-slab) 40%, transparent) 86%,
-        transparent 96%
-      );
-    }
+  .sheet-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    color: var(--color-ink);
+  }
+  .sheet-overlay svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .sheet-marks {
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    fill: var(--color-muted);
+  }
+  /* The dimension label: on the paper, over the middle of the dimension line; it sizes itself (the bytes and the language change its length). */
+  .sheet-dim {
+    position: absolute;
+    top: calc(6 * var(--u));
+    left: 50%;
+    display: flex;
+    align-items: center;
+    height: calc(20 * var(--u));
+    padding-inline: 0.75rem;
+    translate: -50% 0;
+    white-space: nowrap;
+    font-family: var(--font-ui);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--color-ink);
+    background: var(--color-ground);
   }
   .hero-copy {
-    position: relative;
-    z-index: 1;
+    position: absolute;
+    left: calc(96 * var(--u));
+    top: calc(130 * var(--u));
+    width: calc(780 * var(--u));
   }
   .hero .eyebrow {
-    color: var(--color-slab-ink);
+    letter-spacing: 0.2em;
+    color: var(--color-ink);
   }
   .hero .eyebrow-rule {
-    background: var(--color-slab-accent);
+    width: 3rem;
+    background: var(--color-ink);
   }
   .hero .accent {
-    color: var(--color-slab-accent);
+    color: var(--color-accent);
   }
+  /* The headline: Bodoni Moda 88 px on two lines, the canvas's tracking; the first letter W is set 0.07 em tighter (docs/adr/0040 §3.2 a). */
   .hero-title {
-    margin-top: 1.75rem;
-    max-width: 11em;
+    margin-top: calc(28 * var(--u));
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: calc(88 * var(--u));
+    font-weight: var(--display-weight);
+    line-height: 0.96;
+    letter-spacing: -0.02em;
   }
   .hero-line {
     display: block;
   }
-  /* The copy is one left-aligned column (eyebrow, headline, lead, focus, actions): nothing in it is end-aligned, so a word that is a few
-     pixels wider in the fallback face moves no neighbour while the fonts arrive. */
+  .hero-w {
+    letter-spacing: -0.07em;
+  }
   .hero-foot {
-    margin-top: 2.5rem;
+    margin-top: calc(34 * var(--u));
   }
   .hero-lead {
-    max-width: 34em;
-    color: var(--color-slab-ink);
+    max-width: calc(430 * var(--u));
+    font-size: 1.0625rem;
+    line-height: 1.75;
+    color: var(--color-ink);
   }
   /* 22em: the line wraps to two at every phone width in the fallback face and in Jost alike (one line sat exactly at its limit and flipped
      when the font arrived: a layout shift). */
@@ -2115,13 +2173,15 @@ html:has(.bd-dialog[open]) {
     max-width: 22em;
     margin-top: 0.75rem;
     font-size: 0.9375rem;
-    color: var(--color-slab-muted);
+    color: var(--color-muted);
   }
+  /* The actions on one line, as on the canvas (the button, the quiet link, the address), wrapping where the width runs out. */
   .hero-actions {
-    display: grid;
-    justify-items: start;
-    gap: 1.25rem;
-    margin-top: 2rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.75rem;
+    margin-top: calc(36 * var(--u));
   }
   .hero-actions-row {
     display: flex;
@@ -2129,22 +2189,172 @@ html:has(.bd-dialog[open]) {
     align-items: center;
     gap: 0.75rem 1.75rem;
   }
+  /* The primary action of the canvas: 60 px, 34 px sides, 12 px capitals. */
   .hero .btn-primary {
-    color: var(--color-ink);
-    background: var(--color-slab-ink);
-    border-color: var(--color-slab-ink);
-  }
-  .hero .link-quiet {
-    color: var(--color-slab-ink);
+    height: 3.75rem;
+    padding-inline: 2.125rem;
+    font-size: 0.75rem;
   }
   .hero-address {
     font-size: 0.875rem;
-    color: var(--color-slab-muted);
+    color: var(--color-muted);
   }
-  @media (hover: hover) {
-    .hero .btn-primary:hover {
-      background: color-mix(in srgb, var(--color-slab-ink) 86%, var(--color-ink));
-      border-color: color-mix(in srgb, var(--color-slab-ink) 86%, var(--color-ink));
+
+  /* ── The title block (B-3): on the paper, an ink rule on its top and left, hairlines between the cells ── */
+  .plate {
+    position: absolute;
+    right: calc(32 * var(--u));
+    bottom: calc(32 * var(--u));
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: calc(560 * var(--u));
+    margin: 0;
+    background: var(--color-ground);
+    border-top: 1px solid var(--color-ink);
+    border-left: 1px solid var(--color-ink);
+  }
+  .plate-cell {
+    min-width: 0;
+    padding: 0.875rem 1rem 1rem;
+    border-right: 1px solid var(--color-line);
+    border-bottom: 1px solid var(--color-line);
+  }
+  .plate-cell[data-span='2'] {
+    grid-column: span 2;
+  }
+  /* Four columns: the third and the seventh cell end a row, and the second row has no rule under it. */
+  .plate-cell:nth-child(3),
+  .plate-cell:nth-child(7) {
+    border-right: 0;
+  }
+  .plate-cell:nth-child(n + 4) {
+    border-bottom: 0;
+  }
+  .plate-label {
+    font-family: var(--font-ui);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+  .plate-value {
+    margin-top: 0.5rem;
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: max(1.0625rem, calc(25 * var(--u)));
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: var(--tracking-display);
+    color: var(--color-ink);
+  }
+  /* Between 64 and 80rem the sheet is narrower than its design: the plate takes two columns (two 2 × 2 blocks) so that no label is cut. */
+  @media (max-width: 79.99rem) {
+    .plate {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      width: calc(400 * var(--u));
+    }
+    .plate-cell:nth-child(3),
+    .plate-cell:nth-child(7) {
+      border-right: 1px solid var(--color-line);
+    }
+    .plate-cell:nth-child(n + 4) {
+      border-bottom: 1px solid var(--color-line);
+    }
+    .plate-cell:nth-child(odd) {
+      border-right: 0;
+    }
+    .plate-cell:nth-child(n + 6) {
+      border-bottom: 0;
+    }
+  }
+  /* Below 64rem: the sheet in the flow (docs/adr/0042 §4, the phone). The frame stays (1 px at 28 %), the dimension line and the zone
+     letters go, the picture is 16:10 on a tablet and the 4:5 crop on a phone, the copy and the plate follow on the paper. No veil: nothing
+     is written over the picture. */
+  @media (max-width: 63.99rem) {
+    .hero {
+      padding-top: calc(var(--header-h) + 1.5rem);
+      padding-bottom: 3rem;
+    }
+    .sheet-wrap {
+      width: min(100% - 2 * var(--space-gutter), 1312px);
+    }
+    .sheet {
+      display: grid;
+      gap: 1.75rem;
+      aspect-ratio: auto;
+      padding: 1rem;
+      border: 1px solid color-mix(in srgb, var(--color-ink) 28%, transparent);
+    }
+    .sheet-photo {
+      position: relative;
+      inset: auto;
+      width: auto;
+      height: auto;
+      aspect-ratio: 16 / 10;
+      border: 1px solid color-mix(in srgb, var(--color-ink) 90%, transparent);
+    }
+    .hero-veil,
+    .sheet-overlay {
+      display: none;
+    }
+    .hero-copy {
+      position: static;
+      width: auto;
+      padding-inline: 0.5rem;
+    }
+    .hero-title {
+      max-width: 11em;
+      margin-top: 1.25rem;
+      font-size: var(--hero-size);
+    }
+    .hero-foot {
+      margin-top: 2rem;
+    }
+    .hero-lead {
+      max-width: 34em;
+    }
+    .hero-actions {
+      margin-top: 1.75rem;
+    }
+    .plate {
+      position: static;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      width: auto;
+      margin-inline: 0.5rem;
+    }
+    .plate-cell:nth-child(3),
+    .plate-cell:nth-child(7) {
+      border-right: 1px solid var(--color-line);
+    }
+    .plate-cell:nth-child(n + 4) {
+      border-bottom: 1px solid var(--color-line);
+    }
+    .plate-cell:nth-child(odd) {
+      border-right: 0;
+    }
+    .plate-cell:nth-child(n + 6) {
+      border-bottom: 0;
+    }
+  }
+  @media (max-width: 47.99rem) {
+    .sheet {
+      gap: 1.5rem;
+      padding: 0.75rem;
+    }
+    .sheet-photo {
+      aspect-ratio: 4 / 5;
+    }
+    .hero-copy {
+      padding-inline: 0.25rem;
+    }
+    .plate {
+      margin-inline: 0.25rem;
+    }
+    /* Nothing below 12 px on a phone (the label rule above). */
+    .plate-label {
+      font-size: 0.75rem;
     }
   }
 
@@ -2650,6 +2860,28 @@ main[data-technical] > :not(.film) {
     transform: scale(1);
   }
 }
+/* The sheet (docs/adr/0042 §5): the frames and the dimension line draw along their length, the marks fade, the plate cells enter. */
+@keyframes sheet-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes sheet-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes plate-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
 @keyframes header-solid {
   0%,
   78% {
@@ -2670,6 +2902,30 @@ main[data-technical] > :not(.film) {
   }
   .hero-line:nth-child(2) {
     animation-delay: 0.1s;
+  }
+  /* The drawing of the sheet: the frames in 700-900 ms along their length (pathLength 1), the dimension line after the outer frame, the
+     marks and the label once the lines stand, the plate cells 40 ms apart. Stroke and opacity only: no layout moves (CLS 0), the picture
+     and the copy are visible from the first frame. */
+  .sheet-line {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: sheet-draw 0.9s cubic-bezier(0.2, 0.7, 0.1, 1) forwards;
+  }
+  .sheet-line-outer {
+    animation-duration: 0.7s;
+  }
+  .sheet-line-dim {
+    animation-duration: 0.8s;
+    animation-delay: 0.15s;
+  }
+  .sheet-marks,
+  .sheet-marks-line,
+  .sheet-dim {
+    animation: sheet-fade 0.5s var(--ease-lux) 0.55s both;
+  }
+  .plate-cell {
+    animation: plate-in 0.45s var(--ease-lux) both;
+    animation-delay: calc(0.25s + var(--i, 0) * 40ms);
   }
   @supports (animation-timeline: scroll()) {
     .hero-photo picture {
@@ -2719,8 +2975,16 @@ main[data-technical] > :not(.film) {
   .bd-img,
   .hero-img,
   .hero-line,
+  .sheet-line,
+  .sheet-marks,
+  .sheet-marks-line,
+  .sheet-dim,
+  .plate-cell,
   .site-header {
     animation: none !important;
+  }
+  .sheet-line {
+    stroke-dashoffset: 0 !important;
   }
 }
 /* M1: a 350 ms cross-fade between the documents of the site, in browsers that know cross-document view transitions. */

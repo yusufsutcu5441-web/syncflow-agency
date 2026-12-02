@@ -16,6 +16,7 @@
  * The briefing form, the investment bands, /api/briefing and its delivery stack, the pilot and outbound pages, the simulators, the fail-safe-queue specimen and the
  * logistics breakdown were deleted on 30.11.2026: this file checks their absence and the fixed 301s of their addresses.
  */
+import { readFileSync } from 'node:fs';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 
@@ -117,7 +118,7 @@ check('nonce changes on every request', Boolean(second) && second !== csp);
 
 check('<html lang="en" dir="ltr">', /<html[^>]*\blang="en"/.test(html) && /<html[^>]*\bdir="ltr"/.test(html));
 check('title is the studio title (no price)', /<title>syncflow\.agency \| Digital architecture studio<\/title>/.test(html));
-check('one <h1> with the two hero lines of prototype D3 ("Luxury websites," / "built like architecture." with the italic accent word; docs/adr/0040)', (html.match(/<h1\b/g) ?? []).length === 1 && (html.match(/class="hero-line"/g) ?? []).length === 2 && html.includes('Luxury websites,') && /built like\s*<em class="accent">architecture\.<\/em>/.test(html));
+check('one <h1> with the two hero lines of the project language ("Websites built" / "like architecture." with the italic accent word, the W set tighter; docs/adr/0042, 0040)', (html.match(/<h1\b/g) ?? []).length === 1 && (html.match(/class="hero-line"/g) ?? []).length === 2 && /<span class="hero-w">W<\/span>ebsites built/.test(html) && /like\s*<em class="accent">architecture\.<\/em>/.test(html));
 const teknikHtml = await (await get('/teknik')).text();
 check('the home page carries the six sections of prototype D3 (top, difference, showcase, technical, process, contact), none of the technical page\u2019s (architecture, speed, studio), and the language section is gone', ['top', 'difference', 'showcase', 'technical', 'process', 'contact'].every((id) => new RegExp(`<section[^>]*id="${id}"`).test(html)) && !/<section[^>]*id="(architecture|studio|speed|reach)"/.test(html));
 check('the technical page (/teknik) carries the film, the architecture cards, the Lighthouse record and the studio, under one h1 (docs/adr/0040 §8)', ['film', 'architecture', 'speed', 'studio'].every((id) => new RegExp(`<section[^>]*id="${id}"`).test(teknikHtml)) && (teknikHtml.match(/<h1\b/g) ?? []).length === 1);
@@ -234,7 +235,7 @@ const pageAs = async (path, ua, headers = {}) => {
 const visibleText = (markup) => markup.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ');
 
 const rootPage = await pageAs('/');
-check('GET / is the page itself: no language gate in front of it, the headline is the first thing in the main content', rootPage.res.status === 200 && !gateTrace(rootPage.page) && rootPage.page.includes('Luxury websites,'), gateTrace(rootPage.page));
+check('GET / is the page itself: no language gate in front of it, the headline is the first thing in the main content', rootPage.res.status === 200 && !gateTrace(rootPage.page) && rootPage.page.includes('Websites built'), gateTrace(rootPage.page));
 check('/ sets no cookie', rootPage.res.headers.get('set-cookie') === null, String(rootPage.res.headers.get('set-cookie')));
 // No shared cache may keep "/" and hand one browser's language to another. Two separate things must hold, each checked strictly: the page
 // itself must be unstorable (Next overwrites Vary on an app-router response with its own router list, from the middleware and from
@@ -254,14 +255,14 @@ const AL_TR = 'tr-TR,tr;q=0.9,en;q=0.8';
 const negotiated = await pageAs('/', UA.browser, { 'accept-language': AL_TR });
 check('GET / from a Turkish browser is sent to /tr (307), and the answer says it varies by language', negotiated.res.status === 307 && negotiated.res.headers.get('location')?.endsWith('/tr') && /accept-language/i.test(negotiated.res.headers.get('vary') ?? ''), `${negotiated.res.status} ${negotiated.res.headers.get('location')} vary ${negotiated.res.headers.get('vary')}`);
 const english = await pageAs('/', UA.browser, { 'accept-language': 'en-US,en;q=0.9' });
-check('GET / from an English browser is not redirected: "/" is the English page', english.res.status === 200 && english.page.includes('Luxury websites,'), `status ${english.res.status}`);
+check('GET / from an English browser is not redirected: "/" is the English page', english.res.status === 200 && english.page.includes('Websites built'), `status ${english.res.status}`);
 const stranger = await pageAs('/', UA.browser, { 'accept-language': 'is-IS,is;q=0.9' });
 const strangerTarget = OPEN.includes('tr') ? '/tr' : null;
 check('GET / from a browser whose languages this site does not speak falls back to Turkish' + (strangerTarget ? '' : ' (Turkish is closed in this build: it stays)'), strangerTarget ? stranger.res.status === 307 && stranger.res.headers.get('location')?.endsWith(strangerTarget) : stranger.res.status === 200, `${stranger.res.status} ${stranger.res.headers.get('location')}`);
 const anything = await pageAs('/', UA.browser, { 'accept-language': '*' });
 check('GET / from a browser with no preference ("*") is not redirected', anything.res.status === 200, `status ${anything.res.status}`);
 const inside = await pageAs('/', UA.browser, { 'accept-language': AL_TR, 'sec-fetch-site': 'same-origin' });
-check('a click from inside the site is never redirected: the language switcher can send a Turkish browser to the English page', inside.res.status === 200 && inside.page.includes('Luxury websites,'), `status ${inside.res.status}`);
+check('a click from inside the site is never redirected: the language switcher can send a Turkish browser to the English page', inside.res.status === 200 && inside.page.includes('Websites built'), `status ${inside.res.status}`);
 const withMarket = await pageAs('/?m=us', UA.browser, { 'accept-language': AL_TR });
 check('an address that already carries a market ("/?m=us") is the visitor\'s own word: no redirect', withMarket.res.status === 200, `status ${withMarket.res.status}`);
 const keepsQuery = await pageAs('/?utm_source=smoke', UA.browser, { 'accept-language': AL_TR });
@@ -274,11 +275,11 @@ if (OPEN.includes('tr')) {
 }
 for (const [name, ua] of [['Googlebot', UA.googlebot], ['Bingbot', UA.bingbot], ['facebookexternalhit', UA.facebook]]) {
   const bot = await pageAs('/', ua, { 'accept-language': AL_TR });
-  check(`${name} is never redirected by its language: "/" stays the English page for the index and x-default`, bot.res.status === 200 && bot.page.includes('Luxury websites,') && /<html[^>]*\blang="en"/.test(bot.page), `status ${bot.res.status} -> ${bot.res.headers.get('location') ?? ''}`);
+  check(`${name} is never redirected by its language: "/" stays the English page for the index and x-default`, bot.res.status === 200 && bot.page.includes('Websites built') && /<html[^>]*\blang="en"/.test(bot.page), `status ${bot.res.status} -> ${bot.res.headers.get('location') ?? ''}`);
 }
 for (const [name, ua] of [['Lighthouse / PageSpeed', UA.lighthouse], ['an ordinary browser', UA.browser]]) {
   const visitor = await pageAs('/', ua);
-  check(`${name} gets the same page as everyone else (no gate, no cloaking)`, visitor.res.status === 200 && !gateTrace(visitor.page) && visitor.page.includes('Luxury websites,'), gateTrace(visitor.page));
+  check(`${name} gets the same page as everyone else (no gate, no cloaking)`, visitor.res.status === 200 && !gateTrace(visitor.page) && visitor.page.includes('Websites built'), gateTrace(visitor.page));
 }
 
 // The market still lives in the address for the parts that price something (lib/market.ts); it no longer opens or closes anything.
@@ -306,7 +307,7 @@ const normalise = (text) => text.replace(/[\s\u00a0\u202f]+/g, ' ');
 const CENTRES = [
   // [language, path, the first line of that language's headline, the price floor the deleted briefing used to format for that market: it must appear nowhere]
   // 24.11.2026 (docs/adr/0038 §16): the gate that used to carry the per-language heading is gone, so each page is recognised by its own headline.
-  ['en', '/', 'Luxury websites,', '$50,000', 'Investment'],
+  ['en', '/', 'Websites built', '$50,000', 'Investment'],
   ['tr', '/tr', 'Hızı mühendislikle kurulmuş', '₺2.475.000', 'Yatırım'],
   ['ar', '/ar', 'مواقع فاخرة،', '184,000', 'الاستثمار'],
   ['de', '/de', 'Luxuriöse Websites,', '45.000 €', 'Investition'],
@@ -835,6 +836,19 @@ section('Production performance (docs/adr/0021; the enterprise proof was deleted
   // lines (reduced motion: none), there are no masks and nothing waits for a script.
   const first = (await pageAs('/')).page;
   check('the headline is in the first response as two block lines with the italic accent word, no masks, nothing waits for a script (prototype D3)', /<h1[^>]*id="hero-title"[^>]*class="[^"]*hero-title/.test(first) && (first.match(/class="hero-line"/g) ?? []).length === 2 && /<em class="accent">/.test(first) && !/data-mask=/.test(first) && /class="lead hero-lead"/.test(first));
+
+  // The sheet (docs/adr/0042): the drawing layer (an inline SVG hidden from assistive technology, in the sheet's 1312 x 900 frame, the zone letters
+  // A-F along its foot) and the dimension label with the hero file's real bytes are in the first response; the title block prints the figures of
+  // lib/metrics.ts and nothing else (read here from that file, not typed), and its sheet number is the page's own section count, never typed.
+  const metricsSource = readFileSync(new URL('../lib/metrics.ts', import.meta.url), 'utf8');
+  const metric = (id) => (metricsSource.match(new RegExp(`${id}: \\{ value: (\\d+(?:\\.\\d+)?)`)) ?? [])[1];
+  const measured = metricsSource.match(/lighthousePerformance: \{ value: \d+, unit: 'score', measuredAt: '(\d{4})-(\d{2})-(\d{2})'/) ?? [];
+  const revision = `${measured[3]}.${measured[2]}.${(measured[1] ?? '').slice(2)}`;
+  const plateText = (/<dl class="plate"[\s\S]*?<\/dl>/.exec(first)?.[0] ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const sections = ((/<main[\s\S]*?<\/main>/.exec(first)?.[0] ?? '').match(/<section\b/g) ?? []).length;
+  const sheetOf = `01 / ${String(sections).padStart(2, '0')}`;
+  check('the hero sheet: the drawing layer (inline SVG, aria-hidden, viewBox 1312 x 900, zone letters A-F) and the dimension label with the hero file\u2019s bytes are in the first response (docs/adr/0042)', /<div class="sheet-overlay" aria-hidden="true"><svg viewBox="0 0 1312 900"/.test(first) && ['A', 'B', 'C', 'D', 'E', 'F'].every((l) => new RegExp(`<text x="\\d+" y="893">${l}</text>`).test(first)) && /class="sheet-dim">[^<]*16:10[^<]*AVIF \d+ KB</.test(first));
+  check(`the title block prints the figures of lib/metrics.ts (LCP ${metric('lcpDesktop')} ms, CLS ${metric('cls')}, Lighthouse ${metric('lighthousePerformance')} \u00b7 ${metric('lighthousePerformanceMobile')}, revision ${revision}) and its sheet number is the page\u2019s section count (${sheetOf})`, sections >= 6 && plateText.includes(`LCP ${metric('lcpDesktop')} ms`) && new RegExp(`\\bCLS ${metric('cls')}\\b`).test(plateText) && plateText.includes(`${metric('lighthousePerformance')} \u00b7 ${metric('lighthousePerformanceMobile')}`) && plateText.includes(revision) && plateText.includes(sheetOf), plateText.slice(0, 220));
 
   const home = (await pageAs('/?m=us')).page;
   const href = (home.match(/<link rel="stylesheet" href="([^"]+\.css)"/) ?? [])[1];

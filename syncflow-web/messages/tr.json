@@ -27,8 +27,8 @@
   },
   "Hero": {
     "eyebrow": "Dijital mimari stüdyosu — 2026’dan beri",
-    "title1": "Lüks web siteleri,",
-    "title2": "*mimari bir titizlikle.*",
+    "title1": "Web siteleri,",
+    "title2": "*mimari* gibi kurulur.",
     "subtitle": "SyncFlow, lüks ve yüksek performanslı web siteleri tasarlayan bir stüdyo. Elle kodlanır, sıradan görünmeyi göze alamayan markalar için yapılır.",
     "focus": "Odağımız: gayrimenkul firmaları. Hızlı, çok dilli emlak siteleri.",
     "analysisCta": "Ücretsiz site analizi isteyin",
@@ -37,7 +37,20 @@
     "pending": "ölçülecek",
     "measured": "Ölçüm {date} · {tool} · {profile}",
     "primaryCta": "Ücretsiz analiz isteyin",
-    "photoAlt": "Yumuşak gün ışığında açık renk traverten duvar"
+    "photoAlt": "Konsept render: altın saatte taş saçaklı beyaz sıva bir pavyon, şezlonglar ve durgun bir havuz",
+    "sheet": {
+      "dimension": "Hero görseli · 16:10 · AVIF {kb} KB",
+      "dimensionPlain": "Hero görseli · 16:10",
+      "drawing": "Çizim",
+      "drawingValue": "SyncFlow — Ana sayfa",
+      "sheet": "Pafta",
+      "revision": "Revizyon",
+      "lcp": "LCP",
+      "cls": "CLS",
+      "lighthouse": "Lighthouse",
+      "status": "Durum",
+      "concept": "Konsept"
+    }
   },
   "Film": {
     "label": "Sinematik tanıtım filmi",
@@ -108,7 +121,7 @@
       "frameLinks": "Koleksiyon · Bilgi al",
       "frameLine": "Gürültü yapması gerekmeyen adresler.",
       "frameFoot": "Randevuyla özel gezi",
-      "photoAlt": "Alacakaranlıkta palmiyeler arasında cam ve taş bir villa"
+      "photoAlt": "Konsept render: açık renk zemine uzun gölgeler düşüren güneşli taş bir sütun dizisi"
     },
     "clinic": {
       "tag": "Özel klinikler",
@@ -120,7 +133,7 @@
       "frameLinks": "Hekimler · Bilgi al",
       "frameLine": "Sakin bir karşılama; satış alanı değil.",
       "frameFoot": "Randevuyla görüşme",
-      "photoAlt": "Pencere kenarındaki meşe masada seramik fincanlar ve katlanmış keten"
+      "photoAlt": "Konsept render: yumuşak bir gökyüzü altında sakin beton bir avluyu çevreleyen açık renk bir sütun dizisi"
     },
     "law": {
       "tag": "Kurumsal hukuk ve danışmanlık",
@@ -132,7 +145,7 @@
       "frameLinks": "Çalışma alanları · Bilgi al",
       "frameLine": "Bir müşterinin ilk okuduğu şey ketumluktur.",
       "frameFoot": "Randevuyla gizli görüşme",
-      "photoAlt": "Eski bir kütüphane: deri ciltli kitap rafları ve sıcak ışıkta bir masa"
+      "photoAlt": "Konsept render: bronz bir duvar ve aydınlık bir kapıda biten uzun bir holü sıralayan sıcak taş ayaklar"
     },
     "breakdown": "Mimari inceleme",
     "breakdownFor": "Mimari inceleme: {sector}",
@@ -143,7 +156,9 @@
     "caption": "{n} — {sector}. Konsept çalışma; müşteri değil.",
     "sectorEstate": "Gayrimenkul",
     "sectorClinic": "Klinikler",
-    "sectorLaw": "Hukuk"
+    "sectorLaw": "Hukuk",
+    "project": "Proje {n}",
+    "rendersNote": "Konsept çalışmalardır, müşteri değildir. Görselleri biz ürettik."
   },
   "Process": {
     "label": "Süreç",
@@ -190,7 +205,7 @@
     "title": "Adı işin kendisi olan birine, *mimari* gibi kurulmuş bir ev yakışır.",
     "sub": "Sessiz, kesin ve kolay unutulmayan. Gerisi gürültüdür.",
     "whatsappCta": "WhatsApp’tan yaz",
-    "photoAlt": "Sıva duvara düşen pencere ışığı"
+    "photoAlt": "Konsept render: uzun bir holün sonundaki aydınlık kapıya götüren koyu taş ayaklar"
   },
   "Technical": {
     "label": "Teknik ayrıntılar",
