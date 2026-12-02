@@ -17,6 +17,16 @@ export type SceneSector = 'estate' | 'clinic' | 'law' | 'studio';
 
 /** The one source line of every picture, as the brief of 02.12.2026 words it. */
 export const RENDER_SOURCE = 'generated render, our own work (Mitsuba 3 path tracing, seed = scene no × 7 + k)';
+/** The hero's silent loop: the same scene, the same renderer, a camera move of 72 frames (docs/adr/0043 §2, §6). */
+export const VIDEO_CREDIT = {
+  files: ['public/media/hero-loop.webm', 'public/media/hero-loop.mp4'],
+  scene: 1008,
+  use: 'Hero loop: a generated camera animation over the hero scene (1008), 72 frames, ping-ponged, our own work.',
+  source: RENDER_SOURCE,
+  photographer: 'none (our own work)',
+  license: 'none (our own work)',
+  deliveredAt: '2026-12-02',
+} as const;
 /** The photographer and licence columns of a picture that is our own. */
 export const RENDER_NONE = 'none (our own work)';
 
@@ -36,14 +46,14 @@ export type PhotoCredit = {
   /** The day the scene set was delivered and the slot filled. */
   deliveredAt: string;
   /** Width x height of the original, in pixels: the renderer's output, published without upscaling. */
-  originalPx: '1600×1000';
+  originalPx: '3840×2400';
   /** The renderer writes no EXIF or GPS block; the published files are written without metadata. */
   exifStripped: true;
   /** The scenes to switch to with one line, in the brief's order (the first is the preferred stand-in). */
   alternates: readonly number[];
 };
 
-const own = { source: RENDER_SOURCE, photographer: RENDER_NONE, license: RENDER_NONE, deliveredAt: '2026-12-02', originalPx: '1600×1000', exifStripped: true } as const;
+const own = { source: RENDER_SOURCE, photographer: RENDER_NONE, license: RENDER_NONE, deliveredAt: '2026-12-02', originalPx: '3840×2400', exifStripped: true } as const;
 
 export const PHOTO_CREDITS: readonly PhotoCredit[] = [
   {
@@ -52,7 +62,7 @@ export const PHOTO_CREDITS: readonly PhotoCredit[] = [
     scene: 1008,
     kind: 'terrace',
     sector: 'estate',
-    original: 'oneri-13/1008_terrace_estate.jpg',
+    original: '1008_terrace_estate_3840.jpg',
     alternates: [1014, 1009],
     ...own,
   },
@@ -62,18 +72,18 @@ export const PHOTO_CREDITS: readonly PhotoCredit[] = [
     scene: 1046,
     kind: 'colonnade',
     sector: 'estate',
-    original: 'oneri-13/1046_colonnade_estate.jpg',
+    original: '1046_colonnade_estate_3840.jpg',
     alternates: [1014, 1009],
     ...own,
   },
   {
     slot: 'S3',
-    use: 'Project 02, clinics (card 4:5, breakdown 2:1): a pale colonnade of square piers leading to a plaster wall with a doorway, under a soft sky. The brief’s default, 1093, read a luma range of 91 through the card check of scripts/browser-flow.mjs (floor 100: a picture, not one flat colour), so its first alternate stands.',
-    scene: 1097,
+    use: 'Project 02, clinics (card 4:5, breakdown 2:1): a pale colonnade framing a calm concrete court under a soft sky.',
+    scene: 1093,
     kind: 'colonnade',
     sector: 'clinic',
-    original: 'oneri-13/1097_colonnade_clinic.jpg',
-    alternates: [1073, 1093],
+    original: '1093_colonnade_clinic_3840.jpg',
+    alternates: [1097, 1073],
     ...own,
   },
   {
@@ -82,7 +92,7 @@ export const PHOTO_CREDITS: readonly PhotoCredit[] = [
     scene: 1123,
     kind: 'colonnade',
     sector: 'law',
-    original: 'oneri-13/1123_colonnade_law.jpg',
+    original: '1123_colonnade_law_3840.jpg',
     alternates: [1124, 1117],
     ...own,
   },
@@ -92,7 +102,7 @@ export const PHOTO_CREDITS: readonly PhotoCredit[] = [
     scene: 1166,
     kind: 'colonnade',
     sector: 'studio',
-    original: 'oneri-13/1166_colonnade_studio.jpg',
+    original: '1166_colonnade_studio_3840.jpg',
     alternates: [1165, 1163],
     ...own,
   },

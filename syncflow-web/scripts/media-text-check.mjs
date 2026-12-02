@@ -2,7 +2,8 @@
 /**
  * No word inside any medium (docs/adr/0041, the owner's rule of 01.12.2026): every photograph, still, poster, film frame and picture the site ships
  * must contain no readable text; words live in HTML and change with the page's language. This check reads the pixels, not a list: every image
- * under public/photos, public/film, public/media/clips, public/brand and assets is decoded to PNG (ffmpeg), every video gives three frames (10 %,
+ * under public/photos, public/film, public/media (the hero loop of docs/adr/0043), public/media/clips, public/brand and assets is decoded to
+ * PNG (ffmpeg), every video gives three frames (10 %,
  * 50 % and 90 % of its length), and Windows OCR (Windows.Media.Ocr, English and Turkish; scripts/ocr-windows.ps1) reads each one. A single
  * line of text fails the check. SVG files must carry no <text> element.
  *
@@ -29,7 +30,7 @@ import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(fileURLToPath(import.meta.url), '..', '..');
-const DIRS = ['public/photos', 'public/film', 'public/media/clips', 'public/brand', 'assets'];
+const DIRS = ['public/photos', 'public/film', 'public/media', 'public/media/clips', 'public/brand', 'assets'];
 const SVG_ROOTS = ['public', 'app', 'components'];
 const IMAGE = /\.(avif|webp|png|jpe?g|gif)$/i;
 const VIDEO = /\.(mp4|webm)$/i;

@@ -11,40 +11,51 @@ import sharp from 'sharp';
 import ts from 'typescript';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const originals = join(root, '..', 'strateji', 'proje-sahneler');
+const originals = join(root, '..', 'strateji', 'sinema', 'masters');
 const outDir = join(root, 'public', 'photos');
 const manifestFile = join(root, 'lib', 'photos.ts');
 const creditsDoc = join(root, 'docs', 'IMAGE-CREDITS.md');
 const check = process.argv.includes('--check');
 
-/** The renderer's frame: every original must be exactly this (no upscaling: a 2x hero needs a new source, not a resample). */
-const SOURCE = { width: 1600, height: 1000 };
+/** The renderer's frame: every original must be exactly this (no upscaling: anything wider than 3840 needs a new render, not a resample). */
+const SOURCE = { width: 3840, height: 2400 };
 
 /**
  * Each slot: its aspect ratio, the widths to write (a width above the crop is skipped, never upscaled), where the crop is anchored
  * horizontally (0 = left edge, 0.5 = centre, 1 = right edge; always centred vertically) and the AVIF quality. A second entry with `from`
- * is another crop of the same scene (the quality: 72 keeps the renders' stone grain where 50 smoothed it, measured on the hero's ceiling on 02.12.2026,
- * at a quarter of the budget): the phone hero (4:5, anchored at 80 %: the loungers and the pool stay in the frame), and the wide
+ * is another crop of the same scene: the phone hero (4:5, anchored at 80 %: the loungers and the doorway stay in the frame) and the wide
  * 2:1 crops of the three project scenes for the breakdown pages and the dialog (docs/adr/0041).
+ *
+ * The ladders are the ones of docs/adr/0043 §5, from the 3840 x 2400 masters: the hero and the closing run the full width of the screen,
+ * so they climb to 3840 for a large or high-density display, while the laboratory run (desktop at device pixel ratio 1, mobile at 412 px)
+ * picks a small file and never pays for the 4K. Quality 70: measured on the renders' stone grain, and far inside every budget below.
  */
 const SLOTS = {
-  S1: { ratio: [16, 10], widths: [1600, 1280, 960, 640], anchor: 0.5, quality: 72 },
-  'S1-m': { from: 'S1', ratio: [4, 5], widths: [800, 640, 480], anchor: 0.8, quality: 68 },
-  S2: { ratio: [4, 5], widths: [800, 640, 480], anchor: 0.5, quality: 68 },
-  S3: { ratio: [4, 5], widths: [800, 640, 480], anchor: 0.5, quality: 68 },
-  S4: { ratio: [4, 5], widths: [800, 640, 480], anchor: 0.5, quality: 68 },
-  S2w: { from: 'S2', ratio: [2, 1], widths: [1440, 960, 640], anchor: 0.5, quality: 68 },
-  S3w: { from: 'S3', ratio: [2, 1], widths: [1440, 960, 640], anchor: 0.5, quality: 68 },
-  S4w: { from: 'S4', ratio: [2, 1], widths: [1440, 960, 640], anchor: 0.5, quality: 68 },
-  S5: { ratio: [16, 10], widths: [1600, 1280, 960], anchor: 0.5, quality: 72 },
+  S1: { ratio: [16, 10], widths: [3840, 2880, 2160, 1440, 960], anchor: 0.5, quality: 70 },
+  'S1-m': { from: 'S1', ratio: [4, 5], widths: [1200, 800, 640], anchor: 0.8, quality: 70 },
+  // The estate colonnade is the grainiest of the five renders: at quality 70 its 1920 px card file reads 396 KB against the brief's 260 KB
+  // budget, so this slot alone is written at 60 (measured: 248 KB). The budget is not moved and the crop is not changed (docs/adr/0043 §5).
+  S2: { ratio: [4, 5], widths: [2880, 1920, 960, 640], anchor: 0.5, quality: 60 },
+  S3: { ratio: [4, 5], widths: [2880, 1920, 960, 640], anchor: 0.5, quality: 70 },
+  S4: { ratio: [4, 5], widths: [2880, 1920, 960, 640], anchor: 0.5, quality: 70 },
+  S2w: { from: 'S2', ratio: [2, 1], widths: [2880, 1920, 1440, 960, 640], anchor: 0.5, quality: 70 },
+  S3w: { from: 'S3', ratio: [2, 1], widths: [2880, 1920, 1440, 960, 640], anchor: 0.5, quality: 70 },
+  S4w: { from: 'S4', ratio: [2, 1], widths: [2880, 1920, 1440, 960, 640], anchor: 0.5, quality: 70 },
+  S5: { ratio: [16, 10], widths: [2880, 1440, 960], anchor: 0.5, quality: 70 },
 };
 /**
- * The file the 1440 px page loads for each slot (the `sizes` of the components, at device pixel ratio 1): the hero sheet's picture is 1248 px
- * wide, so the 1280 file; a card is 421 px wide, so the 480 file, but the brief's card budget is stated on the 640 file; the closing is the
- * full width, so the 1600 file. The budgets (docs/adr/0042 §3) are on the AVIF files; they are not loosened, the quality is lowered instead.
+ * The file the 1440 px page loads for each slot at device pixel ratio 1 (the `sizes` of the components): the hero and the closing are the
+ * full width, a project row's picture is two thirds of it. The budgets (docs/adr/0043 §5) are on the AVIF files and are not loosened: a file
+ * over its budget means a lower quality, never a smaller crop or a bigger budget.
  */
-export const HERO_WIDTH = 1280;
-const BUDGET = { 'S1@1280': 160_000, 'S1-m@800': 70_000, 'S2w@1440': 160_000, 'S3w@1440': 160_000, 'S4w@1440': 160_000, card640: 90_000, firstScreen: 250_000, pageTotal: 800_000 };
+export const HERO_WIDTH = 1440;
+const BUDGET = {
+  'S1@1440': 160_000, 'S1@2160': 320_000, 'S1@2880': 520_000, 'S1@3840': 900_000,
+  'S1-m@800': 70_000, 'S1-m@1200': 130_000,
+  'S5@1440': 140_000, 'S5@2880': 480_000,
+  card960: 110_000, card1920: 260_000, card2880: 520_000,
+  firstScreen: 250_000, pageTotal: 900_000,
+};
 
 async function loadCredits() {
   const cache = join(root, 'node_modules', '.cache');
@@ -75,7 +86,7 @@ for (const [name, spec] of Object.entries(SLOTS)) {
   const credit = creditOf[slot];
   if (!credit) { problems.push(`${name}: no entry in lib/photo-credits.ts, not published`); continue; }
   const source = join(originals, credit.original);
-  if (!existsSync(source)) { problems.push(`${name}: original missing (strateji/proje-sahneler/${credit.original}); the slot stays a placeholder`); continue; }
+  if (!existsSync(source)) { problems.push(`${name}: original missing (strateji/sinema/masters/${credit.original}); the slot stays a placeholder`); continue; }
   const meta = await sharp(source).metadata();
   if (meta.width !== SOURCE.width || meta.height !== SOURCE.height) problems.push(`${name}: original is ${meta.width}x${meta.height}, not the renderer's ${SOURCE.width}x${SOURCE.height}`);
   const [rw, rh] = spec.ratio;
@@ -105,16 +116,19 @@ for (const [name, spec] of Object.entries(SLOTS)) {
       written.add(file);
       const budgetKey = `${name}@${w}`;
       if (BUDGET[budgetKey] && format === 'avif' && bytes > BUDGET[budgetKey]) problems.push(`${file}: ${bytes} B over the ${BUDGET[budgetKey]} B budget`);
-      if (/^S[234]$/.test(name) && w === 640 && format === 'avif' && bytes > BUDGET.card640) problems.push(`${file}: ${bytes} B over the ${BUDGET.card640} B card budget`);
+      if (/^S[234]$/.test(name) && format === 'avif') {
+        const cardBudget = { 960: BUDGET.card960, 1920: BUDGET.card1920, 2880: BUDGET.card2880 }[w];
+        if (cardBudget && bytes > cardBudget) problems.push(`${file}: ${bytes} B over the ${cardBudget} B card budget`);
+      }
     }
   }
   manifest[name] = entry;
 }
 
-// page budgets (the 1440 px home page: the hero sheet at 1280, three cards at 640, the closing at 1600, AVIF)
+// page budgets at device pixel ratio 1 (the 1440 px home page: the hero at 1440, the three project pictures at 960, the closing at 1440)
 const pick = (name, w) => manifest[name]?.avif.find((f) => f.w === w)?.bytes ?? 0;
 const firstScreen = pick('S1', HERO_WIDTH);
-const pageTotal = firstScreen + pick('S2', 640) + pick('S3', 640) + pick('S4', 640) + pick('S5', 1600);
+const pageTotal = firstScreen + pick('S2', 960) + pick('S3', 960) + pick('S4', 960) + pick('S5', 1440);
 if (firstScreen > BUDGET.firstScreen) problems.push(`first-screen images ${firstScreen} B over ${BUDGET.firstScreen} B`);
 if (pageTotal > BUDGET.pageTotal) problems.push(`home page images ${pageTotal} B over ${BUDGET.pageTotal} B`);
 
@@ -128,7 +142,7 @@ if (existsSync(outDir)) {
 }
 
 const manifestSource = [
-  '// GENERATED by scripts/build-photos.mjs from the scenes in strateji/proje-sahneler and the ledger in lib/photo-credits.ts: do not edit.',
+  '// GENERATED by scripts/build-photos.mjs from the 4K masters in strateji/sinema/masters and the ledger in lib/photo-credits.ts: do not edit.',
   '// Every published picture: its scene, crop, the AVIF and WebP files by width, their bytes, and the dominant colour that holds its place.',
   'export type PhotoFile = { w: number; h: number; file: string; bytes: number };',
   'export type PhotoEntry = { slot: string; scene: number; ratio: string; width: number; height: number; dominant: string; avif: PhotoFile[]; webp: PhotoFile[] };',
@@ -144,8 +158,8 @@ const doc = [
   '# Image credits',
   '',
   'GENERATED by `scripts/build-photos.mjs` from `lib/photo-credits.ts` (the ledger; edit that file, not this one). Every picture on the site is a',
-  '**generated render, our own work** (docs/adr/0042, 02.12.2026; the constitution lifted the "real photograph" requirement in art. 44 v3.5):',
-  'architectural scenes rendered by code in the D3 palette, 1600 × 1000 each, delivered as a set of 27 (`strateji/proje-sahneler`, outside the',
+  '**generated render, our own work** (docs/adr/0042 and 0043; the constitution lifted the "real photograph" requirement in art. 44 v3.5):',
+  'architectural scenes rendered by code in the D3 palette and delivered as 3840 × 2400 masters (`strateji/sinema/masters`, outside the',
   'repository; the originals are never copied in). No photographer and no licence apply. The published files are written by sharp without metadata,',
   'without colour correction and never upscaled; the dominant colour of each crop holds its place while it loads. The renders are art direction for',
   'concept studies: no client, measurement or promise is written over them, and no word is inside them (docs/adr/0041, `npm run media:check`).',
