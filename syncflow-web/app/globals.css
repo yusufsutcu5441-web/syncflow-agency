@@ -292,7 +292,11 @@
   --tracking-display: -0.015em;
   --tracking-title: 0em;
   --tracking-body: 0em;
-  --tracking-label: 0.2em;
+  --tracking-label: 0.14em;
+
+  /* The two small steps of the scale, a half step up (docs/adr/0044): 13.5 and 15.5 px read as text, 12 and 14 read as footnotes. */
+  --text-xs: 0.84375rem;
+  --text-sm: 0.96875rem;
 
   /* Stone, not glass: corners are nearly square; the pill stays for the language trigger only. */
   --radius-card: 2px;
@@ -357,7 +361,7 @@
 
   body {
     font-family: var(--font-sans);
-    font-weight: 400;
+    font-weight: 470;
     line-height: 1.75;
     letter-spacing: var(--tracking-body);
     font-synthesis: none;
@@ -382,7 +386,7 @@
   ::after,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-line);
+    border-color: var(--color-rule);
   }
 
   /* Tailwind's bare `grid` creates an implicit "auto" column that grows to its widest unbreakable content and pushes the
@@ -557,33 +561,35 @@ html[lang='ar'] ::after {
   /* --cv is the section's height as measured (border box); the placeholder is the CONTENT box, so the section's own padding comes off.
      The values are the heights measured on the studio-only page (English, content-visibility off, 412 / 820 / 1440 px wide; docs/adr/0038 §24).
      Since prototype D3 (docs/adr/0040) the home page has no skipped section; Architecture and Studio live on /teknik. Measured again on the
-     cinema type (02.12.2026, English, content-visibility off, 412 / 820 / 1440 px: 2976 / 5721, 2492 / 4458, 2380 / 3803; Turkish is within
-     70 px of each). A placeholder that no longer matches its section makes an anchor land off by the difference, which is how these were
-     caught: the link to #architecture landed 3.9 k px away with the values of the old type. */
+     cinema type and again after the weight pass of docs/adr/0044 (02.12.2026, English, content-visibility off, 412 / 820 / 1440 px:
+     3047 / 5819, 2531 / 4614, 2481 / 3836). A placeholder that no longer matches its section makes an anchor land off by the difference,
+     which is how both rounds were caught: with the values of the old type the link to #architecture landed 3.9 k px away, and with the
+     values from before the weight pass it landed at 189 px where the scroll-padding puts it at 88 - the sections had grown by 33 to
+     156 px, because labels are a size larger and the body a weight heavier. */
   .cv-architecture,
   .cv-studio {
     --cv-pad: calc(2 * var(--space-section));
   }
   .cv-architecture {
-    --cv: 2976px;
+    --cv: 3047px;
   }
   .cv-studio {
-    --cv: 5721px;
+    --cv: 5819px;
   }
   @media (min-width: 48rem) {
     .cv-architecture {
-      --cv: 2492px;
+      --cv: 2531px;
     }
     .cv-studio {
-      --cv: 4458px;
+      --cv: 4614px;
     }
   }
   @media (min-width: 64rem) {
     .cv-architecture {
-      --cv: 2380px;
+      --cv: 2481px;
     }
     .cv-studio {
-      --cv: 3803px;
+      --cv: 3836px;
     }
   }
   /* A jump to an anchor needs the real height of everything above its target. lib/cv.ts sets data-cv-prime on those sections for the length
@@ -607,7 +613,13 @@ html[lang='ar'] ::after {
   .cursor-word,
   .lang-item .code {
     font-family: var(--font-ui);
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
+    /* 500 and not heavier, which is what the measurement allows: the fallback family (Arial, with the measured size-adjust of
+       app/globals.css) covers 300, 400 and 500, and a request for 550 or 600 is drawn by the 500 face anyway. The extra weight would
+       therefore exist only once the real file arrives, and that is exactly the swap the gate measures: at 550 the navigation, the
+       header's right-hand group and the hero's address moved 5 to 8 px when Jost replaced Arial, because each sits in a centred or
+       space-between row (docs/adr/0044). What carries "not too thin" here is the size - 13 px against the old 12 - the tighter
+       tracking, the darker secondary ink and the rules that are now visible. */
     font-weight: 500;
     line-height: 1.4;
     letter-spacing: var(--tracking-label);
@@ -621,7 +633,7 @@ html[lang='ar'] ::after {
     .lang-trigger,
     .nav-link,
     .lang-item .code {
-      font-size: 0.75rem;
+      font-size: 0.78125rem;
     }
   }
   .label {
@@ -665,13 +677,15 @@ html[lang='ar'] ::after {
     gap: 0.75rem;
     height: 3.5rem;
     padding-inline: 1.75rem;
-    border: 1px solid transparent;
+    border: 1.5px solid transparent;
     border-radius: var(--radius-button);
     font-family: var(--font-ui);
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
+    /* 500, for the reason written on the label recipe above: the fallback cannot draw more, and the difference would be a layout
+       shift when the real file lands (the outlined button was one of the boxes that moved). */
     font-weight: 500;
     line-height: 1;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.13em;
     text-transform: uppercase;
     white-space: nowrap;
     cursor: pointer;
@@ -716,7 +730,7 @@ html[lang='ar'] ::after {
     height: 2.75rem;
     padding-inline: 1.15rem;
     gap: 0.5rem;
-    font-size: 0.6875rem;
+    font-size: 0.8125rem;
   }
   @media (hover: hover) {
     .btn-primary:hover {
@@ -749,7 +763,7 @@ html[lang='ar'] ::after {
     gap: 0.5rem;
     padding: 0.35rem 0.8rem;
     border-radius: var(--radius-button);
-    border: 1px solid var(--color-line);
+    border: 1.5px solid var(--color-rule);
     color: var(--color-muted);
   }
 
@@ -765,7 +779,7 @@ html[lang='ar'] ::after {
     height: var(--header-h);
     color: var(--color-ink);
     background-color: color-mix(in srgb, var(--color-surface) 92%, transparent);
-    border-bottom: 1px solid var(--color-line);
+    border-bottom: 1px solid var(--color-rule);
   }
 
   /* The logo is drawn in the current text colour and never restyled: no tint, shadow, glow or gradient. */
@@ -774,13 +788,20 @@ html[lang='ar'] ::after {
     flex: none;
     color: currentColor;
   }
+  /* The outline is drawn thin; 0.8 screen pixels of stroke in the same colour give it the weight of the headline beside it (docs/adr/0044). */
+  .logo path {
+    stroke: currentColor;
+    stroke-width: 0.8px;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
 
   .nav-link {
     position: relative;
     padding-block: 0.4rem;
     /* The label recipe gives the type; the canvas sets the navigation a size up and a little tighter. */
-    font-size: 0.8125rem;
-    letter-spacing: 0.18em;
+    font-size: 0.875rem;
+    letter-spacing: 0.14em;
     color: currentColor;
   }
   .nav-link::after {
@@ -827,7 +848,7 @@ html[lang='ar'] ::after {
   }
   @media (hover: hover) {
     .lang-trigger:hover {
-      border-color: var(--color-line);
+      border-color: var(--color-rule);
     }
   }
   .lang-menu {
@@ -838,7 +859,7 @@ html[lang='ar'] ::after {
     padding: 0.4rem;
     border-radius: var(--radius-panel);
     background: var(--color-surface);
-    border: 1px solid var(--color-line);
+    border: 1px solid var(--color-rule);
     opacity: 0;
     visibility: hidden;
     translate: 0 -6px;
@@ -893,7 +914,7 @@ html[lang='ar'] ::after {
   }
   @media (hover: hover) {
     .lang-item:hover {
-      background: var(--color-line);
+      background: var(--color-rule);
       color: var(--color-ink);
     }
   }
@@ -939,7 +960,7 @@ html[lang='ar'] ::after {
     height: 100%;
     border-radius: calc(var(--radius-card) - 2px);
     background: var(--color-surface);
-    border: 1px solid var(--color-line);
+    border: 1px solid var(--color-rule);
   }
   @media (prefers-reduced-motion: reduce) {
     .beam-card .beam {
@@ -958,7 +979,7 @@ html[lang='ar'] ::after {
     overflow: clip;
     border-radius: 14px;
     background: var(--color-ground);
-    border: 1px solid var(--color-line);
+    border: 1px solid var(--color-rule);
     /* 27.11.2026 (docs/adr/0038 §23): the films are produced on the PAGE ground #1c1915, but the frame sits on a card whose
        surface is layer 1 — seven steps lighter — so a film flush with the frame's edge read as a slightly darker rectangle
        against the card (worst edge 13/channel after encoder loss). The film now sits on a thin mat of its own ground: the
@@ -1030,14 +1051,14 @@ html[lang='ar'] ::after {
     display: grid;
     place-items: center;
     border-radius: 50%;
-    border: 1px solid var(--color-line);
+    border: 1px solid var(--color-rule);
     color: var(--color-ink);
     cursor: pointer;
     transition: border-color 0.25s ease;
   }
   @media (hover: hover) {
     .frame-control:hover {
-      border-color: var(--color-line);
+      border-color: var(--color-rule);
     }
   }
   .frame-control {
@@ -1047,7 +1068,7 @@ html[lang='ar'] ::after {
     z-index: 2;
     width: 2.25rem;
     height: 2.25rem;
-    border-color: var(--color-line);
+    border-color: var(--color-rule);
     background: color-mix(in srgb, var(--color-film) 55%, transparent);
   }
   .badge {
@@ -1057,14 +1078,14 @@ html[lang='ar'] ::after {
     z-index: 2;
     padding: 0.25rem 0.6rem;
     border-radius: var(--radius-pill);
-    border: 1px solid var(--color-line);
+    border: 1px solid var(--color-rule);
     background: color-mix(in srgb, var(--color-film) 55%, transparent);
     color: var(--color-muted);
   }
 
   /* ── Frame-time graph and Lighthouse rings (measured values only: lib/metrics.ts) ──────────────────────────── */
   .ring-track {
-    stroke: var(--color-line);
+    stroke: var(--color-rule);
   }
   .ring-fill {
     stroke: var(--color-ink);
@@ -1096,7 +1117,7 @@ html[lang='ar'] ::after {
   }
   .fact {
     padding: 1.25rem 1.4rem;
-    border: 1px solid var(--color-line);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-card);
     background: var(--color-surface);
   }
@@ -1109,7 +1130,7 @@ html[lang='ar'] ::after {
   .founding {
     max-width: 56rem;
     padding-inline-start: 1.25rem;
-    border-inline-start: 1px solid var(--color-line);
+    border-inline-start: 1px solid var(--color-rule);
   }
   .founding-text {
     color: var(--color-ink);
@@ -1403,7 +1424,7 @@ html.lenis body {
     width: 1px;
     height: 6rem;
     overflow: hidden;
-    background: var(--color-line);
+    background: var(--color-rule);
   }
   .film-rail::after {
     content: '';
@@ -1567,13 +1588,13 @@ html.lenis body {
     text-wrap: balance;
   }
   .note {
-    border: 1px solid var(--color-line);
+    border: 1px solid var(--color-rule);
     border-radius: var(--radius-card);
     background: var(--color-surface);
     transition: border-color 0.3s ease;
   }
   .note[open] {
-    border-color: var(--color-line);
+    border-color: var(--color-rule);
   }
   .note-summary {
     display: grid;
@@ -1617,14 +1638,14 @@ html.lenis body {
     margin: 0;
     padding: 0;
     list-style: none;
-    border-top: 1px solid var(--color-line);
+    border-top: 1px solid var(--color-rule);
   }
   .note-steps li {
     display: grid;
     grid-template-columns: 2.25rem minmax(0, 1fr);
     gap: 1rem;
     padding: 1.1rem 0;
-    border-bottom: 1px solid var(--color-line);
+    border-bottom: 1px solid var(--color-rule);
   }
   .note-step-index {
     padding-top: 0.2rem;
@@ -1737,7 +1758,7 @@ html.lenis body {
   }
   @media (hover: hover) {
     .bd-nav .chip:hover {
-      border-color: var(--color-line);
+      border-color: var(--color-rule);
       color: var(--color-ink);
     }
   }
@@ -1745,7 +1766,7 @@ html.lenis body {
     display: grid;
     gap: 2rem 4rem;
     padding-top: 2.5rem;
-    border-top: 1px solid var(--color-line);
+    border-top: 1px solid var(--color-rule);
     scroll-margin-top: 6rem;
   }
   .bd-section-head {
@@ -1779,14 +1800,14 @@ html.lenis body {
     margin: 0;
     padding: 0;
     list-style: none;
-    border-top: 1px solid var(--color-line);
+    border-top: 1px solid var(--color-rule);
   }
   .bd-points li {
     display: grid;
     grid-template-columns: 2.5rem minmax(0, 1fr);
     gap: 1rem;
     padding: 1.25rem 0;
-    border-bottom: 1px solid var(--color-line);
+    border-bottom: 1px solid var(--color-rule);
     color: var(--color-ink);
     line-height: 1.6;
   }
@@ -1810,7 +1831,7 @@ html.lenis body {
   }
   .bd-tile {
     padding: 1rem 1.1rem 1.1rem;
-    border: 1px solid var(--color-line);
+    border: 1px solid var(--color-rule);
     border-radius: 16px;
     background: color-mix(in srgb, var(--color-slab-ink) 2%, transparent);
   }
@@ -1840,7 +1861,7 @@ html.lenis body {
     grid-template-columns: 2.25rem minmax(0, 1fr);
     gap: 1rem;
     padding: 1rem 0;
-    border-bottom: 1px solid var(--color-line);
+    border-bottom: 1px solid var(--color-rule);
   }
   .bd-step-title {
     font-weight: 500;
@@ -1861,7 +1882,7 @@ html.lenis body {
   .bd-how,
   .bd-cta {
     padding-top: 2.5rem;
-    border-top: 1px solid var(--color-line);
+    border-top: 1px solid var(--color-rule);
   }
 
   /* The dialog over the home page: a native <dialog>, a panel that scrolls on its own, a floating close button ---------------- */
@@ -1899,7 +1920,7 @@ html.lenis body {
     overflow-y: auto;
     overscroll-behavior: contain;
     border-radius: var(--radius-panel);
-    border: 1px solid var(--color-line);
+    border: 1px solid var(--color-rule);
     background: var(--color-surface);
     animation: bd-in 0.55s var(--ease-lux) both;
   }
@@ -1925,7 +1946,7 @@ html.lenis body {
     width: 2.5rem;
     height: 2.5rem;
     border-radius: 50%;
-    border: 1px solid var(--color-line);
+    border: 1px solid var(--color-rule);
     background: color-mix(in srgb, var(--color-film) 72%, transparent);
     color: var(--color-ink);
     cursor: pointer;
@@ -1968,6 +1989,7 @@ html:has(.bd-dialog[open]) {
 @layer components {
   /* ── Slab: the dark surfaces (the technical summary, the footer) ── */
   .slab {
+    font-weight: 400;
     background: var(--color-slab);
     color: var(--color-slab-ink);
     /* The slab's hairline: the muted slab tone at a third, the one translucent value a dark surface needs. */
@@ -2004,7 +2026,7 @@ html:has(.bd-dialog[open]) {
   .eyebrow-rule {
     flex: none;
     width: 2.5rem;
-    height: 1px;
+    height: 2px;
     background: var(--color-accent);
   }
 
@@ -2267,7 +2289,7 @@ html:has(.bd-dialog[open]) {
     padding-bottom: 0.25rem;
   }
   .hero-address {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     color: color-mix(in srgb, var(--color-ground) 78%, var(--color-ink));
   }
   @media (hover: hover) {
@@ -2304,7 +2326,7 @@ html:has(.bd-dialog[open]) {
     display: flex;
     align-items: center;
     overflow: hidden;
-    border-bottom: 1px solid var(--color-line);
+    border-bottom: 1px solid var(--color-rule);
     background: var(--color-ground);
     /* The track is wider than the screen on purpose; nothing else on the page may scroll sideways because of it. */
     contain: paint;
@@ -2367,7 +2389,7 @@ html:has(.bd-dialog[open]) {
     gap: 2.5rem 3rem;
     margin-top: clamp(3rem, 6vw, 5.5rem);
     padding: 2.5rem 0 0;
-    border-top: 1px solid var(--color-line);
+    border-top: 1px solid var(--color-rule);
     list-style: none;
   }
   @media (min-width: 48rem) {
@@ -2477,7 +2499,7 @@ html:has(.bd-dialog[open]) {
   .work-link {
     display: inline-flex;
     margin-top: 1.25rem;
-    font-size: 0.8125rem;
+    font-size: 0.9375rem;
   }
   /* The hover (E11): the picture grows 4 % in 800 ms; pointers that hover, only. */
   .work-img {
@@ -2771,7 +2793,7 @@ html:has(.bd-dialog[open]) {
     list-style: none;
   }
   .footer-address {
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     color: var(--color-slab-muted);
   }
   .footer-base {
@@ -2783,7 +2805,7 @@ html:has(.bd-dialog[open]) {
     margin-top: 1.5rem;
     padding-top: 1rem;
     border-top: 1px solid var(--line-on);
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
     color: var(--color-slab-muted);
   }
 }
@@ -3029,7 +3051,7 @@ main[data-technical] > :not(.film) {
   100% {
     color: var(--color-ink);
     background-color: color-mix(in srgb, var(--color-surface) 92%, transparent);
-    border-bottom-color: var(--color-line);
+    border-bottom-color: var(--color-rule);
   }
 }
 /* E6: the four measured numbers light from the line colour to the paper colour, one after another, as the dark passage goes by. */

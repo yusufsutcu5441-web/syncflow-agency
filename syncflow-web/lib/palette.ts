@@ -14,10 +14,13 @@ export const PALETTE = {
   surface: '#DDD0B9',
   /** Dividers only: never text, never a border that carries meaning on its own. */
   line: '#C2B49B',
+  /** The structural rule: hairlines under rows, the borders of cards, chips and outlined buttons. 2.7:1 on the ground (the line token is 1.6:1, a hairline
+      nobody could see; docs/adr/0044). The line token stays for what is drawn in it as a colour, the large pale numerals. */
+  rule: '#968770',
   /** Text. */
   ink: '#2A2118',
   /** Secondary text. */
-  muted: '#5F5342',
+  muted: '#51463A',
   /** THE accent: the italic word, numbers, the focus ring, a short rule. Never a fill behind text. */
   accent: '#7F501B',
   /** The dark slab (the Technical section, the footer, the frame of a dark clip). */
@@ -37,6 +40,7 @@ export const PALETTE_VARS: Record<PaletteRole, string> = {
   ground: '--color-ground',
   surface: '--color-surface',
   line: '--color-line',
+  rule: '--color-rule',
   ink: '--color-ink',
   muted: '--color-muted',
   accent: '--color-accent',

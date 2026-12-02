@@ -73,7 +73,7 @@ export async function Architecture() {
               <p className="body-muted mt-4">{t('c2Text')}</p>
               <p className="label mt-5">{t('c2Tags')}</p>
 
-              <div className="mt-7 rounded-[14px] border border-line p-5">
+              <div className="mt-7 rounded-[14px] border border-rule p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3">
                   <p className="label">{t('c2GraphLabel')}</p>
                   <dl className="flex gap-8">
@@ -104,7 +104,7 @@ export async function Architecture() {
               <p className="body-muted mt-4">{t('c3Text')}</p>
               <p className="label mt-5">{t('c3Tags')}</p>
 
-              <div className="mt-7 rounded-[14px] border border-line p-5">
+              <div className="mt-7 rounded-[14px] border border-rule p-5">
                 <div className="grid grid-cols-2 gap-6 sm:grid-cols-4" data-rings="" style={{ '--ring-len': RING_LENGTH.toFixed(2) } as CSSProperties}>
                   {rings.map(([label, value], index) => (
                     <Ring key={label} label={label} value={value} delay={index * 0.15} pending={h('pending')} format={format} />

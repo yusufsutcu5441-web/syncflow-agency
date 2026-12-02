@@ -166,7 +166,7 @@ export async function Studio() {
               standing alone read as the other's. Neither is typed into the copy: they are the sealed values of lib/metrics.ts, with the date
               and both profiles underneath, and the line is drawn only while both have been measured. */}
           {proof ? (
-            <div className="mt-10 border-t border-line pt-6">
+            <div className="mt-10 border-t border-rule pt-6">
               <p className="label">{t('proofLabel')}</p>
               <p className="mt-3 text-sm text-muted" data-proof-line="">
                 {t('proof', { mobile: proof.mobile, desktop: proof.desktop })}

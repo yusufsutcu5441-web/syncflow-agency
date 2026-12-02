@@ -162,8 +162,8 @@ else {
     }
     // 02.12.2026 (ADR 0043 §3): the recipe is 12 px and is set on two more parts (the navigation link and the pointer ring's word), so the
     // one place that writes text-transform still writes it for all of them.
-    const labelRecipe = /\.label,[\s\S]{0,300}\.lang-item \.code \{[^}]*font-size:\s*0\.75rem/.test(c);
-    const mobileBump = /@media \(max-width: 47\.99rem\) \{\s*\.label,[\s\S]{0,220}font-size:\s*0\.75rem/.test(c);
+    const labelRecipe = /\.label,[\s\S]{0,300}\.lang-item \.code \{[^}]*font-size:\s*0\.8125rem/.test(c);
+    const mobileBump = /@media \(max-width: 47\.99rem\) \{\s*\.label,[\s\S]{0,220}font-size:\s*0\.78125rem/.test(c);
     small.length === 0 && labelRecipe && mobileBump
       ? add(G2, "PASS", "hiçbir HTML metni 11 px'in altında değil ve mono mikro etiket reçetesi mobilde 12 px'e çıkıyor (madde D; SVG çizim yazıları user unit olduğu için hariç)")
       : add(G2, "FAIL", `11 px altı yazı ya da eksik mobil artış: ${small.slice(0, 4).join(", ") || `reçete ${labelRecipe}, mobil ${mobileBump}`}`);
