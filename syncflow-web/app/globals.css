@@ -2278,15 +2278,15 @@ html:has(.bd-dialog[open]) {
      is written over the picture. */
   @media (max-width: 63.99rem) {
     .hero {
-      padding-top: calc(var(--header-h) + 1.5rem);
-      padding-bottom: 3rem;
+      padding-top: calc(var(--header-h) + 1rem);
+      padding-bottom: 1.5rem;
     }
     .sheet-wrap {
       width: min(100% - 2 * var(--space-gutter), 1312px);
     }
     .sheet {
       display: grid;
-      gap: 1.75rem;
+      gap: 1.5rem;
       aspect-ratio: auto;
       padding: 1rem;
       border: 1px solid color-mix(in srgb, var(--color-ink) 28%, transparent);
@@ -2314,13 +2314,13 @@ html:has(.bd-dialog[open]) {
       font-size: var(--hero-size);
     }
     .hero-foot {
-      margin-top: 2rem;
+      margin-top: 1.25rem;
     }
     .hero-lead {
       max-width: 34em;
     }
     .hero-actions {
-      margin-top: 1.75rem;
+      margin-top: 1.25rem;
     }
     .plate {
       position: static;
@@ -2344,11 +2344,23 @@ html:has(.bd-dialog[open]) {
   }
   @media (max-width: 47.99rem) {
     .sheet {
-      gap: 1.5rem;
-      padding: 0.75rem;
+      gap: 1rem;
+      padding: 0.625rem;
     }
     .sheet-photo {
       aspect-ratio: 4 / 5;
+    }
+    /* 45 px at 390 (the brief's scale said 52 for a two-line headline; "Websites built / like architecture." is three lines at 45 and
+       four at 52, and the phone page must end within 6,500 px, docs/adr/0042 §4). */
+    .hero-title {
+      font-size: clamp(2.5rem, 11.5vw, 3.25rem);
+    }
+    .plate-cell {
+      padding: 0.625rem 0.75rem 0.75rem;
+    }
+    .plate-value {
+      margin-top: 0.25rem;
+      font-size: 1.25rem;
     }
     .hero-copy {
       padding-inline: 0.25rem;
@@ -2790,7 +2802,7 @@ html:has(.bd-dialog[open]) {
     --space-section: 5.5rem;
   }
   .difference-grid {
-    gap: 2rem;
+    gap: 1.5rem;
     margin-top: 2.5rem;
     padding-top: 2rem;
   }
@@ -2832,7 +2844,7 @@ html:has(.bd-dialog[open]) {
     margin-top: 2.25rem;
   }
   .process-grid {
-    margin-top: 2rem;
+    margin-top: 1.5rem;
   }
   /* The numeral beside the title, tighter padding (owner's decision, 01.12.2026): a box of ~190 px instead of 250, the two sentences kept. */
   .process-box {
@@ -2854,18 +2866,21 @@ html:has(.bd-dialog[open]) {
     margin-top: 0.5rem;
   }
   .closing {
-    padding-block: 5rem;
+    padding-block: 4rem;
+  }
+  .closing-panel {
+    padding: 1.5rem 1.25rem;
   }
   .site-footer {
-    padding-block: 3.5rem 2rem;
+    padding-block: 2rem 1.25rem;
   }
   .footer-grid {
-    gap: 1.25rem 2rem;
-    margin-top: 1.5rem;
-    padding-top: 1.25rem;
+    gap: 1rem 2rem;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
   }
   .footer-base {
-    margin-top: 1.5rem;
+    margin-top: 1.25rem;
   }
 }
 
