@@ -206,9 +206,9 @@
   font-style: normal;
   font-weight: 300;
   src: local('Arial');
-  size-adjust: 92.5%;
-  ascent-override: 115.68%;
-  descent-override: 40.54%;
+  size-adjust: 91.8%;
+  ascent-override: 116.56%;
+  descent-override: 40.85%;
   line-gap-override: 0%;
 }
 @font-face {
@@ -216,9 +216,9 @@
   font-style: normal;
   font-weight: 400;
   src: local('Arial');
-  size-adjust: 93.6%;
-  ascent-override: 114.32%;
-  descent-override: 40.06%;
+  size-adjust: 95.2%;
+  ascent-override: 112.39%;
+  descent-override: 39.39%;
   line-gap-override: 0%;
 }
 @font-face {
@@ -229,6 +229,12 @@
   size-adjust: 93.9%;
   ascent-override: 113.95%;
   descent-override: 39.94%;
+  /* The three weights above were re-measured on 02.12.2026, over the strings the pages actually set them in. What they cost before:
+     the 400 face was 1.7 % narrower than Jost, and a paragraph of French in the hero (a closed draft, which the design audit's
+     seven-language build still loads) took three lines in the fallback and four in the real face, so the hero copy grew 31 px when
+     the file arrived and the headline above it moved 15 px - a layout shift of 0.0094, on a page where nothing is wrong with the
+     words. The 500 face is measured over the header's middle navigation, the one box at that weight whose position follows its own
+     width; the others at that weight are left-aligned, where a width difference moves nothing. */
   line-gap-override: 0%;
 }
 @font-face {

@@ -112,8 +112,21 @@ else {
   // Yüklü yüzler değişken (Jost 100-900, Bodoni Moda 400-900, Syne 400-800); kurallarda yalnız 300/400/500 (ve Syne kuralında 700/800) kullanılır,
   // başka ağırlık sessizce komşusuna düşer. İtalik yalnız vurgu sözcüğü ve numaralar içindir (.accent, .numeral, .footer-claim): Bodoni Moda italik yüzü yüklüdür.
   const rules = c.replace(/@font-face\s*\{[^}]*\}/g, "");
+  // 02.12.2026 (ADR 0043 §7): tracking is read out of the declarations that set it, over the whole range, instead of being searched
+  // for as three literal strings anywhere in the file. A stylesheet carries negative em values that are not tracking - a clip-path
+  // grown past its box (-0.08em) and the ink room the hero's lines take back out of the flow (-0.05em) both tripped the old search,
+  // while tracking of -0.06em and tighter went unseen by it. One named exception: the headline's first letter, a W, is pulled in
+  // optically (ADR 0040 §3.2 a), which is a single-glyph correction and not the tracking of a text.
+  const tightTracking = [...rules.matchAll(/(letter-spacing|--tracking[a-z-]*)\s*:\s*(-0?\.\d+)em/g)]
+    .map((m) => ({ decl: m[0].replace(/\s+/g, " "), value: Number(m[2]), before: rules.slice(Math.max(0, m.index - 300), m.index) }))
+    .filter((d) => d.value <= -0.04)
+    .filter((d) => !/\.hero-w[^}]*\{[^{}]*$/.test(d.before));
+  tightTracking.length
+    ? add(G2, "FAIL", `çok sıkı tracking (-0.04em ve altı): Bodoni başlıkta -0.015em, daha sıkısı inceliklerini yok eder: ${tightTracking.map((d) => d.decl).join(", ")}`)
+    : add(G2, "PASS", "harf aralığı hiçbir yerde -0.04em'den sıkı değil (tek istisna .hero-w: başlığın ilk harfi W optik olarak çekilir, ADR 0040 §3.2 a)");
   const bad = [
-    [/-0?\.0(?:4|45|5)em\b/g, "çok sıkı tracking (-0.04em ve altı): Bodoni başlıkta -0.005em, daha sıkısı inceliklerini yok eder", "FAIL"],
+    // Tracking: see the dedicated check under this list. It used to live here as a bare search for "-0.04em", "-0.045em" and
+    // "-0.05em" anywhere in the stylesheet, which is not what the rule is about.
     [/font-weight\s*:\s*(?:100|200|600|900)\b/g, "hiçbir kuralda kullanılmayan ağırlık (sessizce en yakınına düşer)", "FAIL"],
     [/\b(?:turquoise|aqua|cyan|teal|navy)\b|#(?:00ffff|40e0d0|2dd4bf|14b8a6|06b6d4)\b/gi, "turkuaz/lacivert tonu (palet tek renklidir)", "FAIL"],
   ];

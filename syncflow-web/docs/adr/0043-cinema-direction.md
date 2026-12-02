@@ -90,7 +90,14 @@ olduğu için 100 px yerine 72 px ve 560 yerine 640 px sütun. Telefon: tek süt
 | live-check adres (yeni) | — | ayrılmış alan adı yok | §6 |
 | browser-flow yazı dosyaları | v1 listesi, 3 ön yükleme | v2 listesi, 1 ön yükleme | §1 |
 | browser-flow kontrast | `color-mix` değerini 0–255 okuyordu | `color(srgb …)` 0–1 okunur | ölçüm hatasıydı (daha sıkı, gevşek değil) |
+| browser-flow kontrast (2) | öğenin kutusu | metnin kendi satırları, öğenin içerik kutusuna kırpılmış | kutu artık sütun genişliğinde (§7 yazımı); Range dikeyde yazının **kendi** kutusu kadar yüksek olduğu için bir satır komşu satırın mürekkebini ölçüyordu |
+| browser-flow gecikmeli yazı | aynı eşik (`cls < 0,00005`) | aynı eşik | **gevşetilmedi**; başlık alt kümesi girdiği için ölçüm 0,0000'a indi |
 | media:check | `public/media/clips` | + `public/media` | hero döngüsü de okunur |
+
+**Kapsam dışı ama aynı işin parçası: güvenlik başlığı.** `lib/security/csp.ts` içinde `font-src` artık `'self' data:`. Tek nedeni başlığın
+stil sayfasında taşınan alt kümesidir (`app/fonts-hero.css`). Bir yazı dosyası kod çalıştırmaz; onu sayfaya sokabilecek `<style>` öğesi hâlâ
+`style-src` nonce'u tarafından reddedilir ve diğer bütün yazı kaynakları yalnız `'self'`. `img-src` zaten `data:` kabul ediyordu; başka hiçbir
+yönerge değişmedi.
 
 ## Ölçümler ve kalan
 

@@ -82,10 +82,23 @@ export default async function LocaleLayout({ children, params }: Props) {
   // One preload: the file the headline is drawn in (docs/adr/0043 §3 — Bodoni Moda 800, the opsz-pinned Latin subset). Every other face
   // follows the stylesheet and swaps from its metric-matched fallback without moving a line box; the hero's own picture, not a word, is the
   // largest contentful paint. Turkish needs no second preload: its headline has no letter outside the Latin subset. Fonts are always fetched
-  // in CORS mode, hence crossOrigin. Arabic, Chinese and Japanese are set in system stacks (app/globals.css :lang rules): nothing to preload.
-  const systemFonts = locale === 'ar' || locale === 'zh' || locale === 'ja';
+  // in CORS mode, hence crossOrigin. Chinese and Japanese are set in system stacks (app/globals.css :lang rules): nothing to preload.
+  //
+  // Arabic is not a system stack, and this said it was until 02.12.2026. That page self-hosts Amiri and IBM Plex Sans Arabic
+  // (app/globals.css, html:lang(ar)), and both are declared font-display: optional, which is the right choice for a right-to-left page:
+  // a face that arrives late must not be swapped in, because a width change there moves a box's left edge. But optional has a second
+  // half, and it was missing: a face it cannot have in time is never used AT ALL for that page view. So the Arabic page was a coin
+  // flip between its own faces and the measured fallbacks, and two of its sections are 28 and 35 px taller in one than in the other
+  // (measured 02.12.2026 at 412 px: 6081 px against 6017 px, which is the gate's own reading of the same page twice). Preloading is
+  // what makes optional deterministic: the faces are in the first round of requests, inside the block period, so the page is laid out
+  // in them every time. Three files, on a page that is a closed draft and answers 404 in the release build.
+  const systemFonts = locale === 'zh' || locale === 'ja';
   const font = { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' } as const;
-  if (!systemFonts) preload('/fonts/bodoni-moda-latin-v2.woff2', font);
+  if (locale === 'ar') {
+    preload('/fonts/amiri-arabic-v1.woff2', font);
+    preload('/fonts/ibm-plex-sans-arabic-400-v1.woff2', font);
+    preload('/fonts/ibm-plex-sans-arabic-500-v1.woff2', font);
+  } else if (!systemFonts) preload('/fonts/bodoni-moda-latin-v2.woff2', font);
 
   const [messages, a11y, motion, nonce] = await Promise.all([getMessages(), getTranslations('A11y'), getTranslations('Motion'), headers().then((h) => h.get('x-nonce') ?? undefined)]);
 
