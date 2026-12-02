@@ -485,5 +485,8 @@
     "i2Text": "Speed is a number, not an adjective. Ours is published below. Yours is measured before and after, in writing.",
     "i3Title": "Silent by design",
     "i3Text": "Nothing moves unless it earns its place. Restraint is the finish, and it is the hardest part to build."
+  },
+  "Motion": {
+    "view": "View"
   }
 }

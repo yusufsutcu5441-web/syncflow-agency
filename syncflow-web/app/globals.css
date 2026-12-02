@@ -2815,18 +2815,25 @@ main[data-technical] > :not(.film) {
   padding: calc(var(--header-h) + 4rem) 0 3.5rem;
 }
 
-/* ── Motion (brief §5): CSS alone. One-time keyframes for the hero (M2); scroll-driven timelines for the parallax, the header and the
-   section entrances (M3, M4, M5) inside @supports, so a browser without animation-timeline shows everything static and complete; the
-   header's base state is the solid surface, the animation is what makes it transparent over the hero. Reduced motion: none of it runs. ── */
+/* ── Motion (docs/adr/0043 §7): the catalogue E1-E12 ──────────────────────────────────────────────────────────────────────────────────
+   What a stylesheet can carry is carried here: it costs no JavaScript, it cannot leave anything hidden when a script fails, and where a
+   browser has no scroll-driven timelines (@supports animation-timeline) every section simply stands in its finished state. The module in
+   lib/motion/cinema.ts adds the three things a stylesheet cannot do — smooth scrolling (E7), the cursor and the magnetic button (E8) and
+   the counter on the measured numbers (E10) — and only after the page has loaded.
+   Rules for every rule below: transform, opacity and clip-path only (no layout property, so CLS stays 0); the first frame shows the text
+   and the picture; `prefers-reduced-motion: reduce` switches all of it off; printing shows every section complete.
+   The headline carries NO entrance: with a scene that covers the viewport Chrome does not take the picture as the largest contentful
+   paint, so the headline is the LCP element, and an entrance on it would postpone the measurement (docs/adr/0043 §7 E1 says to drop it in
+   exactly that case). The rest of the hero's copy enters 120 ms apart. */
 @keyframes hero-settle {
   from {
-    scale: 1.035;
+    scale: 1.06;
   }
   to {
     scale: 1;
   }
 }
-@keyframes hero-rise {
+@keyframes hero-fade {
   from {
     opacity: 0;
     translate: 0 14px;
@@ -2838,7 +2845,15 @@ main[data-technical] > :not(.film) {
 }
 @keyframes hero-parallax {
   to {
+    translate: 0 -4%;
+  }
+}
+@keyframes row-parallax {
+  from {
     translate: 0 -6%;
+  }
+  to {
+    translate: 0 6%;
   }
 }
 @keyframes enter-rise {
@@ -2851,17 +2866,18 @@ main[data-technical] > :not(.film) {
     translate: 0 0;
   }
 }
-@keyframes card-unveil {
+/* E2: the picture opens from a margin of 10 % and 6 % to its full box, and the scene inside it settles from 1.12. */
+@keyframes frame-open {
   from {
-    clip-path: inset(0 0 100% 0);
+    clip-path: inset(10% 6% 10% 6%);
   }
   to {
     clip-path: inset(0 0 0 0);
   }
 }
-@keyframes card-settle {
+@keyframes frame-settle {
   from {
-    transform: scale(1.08);
+    transform: scale(1.12);
   }
   to {
     transform: scale(1);
@@ -2875,26 +2891,30 @@ main[data-technical] > :not(.film) {
     transform: scale(1);
   }
 }
-/* The sheet (docs/adr/0042 §5): the frames and the dimension line draw along their length, the marks fade, the plate cells enter. */
-@keyframes sheet-draw {
+@keyframes card-unveil {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
   to {
-    stroke-dashoffset: 0;
+    clip-path: inset(0 0 0 0);
   }
 }
-@keyframes sheet-fade {
+/* E4: the marquee runs one row's width in 40 seconds and starts again on its copy, so the loop has no seam. */
+@keyframes marquee-run {
   from {
-    opacity: 0;
+    transform: translate3d(0, 0, 0);
   }
   to {
-    opacity: 1;
+    transform: translate3d(-50%, 0, 0);
   }
 }
-@keyframes plate-in {
+/* E12: the bar across the top, drawn by the page's own scroll. */
+@keyframes progress-grow {
   from {
-    opacity: 0;
+    transform: scaleX(0);
   }
   to {
-    opacity: 1;
+    transform: scaleX(1);
   }
 }
 @keyframes header-solid {
@@ -2910,42 +2930,43 @@ main[data-technical] > :not(.film) {
     border-bottom-color: var(--color-line);
   }
 }
+/* E6: the four measured numbers light from the line colour to the paper colour, one after another, as the dark passage goes by. */
+@keyframes number-burn {
+  to {
+    color: var(--color-slab-ink);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  /* E1: the scene settles once; the copy follows it, the headline does not move (see the note above). */
   .hero-img {
-    animation: hero-settle 1.4s var(--ease-lux) both;
+    animation: hero-settle 1.6s var(--ease-lux) both;
   }
-  .hero-line {
-    animation: hero-rise 0.7s var(--ease-lux) both;
+  .hero .eyebrow,
+  .hero-foot,
+  .hero-strip {
+    animation: hero-fade 0.7s var(--ease-lux) both;
   }
-  .hero-line:nth-child(2) {
-    animation-delay: 0.1s;
+  .hero-foot {
+    animation-delay: 0.12s;
   }
-  /* The drawing of the sheet: the frames in 700-900 ms along their length (pathLength 1), the dimension line after the outer frame, the
-     marks and the label once the lines stand, the plate cells 40 ms apart. Stroke and opacity only: no layout moves (CLS 0), the picture
-     and the copy are visible from the first frame. */
-  .sheet-line {
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-    animation: sheet-draw 0.9s cubic-bezier(0.2, 0.7, 0.1, 1) forwards;
+  .hero-strip {
+    animation-delay: 0.24s;
   }
-  .sheet-line-outer {
-    animation-duration: 0.7s;
+  /* E4 */
+  .marquee-track {
+    animation: marquee-run 40s linear infinite;
   }
-  .sheet-line-dim {
-    animation-duration: 0.8s;
-    animation-delay: 0.15s;
+  @media (hover: hover) {
+    .marquee:hover .marquee-track {
+      animation-play-state: paused;
+    }
   }
-  .sheet-marks,
-  .sheet-marks-line,
-  .sheet-dim {
-    animation: sheet-fade 0.5s var(--ease-lux) 0.55s both;
-  }
-  .plate-cell {
-    animation: plate-in 0.45s var(--ease-lux) both;
-    animation-delay: calc(0.25s + var(--i, 0) * 40ms);
-  }
+
   @supports (animation-timeline: scroll()) {
-    .hero-photo picture {
+    /* E3 on the hero, E12 and the header: driven by the page's own scroll. */
+    .hero-photo picture,
+    .hero-media {
       animation: hero-parallax linear both;
       animation-timeline: scroll(root);
       animation-range: 0 100vh;
@@ -2955,56 +2976,202 @@ main[data-technical] > :not(.film) {
       animation-timeline: scroll(root);
       animation-range: 0 100vh;
     }
+    .progress-bar {
+      animation: progress-grow linear both;
+      animation-timeline: scroll(root);
+    }
   }
+
   @supports (animation-timeline: view()) {
+    /* E5: a section's parts rise as it enters. */
     [data-enter] {
       animation: enter-rise linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 35%;
     }
+    /* E2: the project pictures and the closing. */
     .work-frame {
-      animation: card-unveil linear both;
+      animation: frame-open linear both;
       animation-timeline: view();
-      animation-range: entry 0% entry 35%;
+      animation-range: entry 0% entry 45%;
     }
     .work-img {
-      animation: card-settle linear both;
+      animation: frame-settle linear both;
       animation-timeline: view();
-      animation-range: entry 0% entry 35%;
+      animation-range: entry 0% entry 60%;
+    }
+    /* E3: the scene inside a row's frame moves against the scroll, in its own box (the picture is 112 % tall). */
+    .work-photo {
+      animation: row-parallax linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 100%;
+    }
+    /* E6: the numbers of the dark passage light one after another as it crosses the screen. */
+    .summary-item:nth-child(1) .summary-number {
+      animation: number-burn linear both;
+      animation-timeline: view(block);
+      animation-range: entry 20% entry 45%;
+    }
+    .summary-item:nth-child(2) .summary-number {
+      animation: number-burn linear both;
+      animation-timeline: view(block);
+      animation-range: entry 30% entry 55%;
+    }
+    .summary-item:nth-child(3) .summary-number {
+      animation: number-burn linear both;
+      animation-timeline: view(block);
+      animation-range: entry 40% entry 65%;
+    }
+    .summary-item:nth-child(4) .summary-number {
+      animation: number-burn linear both;
+      animation-timeline: view(block);
+      animation-range: entry 50% entry 75%;
+    }
+    .process-box:nth-child(1) .numeral {
+      animation: number-burn linear both;
+      animation-timeline: view(block);
+      animation-range: entry 20% entry 50%;
+    }
+    .process-box:nth-child(2) .numeral {
+      animation: number-burn linear both;
+      animation-timeline: view(block);
+      animation-range: entry 30% entry 60%;
+    }
+    .process-box:nth-child(3) .numeral {
+      animation: number-burn linear both;
+      animation-timeline: view(block);
+      animation-range: entry 40% entry 70%;
+    }
+    /* The breakdown pages keep the opening they had (docs/adr/0041). */
+    .bd-photo {
+      animation: card-unveil 1s var(--ease-lux) both;
+    }
+    .bd-img {
+      animation: bd-settle 1.4s var(--ease-lux) both;
     }
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .work-img {
-    transition: none;
-  }
-  .bd-photo,
-  .bd-img {
-    animation: none;
-  }
+
+/* E12: the bar itself. It is painted by the page, not by a script, and it is one element with no text. */
+.progress-bar {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 60;
+  height: 2px;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: var(--color-accent);
+  pointer-events: none;
 }
-/* A printed page shows every section complete. */
-@media print {
+[dir='rtl'] .progress-bar {
+  transform-origin: right center;
+}
+
+/* E8: the ring that follows a fine pointer, and the label it carries over a picture or a link. The module draws it; with no module, no
+   element, and the real cursor is never hidden (the page never sets cursor: none on anything but the ring's own host). */
+.cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 70;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 1px solid var(--color-ground);
+  border-radius: var(--radius-pill);
+  mix-blend-mode: difference;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    width 0.35s var(--ease-lux),
+    height 0.35s var(--ease-lux),
+    margin 0.35s var(--ease-lux),
+    opacity 0.25s linear;
+}
+.cursor-ring[data-on] {
+  opacity: 1;
+}
+.cursor-ring[data-big] {
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+}
+.cursor-ring span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-ui);
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-ground);
+  opacity: 0;
+  transition: opacity 0.25s linear;
+}
+.cursor-ring[data-big] span {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Nothing moves: no settle, no parallax, no marquee, no reveal, no ring, no bar. Every section stands in its finished state. */
+  .hero-img,
+  .hero .eyebrow,
+  .hero-foot,
+  .hero-strip,
+  .marquee-track,
   [data-enter],
   .work-frame,
   .work-img,
+  .work-photo,
   .bd-photo,
   .bd-img,
+  .summary-number,
+  .process-box .numeral,
+  .site-header,
+  .hero-photo picture,
+  .hero-media {
+    animation: none !important;
+  }
+  .work-img {
+    transition: none;
+  }
+  .marquee-row[aria-hidden='true'] {
+    display: none;
+  }
+  .progress-bar,
+  .cursor-ring {
+    display: none;
+  }
+}
+
+/* A printed page shows every section complete. */
+@media print {
+  [data-enter],
   .hero-img,
-  .hero-line,
-  .sheet-line,
-  .sheet-marks,
-  .sheet-marks-line,
-  .sheet-dim,
-  .plate-cell,
+  .hero .eyebrow,
+  .hero-foot,
+  .hero-strip,
+  .marquee-track,
+  .work-frame,
+  .work-img,
+  .work-photo,
+  .bd-photo,
+  .bd-img,
+  .summary-number,
+  .process-box .numeral,
   .site-header {
     animation: none !important;
   }
-  .sheet-line {
-    stroke-dashoffset: 0 !important;
+  .progress-bar,
+  .cursor-ring,
+  .marquee-row[aria-hidden='true'] {
+    display: none !important;
   }
 }
-/* M1: a 350 ms cross-fade between the documents of the site, in browsers that know cross-document view transitions. */
+/* E9: a 350 ms cross-fade between the documents of the site, in browsers that know cross-document view transitions. */
 @view-transition {
   navigation: auto;
 }

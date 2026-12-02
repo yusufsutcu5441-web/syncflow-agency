@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
 import { preload } from 'react-dom';
 import type { ReactNode } from 'react';
+import { CinemaMotion } from '@/components/CinemaMotion';
 import { ClientI18nProvider } from '@/components/i18n/ClientI18n';
 import { Footer } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
@@ -85,7 +87,16 @@ export default async function LocaleLayout({ children, params }: Props) {
   const font = { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' } as const;
   if (!systemFonts) preload('/fonts/bodoni-moda-latin-v2.woff2', font);
 
-  const [messages, a11y] = await Promise.all([getMessages(), getTranslations('A11y')]);
+  const [messages, a11y, motion, nonce] = await Promise.all([getMessages(), getTranslations('A11y'), getTranslations('Motion'), headers().then((h) => h.get('x-nonce') ?? undefined)]);
+
+  /**
+   * The motion flag (docs/adr/0043 §7): one line, before the first paint, so a stylesheet rule that arms an initial state is never applied
+   * to a visitor who asked for no motion — and so nothing of the page depends on a script arriving. Its own timer removes the class again
+   * when the motion module has not reported ready within 2.5 s, which is why no section can be left hidden by a failed import.
+   */
+  const motionFlag =
+    "try{var d=document.documentElement;if(!matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('m');" +
+    "setTimeout(function(){if(!d.hasAttribute('data-motion-ready'))d.classList.remove('m')},2500)}}catch(e){}";
 
   return (
     <html lang={LOCALE_LABELS[locale].hreflang} dir={LOCALE_LABELS[locale].dir}>
@@ -93,6 +104,9 @@ export default async function LocaleLayout({ children, params }: Props) {
         <a href="#main" className="skip-link">
           {a11y('skip')}
         </a>
+
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: motionFlag }} />
+        <div className="progress-bar" aria-hidden="true" />
 
         <div id="site-root">
           {/* Only the plain strings the interactive widgets read are sent to the browser (no next-intl client runtime). */}
@@ -102,6 +116,7 @@ export default async function LocaleLayout({ children, params }: Props) {
             <Footer />
           </ClientI18nProvider>
         </div>
+        <CinemaMotion label={motion('view')} />
       </body>
     </html>
   );

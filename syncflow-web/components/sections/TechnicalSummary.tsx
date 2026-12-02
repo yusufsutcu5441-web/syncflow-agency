@@ -8,7 +8,9 @@ import { SECTION_IDS } from '@/lib/site';
 
 /**
  * "Technical" on the home page (prototype D3, docs/adr/0040 §7.4): a dark slab with one beam of light drawn in CSS and four numbers set in
- * Bodoni Moda. Every number and the date come from lib/metrics.ts and nowhere else; nothing counts up (a measurement is not animated).
+ * Bodoni Moda. Every number and the date come from lib/metrics.ts and nowhere else. Since docs/adr/0043 §7 (E10) a measured number counts
+ * up to its value once, when it comes into view: the decoration ends on exactly the text that is already in the HTML, which is what a
+ * screen reader reads and what a visitor without the motion module sees from the first frame. A cell without a measurement has no number.
  * The footnote names the site and the day, and the one link leads to /teknik, where the method, the runs and the dates of every
  * measurement are written out. The numbers are formatted for the page language (Arabic keeps Latin digits, i18n/routing.ts).
  */
@@ -38,7 +40,7 @@ export async function TechnicalSummary() {
           {tiles.map((tile) => (
             <div key={tile.id} className="summary-item" data-enter="">
               <dt className="label summary-label">{tile.label}</dt>
-              <dd className="summary-number" dir="ltr">
+              <dd className="summary-number" dir="ltr" data-count="">
                 {tile.value}
                 {tile.unit ? <span className="summary-unit">{tile.unit}</span> : null}
               </dd>

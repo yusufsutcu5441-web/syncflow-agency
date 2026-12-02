@@ -485,5 +485,8 @@
     "i2Text": "Hız bir sıfat değil, bir sayıdır. Bizimki aşağıda yayında. Sizinki önce ve sonra, yazılı olarak ölçülür.",
     "i3Title": "Sessiz tasarım",
     "i3Text": "Hak etmediği yerde hiçbir şey hareket etmez. Sadelik son dokunuştur ve kurması en zor olandır."
+  },
+  "Motion": {
+    "view": "İncele"
   }
 }
