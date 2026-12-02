@@ -105,7 +105,8 @@ else {
     .filter((f) => !rel(f).endsWith("lib/palette.ts") && !rel(f).endsWith("app/palette.css") && !rel(f).endsWith("lib/brand-paths.ts") && oldFamily.test(stripComments(fs.readFileSync(f, "utf8")))).map(rel);
   oldHits.length ? add(G2, "FAIL", `eski palet (grafit/platin/şampanya) kodda kaldı: ${oldHits.slice(0, 5).join(", ")}`) : add(G2, "PASS", "eski grafit/platin/şampanya kodları kodda yok (marka paketinin iki dolgusu lib/brand-paths.ts'te durur, sayfada currentColor; paylaşım kartı app/og da paletten çizer, 01.12.2026)");
   for (const role of ["ground", "surface", "line", "ink", "muted", "accent", "slab", "slab-ink", "slab-muted", "slab-accent", "film"]) /--color-/.test(c) && read("app/palette.css").includes(`--color-${role}:`) ? add(G2, "PASS", `token --color-${role} tanımlı`) : add(G2, "FAIL", `token --color-${role} app/palette.css'te yok`);
-  /--tracking-display:\s*-0\.005em/.test(c) ? add(G2, "PASS", "display tracking -0.005em (Bodoni Moda: bir Didone sıkı dizilmez, docs/adr/0040 §3.2)") : add(G2, "FAIL", "--tracking-display -0.005em değil");
+  // 02.12.2026 (ADR 0043): the bold cut is set tight (-0.015em). The old rule asked for -0.005em, which belonged to the hairline cut of ADR 0040 §3.2.
+  /--tracking-display:\s*-0\.015em/.test(c) ? add(G2, "PASS", "display tracking -0.015em (ADR 0043: kalın Bodoni sıkı dizilir)") : add(G2, "FAIL", "--tracking-display -0.015em değil");
   /\[lang=['"]?ar['"]?\][^{]*\{[^}]*(?:--tracking|letter-spacing)/.test(c) || /:lang\(ar\)[^{]*\{[^}]*(?:--tracking|letter-spacing)/.test(c)
     ? add(G2, "PASS", "Arapçada harf aralığı sıfırlanıyor (bitişik yazı bozulmaz)") : add(G2, "FAIL", "Arapça için harf aralığı sıfırlaması yok (letter-spacing bitişik harfleri koparır)");
   // Yüklü yüzler değişken (Jost 100-900, Bodoni Moda 400-900, Syne 400-800); kurallarda yalnız 300/400/500 (ve Syne kuralında 700/800) kullanılır,
@@ -119,7 +120,8 @@ else {
   let clean = true;
   for (const [re, msg, lvl] of bad) { const m = rules.match(re); if (m) { clean = false; add(G2, lvl, `${msg}: ${[...new Set(m)].slice(0, 4).join(", ")}`); } }
   const italicRules = [...rules.matchAll(/([^{}]+)\{[^{}]*font-style\s*:\s*italic/g)].map((m) => m[1].trim().split(/\s*,\s*/).pop());
-  const italicStray = italicRules.filter((sel) => !/^(?:\.accent|\.numeral|\.footer-claim)$/.test(sel));
+  // .marquee-dash joins the list on 02.12.2026 (ADR 0043 §4): the em dash between the sectors is italic by design, like the accent word.
+  const italicStray = italicRules.filter((sel) => !/^(?:\.accent|\.numeral|\.footer-claim|\.marquee-dash)$/.test(sel));
   if (italicStray.length) { clean = false; add(G2, "FAIL", `italik yalnız vurgu/numara/footer satırı içindir: ${italicStray.slice(0, 4).join(", ")}`); }
   if (clean) add(G2, "PASS", "yasaklı değer bulunmadı (ağırlıklar 300/400/500, italik yalnız .accent/.numeral/.footer-claim, sıkı tracking yok)");
 
@@ -145,7 +147,9 @@ else {
       const px = unit === "rem" ? Number(value) * 16 : Number(value);
       if (px < 11) small.push(`${selector.trim()}: ${px.toFixed(1)}px`);
     }
-    const labelRecipe = /\.label,[\s\S]{0,200}\.lang-item \.code \{[^}]*font-size:\s*0\.6875rem/.test(c);
+    // 02.12.2026 (ADR 0043 §3): the recipe is 12 px and is set on two more parts (the navigation link and the pointer ring's word), so the
+    // one place that writes text-transform still writes it for all of them.
+    const labelRecipe = /\.label,[\s\S]{0,300}\.lang-item \.code \{[^}]*font-size:\s*0\.75rem/.test(c);
     const mobileBump = /@media \(max-width: 47\.99rem\) \{\s*\.label,[\s\S]{0,220}font-size:\s*0\.75rem/.test(c);
     small.length === 0 && labelRecipe && mobileBump
       ? add(G2, "PASS", "hiçbir HTML metni 11 px'in altında değil ve mono mikro etiket reçetesi mobilde 12 px'e çıkıyor (madde D; SVG çizim yazıları user unit olduğu için hariç)")
@@ -171,13 +175,15 @@ else {
     ? add(G2, "PASS", "--font-display Bodoni Moda, --font-sans/--font-ui Jost, --font-mono metin yüzüne bağlı (iki aile, üçüncüsü yok)") : add(G2, "FAIL", "yazı tipi tokenları Bodoni Moda / Jost'a bağlı değil");
   const fallbacks = c.match(/@font-face\s*\{[^}]*Fallback[^}]*\}/g) ?? [];
   const measured = fallbacks.filter((f) => /size-adjust/.test(f) && /ascent-override/.test(f) && /descent-override/.test(f));
-  fallbacks.filter((f) => /Bodoni Moda Fallback/.test(f)).length === 3 && fallbacks.filter((f) => /Jost Fallback/.test(f)).length === 3 && measured.length === fallbacks.length
-    ? add(G2, "PASS", "yedek yüzler ağırlık başına ölçülü: Bodoni Moda Fallback (400, 500, italik) ve Jost Fallback (300, 400, 500) size-adjust + ascent/descent-override taşır") : add(G2, "FAIL", "yedek yüzler eksik ya da ölçüsüz (size-adjust/ascent-override/descent-override)");
+  // 02.12.2026 (ADR 0043): the headlines are drawn at 800, so the fallback has two more measured faces (800 upright and 800 italic).
+  fallbacks.filter((f) => /Bodoni Moda Fallback/.test(f)).length === 5 && fallbacks.filter((f) => /Jost Fallback/.test(f)).length === 3 && measured.length === fallbacks.length
+    ? add(G2, "PASS", "yedek yüzler ağırlık başına ölçülü: Bodoni Moda Fallback (400, 500, italik 400, 800, italik 800) ve Jost Fallback (300, 400, 500) size-adjust + ascent/descent-override taşır") : add(G2, "FAIL", "yedek yüzler eksik ya da ölçüsüz (size-adjust/ascent-override/descent-override)");
   const faces = c.match(/@font-face\s*\{[^}]*src:\s*url\([^}]*\}/g) ?? [];
   // Latin faces swap (the page opens in the measured fallback and the swap moves nothing: browser-flow "d3"); the closed Arabic draft's faces are optional
   // (a swap in a right-to-left page moves every box whose width changes, and Arabic shaping defeats a single size-adjust: ADR 0040 §2).
   faces.every((f) => (/Amiri|IBM Plex Sans Arabic/.test(f) ? /font-display:\s*optional/.test(f) : /font-display:\s*swap/.test(f))) ? add(G2, "PASS", `${faces.length} yüklü yüz: Latin yüzler font-display: swap, Arapça taslağın yüzleri optional (RTL'de genişlik değişimi kutuyu oynatır)`) : add(G2, "FAIL", "swap olmayan Latin yüz ya da optional olmayan Arapça yüz var");
-  const fontFiles = ["public/fonts/bodoni-moda-latin-v1.woff2", "public/fonts/bodoni-moda-latin-ext-v1.woff2", "public/fonts/bodoni-moda-latin-italic-v1.woff2", "public/fonts/bodoni-moda-latin-ext-italic-v1.woff2", "public/fonts/jost-latin-v1.woff2", "public/fonts/jost-latin-ext-v1.woff2", "public/fonts/jost-cyrillic-v1.woff2", "public/fonts/amiri-arabic-v1.woff2", "public/fonts/ibm-plex-sans-arabic-400-v1.woff2", "public/fonts/ibm-plex-sans-arabic-500-v1.woff2", "public/fonts/OFL-amiri.txt", "public/fonts/OFL-ibm-plex-sans-arabic.txt", "assets/og-bodoni-moda-400.ttf", "assets/og-bodoni-moda-400-italic.ttf", "assets/og-jost-400.ttf"];
+  // 02.12.2026 (ADR 0043): the shipped Bodoni files are the v2 ones, with the optical-size axis pinned at 11 (scripts/build-bodoni-fonts.py).
+  const fontFiles = ["public/fonts/bodoni-moda-latin-v2.woff2", "public/fonts/bodoni-moda-latin-ext-v2.woff2", "public/fonts/bodoni-moda-latin-italic-v2.woff2", "public/fonts/bodoni-moda-latin-ext-italic-v2.woff2", "public/fonts/jost-latin-v1.woff2", "public/fonts/jost-latin-ext-v1.woff2", "public/fonts/jost-cyrillic-v1.woff2", "public/fonts/amiri-arabic-v1.woff2", "public/fonts/ibm-plex-sans-arabic-400-v1.woff2", "public/fonts/ibm-plex-sans-arabic-500-v1.woff2", "public/fonts/OFL-amiri.txt", "public/fonts/OFL-ibm-plex-sans-arabic.txt", "assets/og-bodoni-moda-400.ttf", "assets/og-bodoni-moda-400-italic.ttf", "assets/og-jost-400.ttf"];
   const lostFonts = fontFiles.filter((f) => !exists(f));
   lostFonts.length ? add(G2, "FAIL", `yazı tipi dosyası yok: ${lostFonts.join(", ")}`) : add(G2, "PASS", "Bodoni Moda (latin, latin-ext, italik) ve Jost (latin, latin-ext, kiril) dosyaları ile paylaşım kartının dosyası var");
   // Paylaşım kartları (docs/adr/0026): Çince kart istek anında Noto Sans SC alt kümesiyle, Arapça kart tarayıcıda bir kez çizilmiş PNG olarak sunulur;
@@ -195,9 +201,12 @@ else {
     const bytes = (f) => fs.statSync(abs(f)).size;
     // İlk ekranın ön yüklenen dosyaları: İngilizce iki (Bodoni latin + Jost latin), Türkçe üç (+ Jost latin-ext). Ölçülen 30.11.2026: 71,1 / 87,8 KB. Gerileme bekçisi: 80 / 100 KB
     // (eski tek yüz kuralı 28,5 KB idi; iki aile sahibin kararı, docs/adr/0040 §3.2).
-    const en = ["public/fonts/bodoni-moda-latin-v1.woff2", "public/fonts/jost-latin-v1.woff2"].every(exists) ? bytes("public/fonts/bodoni-moda-latin-v1.woff2") + bytes("public/fonts/jost-latin-v1.woff2") : 1e9;
-    const tr = exists("public/fonts/jost-latin-ext-v1.woff2") ? en + bytes("public/fonts/jost-latin-ext-v1.woff2") : 1e9;
-    en <= 80 * 1024 && tr <= 100 * 1024 ? add(G2, "PASS", `ön yüklenen yazı tipi: İngilizce ${(en / 1024).toFixed(1)} KB, Türkçe ${(tr / 1024).toFixed(1)} KB (bekçi 80 / 100 KB)`) : add(G2, "FAIL", `ön yüklenen yazı tipi bekçiyi aşıyor: İngilizce ${(en / 1024).toFixed(1)} KB, Türkçe ${(tr / 1024).toFixed(1)} KB`);
+    // The first load's font bytes (ADR 0043 §3: English <= 90 KB, Turkish <= 130 KB). English fetches Bodoni latin, its italic and Jost
+    // latin; Turkish adds the two latin-ext files. Measured 02.12.2026: 81.4 / 112.0 KB with the opsz-pinned files (126 KB before them).
+    const file = (f) => (exists(f) ? bytes(f) : 1e9);
+    const en = file("public/fonts/bodoni-moda-latin-v2.woff2") + file("public/fonts/bodoni-moda-latin-italic-v2.woff2") + file("public/fonts/jost-latin-v1.woff2");
+    const tr = en + file("public/fonts/bodoni-moda-latin-ext-v2.woff2") + file("public/fonts/jost-latin-ext-v1.woff2");
+    en <= 90 * 1024 && tr <= 130 * 1024 ? add(G2, "PASS", `ilk yükte yazı tipi: İngilizce ${(en / 1024).toFixed(1)} KB, Türkçe ${(tr / 1024).toFixed(1)} KB (bütçe 90 / 130 KB, ADR 0043 §3)`) : add(G2, "FAIL", `ilk yükte yazı tipi bütçeyi aşıyor: İngilizce ${(en / 1024).toFixed(1)} KB, Türkçe ${(tr / 1024).toFixed(1)} KB`);
   }
   exists("public/fonts/OFL-bodoni-moda.txt") && /SIL OPEN FONT LICENSE/i.test(read("public/fonts/OFL-bodoni-moda.txt")) && exists("public/fonts/OFL-jost.txt") && /SIL OPEN FONT LICENSE/i.test(read("public/fonts/OFL-jost.txt"))
     ? add(G2, "PASS", "public/fonts/OFL-bodoni-moda.txt ve OFL-jost.txt (SIL OFL 1.1) depoda") : add(G2, "FAIL", "Bodoni Moda ya da Jost OFL metni public/fonts altında yok");
@@ -230,14 +239,18 @@ else {
   // Ön yükleme: yalnızca metin yüzü (Latin; Türkçede Türkçe dosya da). Syne ön yüklenmez.
   {
     const layout = read("app/[locale]/layout.tsx");
-    /preload\('\/fonts\/bodoni-moda-latin-v1\.woff2'/.test(layout) && /preload\('\/fonts\/jost-latin-v1\.woff2'/.test(layout) && /locale === 'tr'\) preload\('\/fonts\/jost-latin-ext-v1\.woff2'/.test(layout) && !/preload\('\/fonts\/syn/.test(layout) && (layout.match(/preload\('\/fonts\//g) ?? []).length === 3
-      ? add(G2, "PASS", "ilk görünümde en çok üç ön yükleme: Bodoni latin + Jost latin, Türkçede + Jost latin-ext; Syne ön yüklenmez (docs/adr/0040 §3.2)") : add(G2, "FAIL", "layout.tsx ön yüklemesi Bodoni latin + Jost latin (+ Türkçe latin-ext) dışında dosya içeriyor, eksik ya da üçten fazla");
+    // 02.12.2026 (ADR 0043 §3): one preload, the file the headline is drawn in. Jost follows the stylesheet and swaps from its measured
+    // fallback; the Turkish headline has no letter outside the Latin subset, so it needs no second file either.
+    /preload\('\/fonts\/bodoni-moda-latin-v2\.woff2'/.test(layout) && !/preload\('\/fonts\/syn/.test(layout) && (layout.match(/preload\('\/fonts\//g) ?? []).length === 1
+      ? add(G2, "PASS", "ilk görünümde tek ön yükleme: başlığın çizildiği Bodoni latin v2 (ADR 0043 §3); Jost ve Syne ön yüklenmez") : add(G2, "FAIL", "layout.tsx ön yüklemesi tek Bodoni latin v2 dosyası değil");
   }
-  // Bold ağırlıklar yalnızca Syne kuralında (Syne 400-800); başka ailede sentezlenir ya da 600'e düşer.
+  // 02.12.2026 (ADR 0043 §3): 800 is the weight the display face is drawn at, so a rule may ask for it on the display family (or through
+  // --display-weight) and on Syne. It may still not be asked of the text face, which has no 800 cut on the page and would be synthesised.
   {
-    const blocks = c.match(/\{[^{}]*font-weight:\s*(?:700|800)\b[^{}]*\}/g) ?? [];
-    const strays = blocks.filter((b) => !/var\(--font-wide\)/.test(b));
-    strays.length ? add(G2, "FAIL", `700/800 ağırlık Syne (--font-wide) olmayan kuralda: ${strays.length}`) : add(G2, "PASS", `700/800 ağırlık yalnızca Syne kurallarında (${blocks.length} kural)`);
+    // A @font-face DECLARES a weight; it does not ask for one, so the faces are taken out before the rules are read.
+    const blocks = c.replace(/@font-face\s*\{[^}]*\}/g, "").match(/\{[^{}]*font-weight:\s*(?:700|800)\b[^{}]*\}/g) ?? [];
+    const strays = blocks.filter((b) => !/var\(--font-wide\)|var\(--font-display\)|--display-weight/.test(b));
+    strays.length ? add(G2, "FAIL", `700/800 ağırlık başlık yüzü (--font-display) ya da Syne olmayan kuralda: ${strays.length}`) : add(G2, "PASS", `700/800 ağırlık yalnızca başlık yüzü ve Syne kurallarında (${blocks.length} kural)`);
   }
 
   // Taş düğmeler (docs/adr/0040 §3.2): tek tarif (.btn, köşe --radius-button, 56 px, büyük harf .16em), birincil düğme mürekkep dolgu ve levhada ters; hap yalnız dil tetikleyicisinde.
@@ -507,9 +520,11 @@ for (const [file, re, what] of [
   ["lib/enhance/reveal.ts", /prefers-reduced-motion/, "azaltılmış hareket"],
 ]) exists(file) && re.test(read(file)) ? add(G6, "PASS", `${file}: ${what} kontrolü var`) : add(G6, "FAIL", `${file}: ${what} kontrolü yok`);
 const css6 = exists("app/globals.css") ? stripComments(read("app/globals.css")) : "";
-/@media\s*\(prefers-reduced-motion:\s*no-preference\)\s*\{[^@]*\.hero-img\s*\{[^}]*animation:\s*hero-settle/.test(css6) && /@media\s*\(prefers-reduced-motion:\s*no-preference\)\s*\{[^@]*\.hero-line\s*\{[^}]*animation:\s*hero-rise/.test(css6)
-  ? add(G6, "PASS", "hero girişi (fotoğrafın yerleşmesi, satırların yükselişi; M2) yalnızca prefers-reduced-motion: no-preference altında çalışıyor")
-  : add(G6, "FAIL", "hero giriş animasyonu (hero-settle / hero-rise) prefers-reduced-motion: no-preference ile sınırlı değil");
+// 02.12.2026 (ADR 0043 §7 E1): the scene settles and the copy fades in; the HEADLINE has no entrance, because with a full-bleed scene it is
+// the largest-contentful-paint element and an entrance would postpone the measurement. Both are inside prefers-reduced-motion: no-preference.
+/@media\s*\(prefers-reduced-motion:\s*no-preference\)\s*\{[^@]*\.hero-img\s*\{[^}]*animation:\s*hero-settle/.test(css6) && /@media\s*\(prefers-reduced-motion:\s*no-preference\)\s*\{[^@]*animation:\s*hero-fade/.test(css6) && !/\.hero-line\s*\{[^}]*animation:/.test(css6)
+  ? add(G6, "PASS", "hero girişi (sahnenin yerleşmesi, kopyanın gelişi; E1) yalnızca prefers-reduced-motion: no-preference altında; başlıkta giriş yok (LCP öğesi)")
+  : add(G6, "FAIL", "hero giriş animasyonu (hero-settle / hero-fade) prefers-reduced-motion ile sınırlı değil ya da başlığa giriş eklenmiş (LCP)");
 // Blueprint ışığı (docs/adr/0006): imleç ışığı ve manyetik düğme yalnızca ince işaretçide ve azaltılmış hareket yokken; halkalar azaltılmış harekette dolu kalır.
 for (const [file, what] of [["lib/enhance/spotlight.ts", "imleç ışığı"], ["lib/enhance/magnetic.ts", "manyetik düğme"], ["lib/enhance/rings.ts", "Lighthouse halkaları"]]) {
   const t = exists(file) ? read(file) : "";
@@ -677,13 +692,15 @@ const G9 = "9. Kök adres, Hero ve kimlik";
     const logoJsx = [...walk(abs("components"), [".tsx"]), ...walk(abs("app"), [".tsx"])].filter((f) => /<Logo\b[^>]*champagne/.test(fs.readFileSync(f, "utf8"))).map(rel);
     logoRule || logoJsx.length ? add(G9, "FAIL", `logoya şampanya/parlama/gölge/gradyan verilmiş: ${logoJsx.join(", ") || "globals.css"}`) : add(G9, "PASS", "amblem ve wordmark yalnızca platin: logoda şampanya, parlama, gölge, gradyan yok");
     // 8) Hero: sabit sahne yalnızca yetenekli masaüstünde; maske çerçevesi JS'siz açık.
-    // 02.12.2026 (ADR 0042): the hero is a drawing sheet, 1312 × 900, scaled by a container query unit; the parallax of the picture stays inside @supports.
-    /\.sheet-wrap\s*\{[^}]*container-type:\s*inline-size/.test(css) && /\.sheet\s*\{[^}]*aspect-ratio:\s*1312\s*\/\s*900/.test(css) && !/\.hero-stage/.test(css) && /@supports\s*\(animation-timeline:\s*scroll\(\)\)\s*\{[^@]*\.hero-photo picture\s*\{[^}]*animation:\s*hero-parallax/.test(css) ? add(G9, "PASS", "hero bir pafta (1312 × 900, kapsayıcı birimiyle ölçeklenir; ADR 0042): sabitlenen sahne yok, parallax yalnız @supports animation-timeline içinde (M3)") : add(G9, "FAIL", "hero kuralı pafta değil: .sheet-wrap container-type, .sheet aspect-ratio 1312/900 ya da @supports içindeki parallax eksik, ya da .hero-stage kaldı (ADR 0042)");
+    // 02.12.2026 (ADR 0043): the hero is the scene itself, the whole first screen (100svh between 640 and 1000 px), with the scrim over it;
+    // the drawing sheet of ADR 0042 is gone, and the parallax of the picture still lives inside @supports.
+    /\.hero\s*\{[^}]*min-height:\s*clamp\(640px,\s*100svh,\s*1000px\)/.test(css) && /\.hero-veil\s*\{[^}]*linear-gradient/.test(css) && !/\.sheet-wrap|\.hero-stage|\.plate-cell/.test(css) && /@supports\s*\(animation-timeline:\s*scroll\(\)\)\s*\{[^@]*\.hero-photo picture,[^@]*animation:\s*hero-parallax/.test(css) ? add(G9, "PASS", "hero tam ekran sahne (100svh, 640-1000 px) ve perdesi var (ADR 0043): pafta/sabit sahne yok, parallax yalnız @supports animation-timeline içinde") : add(G9, "FAIL", "hero kuralı sinema değil: .hero min-height clamp(640px, 100svh, 1000px), .hero-veil gradyanı ya da @supports içindeki parallax eksik, ya da pafta kalıntısı var (ADR 0043)");
     /var\(--mf,\s*1\)/.test(css) && /prefers-reduced-motion/.test(code("lib/enhance/mask-frame.ts")) ? add(G9, "PASS", "maske çerçeveleri JS'siz ve azaltılmış harekette açık (var(--mf, 1))") : add(G9, "FAIL", "maske çerçevesi JS'siz gizli kalabilir ya da azaltılmış hareketi saymıyor");
-    // 9) Hero amblemi ilk karede başlar: bekletecek bir kapı yok (ekran dışı duran animasyonlar hariç, onlar ui-state.ts'in işi).
-    /@keyframes hero-settle/.test(css) && /@keyframes hero-rise/.test(css) && !/(?:html|:root)[^{]*animation-play-state:\s*paused/.test(css)
-      ? add(G9, "PASS", "hero girişi ilk karede başlıyor (hero-settle, hero-rise): önünde bekletilecek katman yok (ADR 0038 §16, 0040)")
-      : add(G9, "FAIL", "hero girişi hâlâ bir katmanı bekliyor (animation-play-state: paused) ya da hero-settle / hero-rise keyframe'leri yok");
+    // 9) The hero starts in the first frame: nothing holds it back (an element that pauses off screen is the motion module's business).
+    //    02.12.2026 (ADR 0043 §7 E1): the keyframes are the scene's settle and the copy's fade; the headline carries none.
+    /@keyframes hero-settle/.test(css) && /@keyframes hero-fade/.test(css) && !/(?:html|:root)[^{]*animation-play-state:\s*paused/.test(css)
+      ? add(G9, "PASS", "hero girişi ilk karede başlıyor (hero-settle, hero-fade): önünde bekletilecek katman yok (ADR 0038 §16, 0043)")
+      : add(G9, "FAIL", "hero girişi hâlâ bir katmanı bekliyor (animation-play-state: paused) ya da hero-settle / hero-fade keyframe'leri yok");
     // 10) Film yedeği: motor çekilirse posterler yüklenir (ADR 0014 boşluğu).
     /CINEMA_OFF_EVENT/.test(code("lib/enhance/film.ts")) && /reportCinemaOff\(\)/.test(code("lib/cinema/engine.ts")) && /reportCinemaOff\(\)/.test(code("components/cinema/CinemaStage.tsx")) ? add(G9, "PASS", "motor başlamaz ya da kendini kapatırsa film posterlerini yükler (cinema:off)") : add(G9, "FAIL", "motor çekilince film posterleri yüklenmiyor (cinema:off bağlantısı eksik)");
   }
@@ -888,9 +905,11 @@ const G12 = "12. Üretim performansı (kurumsal kanıt 30.11.2026'da silindi, AD
 
     // 2) ilk ekran: hero başlığı maskelerinden ilk karede yükselir (ADR 0038 §16: önünde kapı yok), eklentiler dört görevde başlar, halkalar gözlemciyle kurulur
     const hero = read("components/sections/Hero.tsx");
-    (hero.match(/className="hero-line"/g) ?? []).length === 2 && !/data-mask/.test(hero) && /@keyframes hero-rise/.test(css) && !/\.gate/.test(css)
-      ? add(G12, "PASS", "hero başlığı ilk yanıtta iki blok satırdır; CSS keyframe'i satırları kaldırır (maske yok, betik yok, önünde kapı yok): ölçülen LCP ilk karedir")
-      : add(G12, "FAIL", "hero başlığı ilk karede gelmiyor: iki .hero-line yok, data-mask kaldı, hero-rise keyframe'i yok ya da önünde hâlâ bir kapı katmanı var");
+    // 02.12.2026 (ADR 0043 §7 E1): the headline is two block lines in the first response and carries NO entrance at all, so the largest
+    // contentful paint is the first frame. A mask, a gate layer or an animation on the lines would each postpone it.
+    (hero.match(/className="hero-line"/g) ?? []).length === 2 && !/data-mask/.test(hero) && !/@keyframes hero-rise/.test(css) && !/\.gate/.test(css)
+      ? add(G12, "PASS", "hero başlığı ilk yanıtta iki blok satırdır ve hiç animasyon taşımaz (maske yok, betik yok, kapı yok): ölçülen LCP ilk karedir")
+      : add(G12, "FAIL", "hero başlığı ilk karede gelmiyor: iki .hero-line yok, data-mask ya da hero-rise kalmış, ya da önünde bir kapı katmanı var");
     const idx = code("lib/enhance/index.ts");
     /GROUPS/.test(idx) && /yieldToMain/.test(idx) && /scheduler\??\.yield|scheduler/.test(idx) && /initContentVisibility/.test(idx)
       ? add(G12, "PASS", "eklentiler tek görevde değil dört yield'li görevde başlar (TBT bir görevi 50 ms üstünden sayar)")
@@ -1020,12 +1039,17 @@ const G14 = "14. Prototip D3: fotoğraflar, hareket, yazı tipleri (ADR 0040)";
   !/CinemaStage|Experience|StickyCta|<Film|<Architecture|<Studio|<Speed/.test(home + layout) ? add(G14, "PASS", "ana sayfa ve yerleşim sinema katmanını, eklenti parçasını (Lenis, ışık, manyetik, film) ve teknik bölümleri taşımaz (brief §5)") : add(G14, "FAIL", "ana sayfa ya da yerleşim hâlâ sinema/eklenti/teknik bölüm taşıyor");
   /CinemaStage/.test(teknik) && /Experience/.test(teknik) && /<Film/.test(teknik) && /<Architecture/.test(teknik) && /<Studio/.test(teknik) && /<Speed/.test(teknik) ? add(G14, "PASS", "/teknik filmi, mimari kartları, Lighthouse kaydını, stüdyoyu, sinema katmanını ve eklentileri taşır (brief §8)") : add(G14, "FAIL", "app/[locale]/teknik/page.tsx eksik ya da film/mimari/hız/stüdyo/sinema/eklentileri taşımıyor");
   const homeSections = ["Hero", "Difference", "Showcase", "TechnicalSummary", "Process", "Closing"].map((n) => `components/sections/${n}.tsx`);
-  const clientHome = homeSections.filter((f) => !exists(f) || /use client|lenis|@\/lib\/enhance|motion\/|gsap|framer/.test(read(f)));
-  clientHome.length ? add(G14, "FAIL", `ana sayfa bölümü eksik ya da istemci betiği/kütüphane taşıyor: ${clientHome.join(", ")}`) : add(G14, "PASS", "ana sayfanın altı bölümü sunucu bileşenidir: Lenis, hareket kütüphanesi, WebGL, video arka planı yok (brief §5)");
+  // 02.12.2026 (ADR 0043): the sections are still server components and still import no animation library statically. The two client parts of
+  // the cinema direction are mounted beside them (components/CinemaMotion.tsx and components/sections/HeroMedia.tsx), and both import()
+  // what they need after the page has loaded, which is what keeps the first load free of them.
+  const clientHome = homeSections.filter((f) => !exists(f) || /use client|from 'lenis'|from "lenis"|@\/lib\/enhance|from 'motion|from "motion|gsap|framer/.test(read(f)));
+  clientHome.length ? add(G14, "FAIL", `ana sayfa bölümü eksik ya da istemci betiği/kütüphane taşıyor: ${clientHome.join(", ")}`) : add(G14, "PASS", "ana sayfanın bölümleri sunucu bileşenidir ve hiçbir hareket kütüphanesini statik içe aktarmaz (ADR 0043: hareket modülü ve hero videosu ayrı istemci parçalarıdır, yükten sonra import() ile gelir)");
   const c14 = stripComments(read("app/globals.css"));
-  /@media\s*\(prefers-reduced-motion:\s*no-preference\)\s*\{[^@]*\.hero-img\s*\{[^}]*animation:\s*hero-settle/.test(c14) && /@supports\s*\(animation-timeline:\s*scroll\(\)\)/.test(c14) && /@supports\s*\(animation-timeline:\s*view\(\)\)\s*\{[^@]*\[data-enter\]\s*\{[^}]*animation-timeline:\s*view\(\)/.test(c14)
-    ? add(G14, "PASS", "hareket CSS ile: hero yerleşmesi ve satır yükselişi, parallax, header ve bölüm girişleri yalnız prefers-reduced-motion: no-preference altında, kaydırma zaman çizelgeleri @supports içinde (M2-M5)")
-    : add(G14, "FAIL", "D3 hareket kuralları (hero-settle, @supports animation-timeline scroll()/view(), [data-enter]) kapılarının içinde değil");
+  // 02.12.2026 (ADR 0043): the catalogue E1-E12. Everything a stylesheet carries stays behind prefers-reduced-motion: no-preference and,
+  // where it is driven by scrolling, inside @supports; the module that adds the pointer ring, the counter and Lenis is loaded after the page.
+  /@media\s*\(prefers-reduced-motion:\s*no-preference\)\s*\{[^@]*\.hero-img\s*\{[^}]*animation:\s*hero-settle/.test(c14) && /@supports\s*\(animation-timeline:\s*scroll\(\)\)/.test(c14) && /@supports\s*\(animation-timeline:\s*view\(\)\)\s*\{[^@]*\[data-enter\]\s*\{[^}]*animation-timeline:\s*view\(\)/.test(c14) && /animation:\s*marquee-run/.test(c14) && /animation:\s*frame-open/.test(c14)
+    ? add(G14, "PASS", "hareket CSS ile (ADR 0043 E1-E12): hero yerleşmesi, marquee, kare açılışı, parallax, header ve bölüm girişleri yalnız prefers-reduced-motion: no-preference altında, kaydırma zaman çizelgeleri @supports içinde")
+    : add(G14, "FAIL", "sinema hareket kuralları (hero-settle, marquee-run, frame-open, @supports animation-timeline scroll()/view(), [data-enter]) kapılarının içinde değil");
   /@view-transition\s*\{\s*navigation:\s*auto/.test(c14) ? add(G14, "PASS", "belgeler arası görünüm geçişi (M1) tanımlı, 350 ms") : add(G14, "FAIL", "@view-transition yok (M1)");
   /@media print\s*\{[^}]*\[data-enter\]/.test(c14) ? add(G14, "PASS", "yazdırmada her bölüm tam görünür (kaydırmaya bağlı girişler kapalı)") : add(G14, "FAIL", "print kuralı eksik: kaydırmaya bağlı girişler yazdırmada gizli kalır");
   const py = spawnSync("python", ["scripts/check-fonts.py"], { cwd: ROOT, encoding: "utf8" });

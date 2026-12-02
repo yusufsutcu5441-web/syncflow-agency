@@ -7,7 +7,8 @@ import { getTranslations } from 'next-intl/server';
  * the page's language.
  *
  * The row is written twice: the first is the content, the second is its copy and is hidden from assistive technology, so the loop has no
- * seam. The animation is CSS (app/globals.css); under reduced motion the track stands still and the copy is not shown. The whole strip is
+ * seam. The animation is CSS (app/globals.css); under reduced motion the track stands still and the copy is not shown. The track carries
+ * data-pause-offscreen, so the motion module stops it while it is off screen instead of paying for it in every frame. The whole strip is
  * decorative to a screen reader beyond its first row, which names the sectors, and it carries no link.
  */
 export async function Marquee() {
@@ -29,7 +30,7 @@ export async function Marquee() {
 
   return (
     <div className="marquee" data-marquee="">
-      <div className="marquee-track">
+      <div className="marquee-track" data-pause-offscreen="">
         {row(false)}
         {row(true)}
       </div>

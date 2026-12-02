@@ -248,6 +248,15 @@ await expect(`sitemap lists the ${OPEN.length} languages, the ${OPEN.length * SL
   const html = res.status === 200 ? await res.text() : '';
   const text = html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
   const markupOnly = html.replace(/<script[\s\S]*?<\/script>/g, '');
+  // The published site may never show an address on a reserved domain (RFC 2606: .test, .example, .invalid, .localhost, example.com/net/org).
+  // Those are what a gate or a demo build uses, and one of them reached a preview on 02.12.2026; on the live site it would be a dead address
+  // a visitor might copy. The address a build publishes comes from NEXT_PUBLIC_CONTACT_EMAIL, so this is a check on what was deployed.
+  {
+    const addresses = [...new Set((text.match(/[\w.+-]+@[\w-]+\.[\w.-]+/g) ?? []).concat((html.match(/mailto:([^"'?]+)/g) ?? []).map((m) => m.slice(7))))];
+    const reserved = addresses.filter((address) => /@(?:[\w-]+\.)*(?:test|example|invalid|localhost)$|@example\.(?:com|net|org)$/i.test(address));
+    say(reserved.length === 0 ? 'PASS' : 'FAIL', `no address on a reserved test domain is published (RFC 2606; ${addresses.length} address(es) on the page)`, reserved.join(', '));
+  }
+
   // Prototype D3 (docs/adr/0040): three photograph cards, <article class="work-frame" data-card="estate|clinic|law">; the ids show-estate|clinic|law sit on the <li> around each card: the live site's deep-link targets.
   const cards = [...markupOnly.matchAll(/<article[^>]*\bdata-card="([a-z]+)"/g)].map((m) => m[1]);
   const ids = [...markupOnly.matchAll(/<li[^>]*\bid="show-([a-z]+)"/g)].map((m) => m[1]);

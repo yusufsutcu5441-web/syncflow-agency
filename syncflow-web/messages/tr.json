@@ -69,7 +69,7 @@
     "c1VideoLabel": "Koyu zeminde yavaşça dönen, parlak yüzeyli obsidyen bir levha; üzerinde şampanya rengi ışık yansımaları",
     "c2Index": "II",
     "c2Title": "Önemli olan yerde akıcı.",
-    "c2Text": "Kaydırma ve geçişler ekranın kendi kare ritmini izler. Bu teknik sayfada, fare ya da dokunmatik yüzeyli masaüstlerinde kaydırmayı Lenis yumuşatır; ana sayfa, kırılımlar ve her dokunmatik cihaz kendi yerel, anlık kaydırmasını korur. Sayfa elinizin altında değil, elinizin uzantısı gibi hareket eder.",
+    "c2Text": "Kaydırma ve geçişler ekranın kendi kare ritmini izler. Fare ya da dokunmatik yüzeyli masaüstlerinde kaydırmayı ana sayfada ve bu teknik sayfada Lenis yumuşatır; kırılımlar ve her dokunmatik cihaz kendi yerel, anlık kaydırmasını korur. Sayfa elinizin altında değil, elinizin uzantısı gibi hareket eder.",
     "c2Tags": "Lenis yumuşak kaydırma · requestAnimationFrame · GPU ile birleştirilen dönüşümler",
     "c2GraphLabel": "Kare süresi",
     "c2Median": "medyan",
@@ -285,7 +285,7 @@
     "n1Title": "Donanımla çözülen video ve GPU sinema katmanı",
     "n1Summary": "Bu sitedeki hareket, cihazın donanımla çözdüğü video ile bir kareye mal olduğu anda geri çekilen tek bir WebGL katmanından oluşur.",
     "n1s1t": "Bir kez, önceden hazırlanır.",
-    "n1s1": "Her sahne, 1920 × 1080 çözünürlükte ve saniyede 30 karede bir kez hazırlanan sekiz saniyelik bir döngüdür; ardından H.264 (MP4) olarak, yedek olarak da VP9 (WebM) ile kodlanır. Tarayıcıya hiçbir animasyon motoru gönderilmez.",
+    "n1s1": "Her sahne, 1920 × 1080 çözünürlükte ve saniyede 30 karede bir kez hazırlanan sekiz saniyelik bir döngüdür; ardından H.264 (MP4) olarak, yedek olarak da VP9 (WebM) ile kodlanır. Tarayıcıya hiçbir animasyon motoru gönderilmez; sitenin yüklediği tek hareket kütüphanesi, masaüstü imlecinde yumuşak kaydırma için Lenis’tir.",
     "n1s2t": "Cihaz tarafından çözülür.",
     "n1s2": "Tarayıcı akışı cihazın kendi video çözücüsüne verir; çoğu telefonda ve dizüstünde bu, ayrılmış bir donanımdır ve işlemci sayfaya ayrılmış kalır.",
     "n1s3t": "Yalnızca görüldüğünde yüklenir ve oynar.",
@@ -483,8 +483,8 @@
     "i1Text": "Şablon yok, sayfa oluşturucu yok. Her satır tek bir marka için yazılır; ödünç bir şey, fazlalık yok.",
     "i2Title": "Tarihle ölçülür",
     "i2Text": "Hız bir sıfat değil, bir sayıdır. Bizimki aşağıda yayında. Sizinki önce ve sonra, yazılı olarak ölçülür.",
-    "i3Title": "Sessiz tasarım",
-    "i3Text": "Hak etmediği yerde hiçbir şey hareket etmez. Sadelik son dokunuştur ve kurması en zor olandır."
+    "i3Title": "Ölçülü hareket",
+    "i3Text": "Hareket, üstüne eklenen bir süs değil, yapının parçasıdır. Ziyaretçi daha az hareket istediğinde kendini kapatır ve hız pahasına hiçbir zaman eklenmez."
   },
   "Motion": {
     "view": "İncele"

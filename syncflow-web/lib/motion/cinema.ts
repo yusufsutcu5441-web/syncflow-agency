@@ -9,7 +9,8 @@
  *   E7  smooth scrolling (Lenis), on a fine pointer that can hover, never on touch and never under reduced motion;
  *   E8  the ring that follows the pointer, which grows over a picture or a link and names what it would do, and the primary button that
  *       leans up to 10 px towards the pointer inside 80 px;
- *   E10 the counter: the four measured numbers count up to the value that is already in the HTML, once, when they come into view.
+ *   E10 the counter: the four measured numbers count up to the value that is already in the HTML, once, when they come into view;
+ *       and it pauses the one element that animates for ever (the marquee) while it is off screen.
  *
  * Every part fails open: when a dynamic import does not arrive the page keeps working, and `html.m` (the class that arms the CSS initial
  * states) is removed by the inline flag's own timer if this module never reports ready. Nothing here hides content, changes the scroll
@@ -23,22 +24,19 @@ type Teardown = () => void;
 
 const noop: Teardown = () => {};
 
-/** E7: Lenis on a desktop pointer. Anchors keep working, the wheel is not re-scaled, and a touch screen scrolls natively. */
+/**
+ * E7: smooth scrolling on a desktop pointer. It is the site's own module (lib/enhance/smooth-scroll.ts), not a second Lenis of our own:
+ * that module already loads the library in its own chunk, watches the pointer and the reduced-motion setting, lands an anchor where the
+ * page's scroll-padding says (the fixed header), makes the sections above a target real before it measures, stops for a dialog and leaves
+ * focus where a native jump would. The technical page starts the same module through its enhancement layer, so this one steps aside there:
+ * two instances would fight over the scroll position, and an anchor would land 119 px low (measured, 02.12.2026).
+ */
 async function smoothScroll(): Promise<Teardown> {
   if (!window.matchMedia(FINE_POINTER).matches) return noop;
+  if (document.querySelector('main[data-technical]')) return noop;
   try {
-    const { default: Lenis } = await import('lenis');
-    const lenis = new Lenis({ duration: 0.9, smoothWheel: true, anchors: true });
-    let frame = 0;
-    const raf = (time: number) => {
-      lenis.raf(time);
-      frame = requestAnimationFrame(raf);
-    };
-    frame = requestAnimationFrame(raf);
-    return () => {
-      cancelAnimationFrame(frame);
-      lenis.destroy();
-    };
+    const { initSmoothScroll } = await import('@/lib/enhance/smooth-scroll');
+    return initSmoothScroll();
   } catch {
     return noop;
   }
@@ -52,6 +50,7 @@ function cursor(label: string): Teardown {
   ring.className = 'cursor-ring';
   ring.setAttribute('aria-hidden', 'true');
   const word = document.createElement('span');
+  word.className = 'cursor-word';
   word.textContent = label;
   ring.append(word);
   document.body.append(ring);
@@ -146,10 +145,30 @@ function counters(): Teardown {
   return () => observer.disconnect();
 }
 
-/** Starts the three parts and returns one teardown. The caller marks the document ready, so the inline flag's timer stands down. */
+/**
+ * An element that animates for ever (the marquee) is paused while it is off screen: a loop nobody can see still costs a frame's work on
+ * every tick. The elements say so themselves with data-pause-offscreen, which is the same contract the technical page uses.
+ */
+function pauseOffscreen(): Teardown {
+  const targets = Array.from(document.querySelectorAll<HTMLElement>('[data-pause-offscreen]'));
+  if (!targets.length || typeof IntersectionObserver === 'undefined') return noop;
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) (entry.target as HTMLElement).style.animationPlayState = entry.isIntersecting ? '' : 'paused';
+    },
+    { rootMargin: '100px' },
+  );
+  for (const target of targets) observer.observe(target);
+  return () => {
+    observer.disconnect();
+    for (const target of targets) target.style.animationPlayState = '';
+  };
+}
+
+/** Starts the parts and returns one teardown. The caller marks the document ready, so the inline flag's timer stands down. */
 export async function initCinemaMotion(label: string): Promise<Teardown> {
   if (window.matchMedia(REDUCED).matches) return noop;
-  const teardowns: Teardown[] = [cursor(label), counters()];
+  const teardowns: Teardown[] = [cursor(label), counters(), pauseOffscreen()];
   teardowns.push(await smoothScroll());
   return () => {
     for (const teardown of teardowns) teardown();

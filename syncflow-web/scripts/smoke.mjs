@@ -173,6 +173,21 @@ if (CONTACT) {
     `hero ${mailLinks(hero).length} mail link(s), footer ${mailLinks(footer).length}`,
   );
   check('the analysis link is percent-encoded to the letter and its line breaks are %0D%0A (a bare %0A never appears)', mailLinks(footer).filter(isAudit).every((link) => link.raw === `mailto:${CONTACT}${AUDIT_QUERY}`) && mailLinks(footer).some(isAudit), mailLinks(footer).find(isAudit)?.raw ?? 'no analysis link in the footer');
+  // No address but the configured one is printed anywhere (docs/adr/0043 §8). The owner saw gate@example.test on a preview: that build had
+  // been given the gate's own reserved mailbox, and a placeholder address on a page is indistinguishable from a real one to a reader. The
+  // code invents none (lib/site.ts answers the empty string when the variable is unset, and every caller then leaves its element out), so
+  // this check holds the rule from the outside: every address in the HTML must be the one this build was configured with.
+  {
+    const plain = html.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ');
+    const addresses = [...new Set((plain.match(/[\w.+-]+@[\w-]+\.[\w.-]+/g) ?? []).concat((html.match(/mailto:([^"'?]+)/g) ?? []).map((m) => m.slice(7))))];
+    const stray = addresses.filter((address) => address.toLowerCase() !== CONTACT.toLowerCase());
+    check(
+      CONTACT ? `every address on the page is the configured one (${CONTACT}); no second address and no placeholder` : 'no address is printed at all when none is configured (nothing is invented)',
+      stray.length === 0,
+      stray.join(', '),
+    );
+  }
+
   // The address is also plain text beside the main mail calls to action, for a visitor whose browser opens no mail program (hero while the form is off, footer always).
   const flat = (markup) => markup.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   check('the address is also plain text next to the call to action: in the hero and in the footer', flat(hero).includes(CONTACT) && flat(footer).includes(CONTACT), `hero ${flat(hero).includes(CONTACT)}, footer ${flat(footer).includes(CONTACT)}`);
@@ -837,18 +852,28 @@ section('Production performance (docs/adr/0021; the enterprise proof was deleted
   const first = (await pageAs('/')).page;
   check('the headline is in the first response as two block lines with the italic accent word, no masks, nothing waits for a script (prototype D3)', /<h1[^>]*id="hero-title"[^>]*class="[^"]*hero-title/.test(first) && (first.match(/class="hero-line"/g) ?? []).length === 2 && /<em class="accent">/.test(first) && !/data-mask=/.test(first) && /class="lead hero-lead"/.test(first));
 
-  // The sheet (docs/adr/0042): the drawing layer (an inline SVG hidden from assistive technology, in the sheet's 1312 x 900 frame, the zone letters
-  // A-F along its foot) and the dimension label with the hero file's real bytes are in the first response; the title block prints the figures of
-  // lib/metrics.ts and nothing else (read here from that file, not typed), and its sheet number is the page's own section count, never typed.
-  const metricsSource = readFileSync(new URL('../lib/metrics.ts', import.meta.url), 'utf8');
-  const metric = (id) => (metricsSource.match(new RegExp(`${id}: \\{ value: (\\d+(?:\\.\\d+)?)`)) ?? [])[1];
-  const measured = metricsSource.match(/lighthousePerformance: \{ value: \d+, unit: 'score', measuredAt: '(\d{4})-(\d{2})-(\d{2})'/) ?? [];
-  const revision = `${measured[3]}.${measured[2]}.${(measured[1] ?? '').slice(2)}`;
-  const plateText = (/<dl class="plate"[\s\S]*?<\/dl>/.exec(first)?.[0] ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-  const sections = ((/<main[\s\S]*?<\/main>/.exec(first)?.[0] ?? '').match(/<section\b/g) ?? []).length;
-  const sheetOf = `01 / ${String(sections).padStart(2, '0')}`;
-  check('the hero sheet: the drawing layer (inline SVG, aria-hidden, viewBox 1312 x 900, zone letters A-F) and the dimension label with the hero file\u2019s bytes are in the first response (docs/adr/0042)', /<div class="sheet-overlay" aria-hidden="true"><svg viewBox="0 0 1312 900"/.test(first) && ['A', 'B', 'C', 'D', 'E', 'F'].every((l) => new RegExp(`<text x="\\d+" y="893">${l}</text>`).test(first)) && /class="label sheet-dim">[^<]*16:10[^<]*AVIF \d+ KB</.test(first));
-  check(`the title block prints the figures of lib/metrics.ts (LCP ${metric('lcpDesktop')} ms, CLS ${metric('cls')}, Lighthouse ${metric('lighthousePerformance')} \u00b7 ${metric('lighthousePerformanceMobile')}, revision ${revision}) and its sheet number is the page\u2019s section count (${sheetOf})`, sections >= 6 && plateText.includes(`LCP ${metric('lcpDesktop')} ms`) && new RegExp(`\\bCLS ${metric('cls')}\\b`).test(plateText) && plateText.includes(`${metric('lighthousePerformance')} \u00b7 ${metric('lighthousePerformanceMobile')}`) && plateText.includes(revision) && plateText.includes(sheetOf), plateText.slice(0, 220));
+  // The hero of the cinema direction (docs/adr/0043 §4): the first screen is the scene itself. The poster is an <img> in the first response
+  // (never a video: a video cannot be the largest contentful paint), it is the only eager picture on the page, the scrim is over it, and the
+  // foot strip says what the picture is. The drawing sheet of docs/adr/0042 is gone: its frame, its drawing layer and its title block were
+  // removed with B-1, B-2 and B-3 of that brief, and the two checks that held them are these two instead.
+  check(
+    'the hero is the scene itself: the poster picture is in the first response and eager, the scrim is over it, and no drawing sheet is left (no sheet frame, no drawing layer, no title block)',
+    /<section id="top" class="hero"/.test(first) &&
+      /<div class="hero-photo"><picture data-photo="S1"/.test(first) &&
+      /<img[^>]*hero-img[^>]*>/.test(first) && /loading="eager"/.test((first.match(/<img[^>]*hero-img[^>]*>/) ?? [''])[0]) && /fetchpriority="high"/i.test((first.match(/<img[^>]*hero-img[^>]*>/) ?? [''])[0]) &&
+      /<div class="hero-veil" aria-hidden="true">/.test(first) &&
+      !/sheet-overlay|sheet-dim|class="plate"|data-plate/.test(first),
+    first.slice(first.indexOf('id="top"'), first.indexOf('id="top"') + 220),
+  );
+  // The foot strip and the headline: both are text in the first response, so they are there with no script at all.
+  check(
+    'the hero strip names the scroll and what the picture is, and the headline is two block lines with the italic accent word and the tighter W',
+    /class="[^"]*hero-strip[^"]*"/.test(first) &&
+      /<span class="hero-w">W<\/span>/.test(first) &&
+      (first.match(/class="hero-line"/g) ?? []).length === 2 &&
+      /<em class="accent">/.test(first),
+    (first.match(/<p class="[^"]*hero-strip[^"]*"[\s\S]{0,160}/) ?? [''])[0],
+  );
 
   const home = (await pageAs('/?m=us')).page;
   const href = (home.match(/<link rel="stylesheet" href="([^"]+\.css)"/) ?? [])[1];

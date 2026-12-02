@@ -430,8 +430,9 @@ if (want('type')) {
     if (latin) {
       // The files the page may fetch (its own, from /fonts): the Bodoni and Jost subsets. The latin files are always there; latin-ext joins when the
       // copy carries ğ ş İ (Turkish), the italic file for the accent word. Nothing else, and never a second family.
-      const allowed = ['bodoni-moda-latin-v1.woff2', 'bodoni-moda-latin-italic-v1.woff2', 'bodoni-moda-latin-ext-v1.woff2', 'bodoni-moda-latin-ext-italic-v1.woff2', 'jost-latin-v1.woff2', 'jost-latin-ext-v1.woff2'];
-      const must = ['bodoni-moda-latin-v1.woff2', 'jost-latin-v1.woff2'];
+      // The Bodoni files are the v2 ones since docs/adr/0043 §3 (the optical-size axis pinned at 11; scripts/build-bodoni-fonts.py).
+      const allowed = ['bodoni-moda-latin-v2.woff2', 'bodoni-moda-latin-italic-v2.woff2', 'bodoni-moda-latin-ext-v2.woff2', 'bodoni-moda-latin-ext-italic-v2.woff2', 'jost-latin-v1.woff2', 'jost-latin-ext-v1.woff2'];
+      const must = ['bodoni-moda-latin-v2.woff2', 'jost-latin-v1.woff2'];
       // Syne (the film's chapter words) is fetched later, when the film is near: not text, not on the critical path.
       const got = fonts.resources.map((x) => x.file).filter((f) => !f.startsWith('syne-')).sort();
       check(`${lang}: only the site's Bodoni Moda and Jost files are fetched (${got.join(' + ')}), the headline is set in Bodoni Moda and the text in Jost`, got.every((f) => allowed.includes(f)) && must.every((f) => got.includes(f)) && fonts.family === 'Bodoni Moda' && fonts.loaded.includes('Bodoni Moda') && fonts.loaded.includes('Jost'), JSON.stringify({ got, family: fonts.family, loaded: fonts.loaded }));
@@ -479,8 +480,9 @@ if (want('d3')) {
       Object.values(r.fonts).every(Boolean) && stray.length === 0 && r.foreign.length === 0 && r.h1 === 'Bodoni Moda' && r.number === 'Bodoni Moda' && r.body === 'Jost' && r.accentStyle === 'italic',
       JSON.stringify(r),
     );
-    const wantPreloads = lang === 'tr' ? ['bodoni-moda-latin-v1.woff2', 'jost-latin-ext-v1.woff2', 'jost-latin-v1.woff2'] : ['bodoni-moda-latin-v1.woff2', 'jost-latin-v1.woff2'];
-    check(`${lang}: at most three font preloads, exactly the files the first screen sets (${wantPreloads.join(' + ')})`, r.preloads.length <= 3 && JSON.stringify(r.preloads) === JSON.stringify(wantPreloads), JSON.stringify(r.preloads));
+    // One preload in both languages since docs/adr/0043 §3: the file the headline is drawn in. Everything else swaps from its measured fallback.
+    const wantPreloads = ['bodoni-moda-latin-v2.woff2'];
+    check(`${lang}: one font preload, the file the headline is drawn in (${wantPreloads.join(' + ')})`, JSON.stringify(r.preloads) === JSON.stringify(wantPreloads), JSON.stringify(r.preloads));
     check(`${lang}: no error on the page`, errors.length === 0, errors.join(' | '));
     console.log(`          (${lang}: JavaScript transferred on the home page ${r.js} KB)`);
     await page.close();
@@ -606,7 +608,11 @@ if (want('d3')) {
           const el = document.querySelectorAll(s)[i];
           el.style.visibility = '';
           const color = getComputedStyle(el).color;
-          const [fr, fg, fb] = (color.match(/[\d.]+/g) || []).map(Number);
+          // Chrome answers a color-mix() with "color(srgb 0.91 0.88 0.8)", whose channels run 0-1, and a plain colour with "rgb(234, 224, 205)",
+          // whose channels run 0-255. Reading the first form as the second made a pale text look nearly black and its contrast about a third
+          // of the truth (measured 02.12.2026: 1.41:1 reported where the real ratio is 4.9:1).
+          const channels = (color.match(/[\d.]+/g) || []).map(Number).slice(0, 3);
+          const [fr, fg, fb] = /^color\(/.test(color) ? channels.map((n) => n * 255) : channels;
           const image = new Image();
           image.src = `data:image/png;base64,${base64}`;
           await image.decode();
