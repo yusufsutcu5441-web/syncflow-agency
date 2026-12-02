@@ -266,8 +266,8 @@
   /* The hero headline: 112 px on a desktop, 52 px on a 390 px phone, two lines in English and Turkish (docs/adr/0040 §3.2). */
   --hero-size: clamp(3.25rem, 6.5vw + 0.75rem, 7rem);
 
-  /* 120-150 px on a desktop, 88 on a phone (docs/adr/0040 §3.2). */
-  --space-section: clamp(5.5rem, 9vw, 9.375rem);
+  /* 130 px on a desktop (the canvas of docs/adr/0042; docs/adr/0040 §3.2 allowed 120-150), 88 on a phone. */
+  --space-section: clamp(5.5rem, 9vw, 8.125rem);
   --space-gutter: 1.5rem;
   --max-container: 82rem;
   --header-h: 72px;
@@ -2249,6 +2249,10 @@ html:has(.bd-dialog[open]) {
     letter-spacing: var(--tracking-display);
     color: var(--color-ink);
   }
+  html[lang='tr'] .plate-cell[data-cell='drawing'] .plate-value {
+    font-size: max(1.0625rem, calc(21 * var(--u)));
+    white-space: nowrap;
+  }
   /* Between 64 and 80rem the sheet is narrower than its design: the plate takes two columns (two 2 × 2 blocks) so that no label is cut. */
   @media (max-width: 79.99rem) {
     .plate {
@@ -2353,7 +2357,9 @@ html:has(.bd-dialog[open]) {
       margin-inline: 0.25rem;
     }
     /* Nothing below 12 px on a phone (the label rule above). */
-    .plate-label {
+    .plate-label,
+    .work-project,
+    .work-sector {
       font-size: 0.75rem;
     }
   }
@@ -2378,27 +2384,59 @@ html:has(.bd-dialog[open]) {
     font-size: 1.75rem;
   }
 
-  /* ── Concept studies (§7.3): three 4:5 photograph cards drawn like a page of the concept site ── */
+  /* ── Concept studies (docs/adr/0042 §4, B-4): three project cards, small sheets on the surface ──
+     The section is the surface; each card is the paper with a hairline and 14 px of margin, its picture 520 px tall on a desktop (the
+     canvas) and 4:5 below, and everything is written under the picture, never over it: the project number and the sector in the label
+     recipe, a one-line sentence in Bodoni Moda 36, a rule, the neutral name with "Concept study" and the one link. Beside the section's
+     title, the sentence of the brief. The hover (M6) grows the picture 3 % in 900 ms; the entrance (M4) unveils the frame and settles
+     the picture. */
+  .work {
+    background: var(--color-surface);
+  }
+  .work-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.5rem 4rem;
+  }
+  .work-note {
+    max-width: 24em;
+    text-wrap: pretty;
+  }
   .work-grid {
     display: grid;
-    gap: 3rem 2rem;
-    margin-top: 4rem;
+    gap: 3rem 1.5rem;
+    margin-top: 4.5rem;
     padding: 0;
     list-style: none;
   }
   @media (min-width: 48rem) {
     .work-grid {
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 2rem;
+      gap: 1.5rem;
     }
+  }
+  .work-figure {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    margin: 0;
+    padding: 0.875rem;
+    background: var(--color-ground);
+    border: 1px solid var(--color-line);
   }
   .work-frame {
     position: relative;
     aspect-ratio: 4 / 5;
     overflow: clip;
-    border-radius: var(--radius-card);
     background: var(--color-surface);
-    color: var(--color-slab-ink);
+  }
+  @media (min-width: 64rem) {
+    .work-frame {
+      aspect-ratio: auto;
+      height: 520px;
+    }
   }
   .work-photo {
     position: absolute;
@@ -2411,81 +2449,70 @@ html:has(.bd-dialog[open]) {
     height: 100%;
     object-fit: cover;
   }
-  /* The veil: strong at the foot (the sentence), firm at the head (the name and its two words: on the phone's narrower strip card the label
-     reaches over the brightest part of a photograph, measured 4.44:1 at 86 %; 94 % holds 4.5:1 there), clear in between. */
-  .work-frame::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background:
-      linear-gradient(to top, color-mix(in srgb, var(--color-slab) 92%, transparent) 0%, color-mix(in srgb, var(--color-slab) 84%, transparent) 24%, color-mix(in srgb, var(--color-slab) 50%, transparent) 44%, transparent 64%),
-      linear-gradient(to bottom, color-mix(in srgb, var(--color-slab) 94%, transparent) 0%, color-mix(in srgb, var(--color-slab) 80%, transparent) 20%, transparent 42%);
+  .work-caption {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    padding: 1.25rem 0.375rem 0.5rem;
   }
-  .work-top,
-  .work-bottom {
-    position: absolute;
-    inset-inline: 1.5rem;
-    z-index: 1;
-  }
-  /* The top line carries the label recipe (class "label"); here only its place and its colour over the photograph. */
   .work-top {
-    top: 1.4rem;
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     gap: 1rem;
-    color: var(--color-slab-ink);
   }
-  .work-name {
-    font-family: var(--font-display);
-    font-size: 1rem;
+  /* The label recipe at the canvas's 0.2 em (the site's labels are 0.28 em); 12 px on a phone, like every label. */
+  .work-project,
+  .work-sector {
+    font-family: var(--font-ui);
+    font-size: 0.6875rem;
     font-weight: 500;
-    letter-spacing: 0.14em;
+    line-height: 1.4;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
   }
-  .work-bottom {
-    bottom: 1.5rem;
-  }
-  .work-line {
-    font-family: var(--font-display);
-    font-optical-sizing: auto;
-    font-size: clamp(1.25rem, 0.6vw + 1rem, 1.5rem);
-    line-height: 1.2;
-    text-wrap: balance;
-  }
-  /* The foot line in the slab ink, not the muted tone: over a photograph only the ink reaches 4.5:1 (measured); the size keeps the hierarchy. */
-  .work-foot {
-    margin-top: 0.75rem;
-    font-size: 0.8125rem;
-    color: var(--color-slab-ink);
-  }
-  .work-caption {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem 1rem;
-    margin-top: 1.1rem;
-    padding-top: 0.9rem;
-    border-top: 1px solid var(--color-line);
+  .work-project {
+    color: var(--color-accent);
   }
   .work-sector {
-    font-size: 0.9375rem;
     color: var(--color-muted);
+    text-align: end;
+  }
+  .work-line {
+    margin-top: 0.875rem;
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: clamp(1.75rem, 1.2vw + 1.1rem, 2.25rem);
+    font-weight: 400;
+    line-height: 1.02;
+    letter-spacing: var(--tracking-display);
+    color: var(--color-ink);
+    text-wrap: balance;
+  }
+  .work-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-top: auto;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-ink);
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+  }
+  .work-line {
+    margin-bottom: 1.25rem;
+  }
+  .work-link {
+    font-size: 0.8125rem;
   }
   /* "Sideways" hint: shown on a phone only, where the cards are a strip (below). */
   .work-strip-hint {
     display: none;
     margin-top: 1.5rem;
   }
-  .work-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 1rem;
-    min-width: 0;
-  }
-  /* The hover (M6): the photograph grows 3 % in 900 ms; pointers that hover, only. */
+  /* The hover (M6): the picture grows 3 % in 900 ms; pointers that hover, only. */
   .work-img {
     transition: scale 0.9s var(--ease-lux);
   }
@@ -2588,10 +2615,13 @@ html:has(.bd-dialog[open]) {
     margin-top: 1.75rem;
   }
 
-  /* ── Closing (§7.6): the manifesto on a light panel over the fifth photograph ── */
+  /* ── Closing (docs/adr/0042 §4, the canvas): the fifth scene full width, 760 px on a desktop, anchored at its left edge; the manifesto on
+     the right over a paper veil that rises from 34 % to 54 % of the width (the contrast is measured, scripts/browser-flow.mjs "d3"). Below
+     64rem the copy sits on a paper panel over the veiled picture, as in docs/adr/0040. ── */
   .closing {
     overflow: clip;
-    padding-block: clamp(7rem, 12vw, 11rem);
+    padding-block: clamp(5rem, 10vw, 8rem);
+    background: var(--color-surface);
   }
   .closing-photo {
     position: absolute;
@@ -2604,6 +2634,7 @@ html:has(.bd-dialog[open]) {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: 0% 50%;
   }
   .closing-veil {
     position: absolute;
@@ -2621,12 +2652,59 @@ html:has(.bd-dialog[open]) {
     border: 1px solid var(--color-line);
     border-radius: var(--radius-panel);
   }
+  .closing-title {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    font-size: calc(clamp(2.5rem, 3vw + 1.3rem, 4.25rem) * var(--display-fit));
+    font-weight: var(--display-weight);
+    line-height: 1.02;
+    letter-spacing: var(--tracking-display);
+    text-wrap: balance;
+  }
+  .closing-lead {
+    margin-top: 1.5rem;
+  }
   .closing-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 1rem 1.75rem;
     margin-top: 2.5rem;
+  }
+  @media (min-width: 64rem) {
+    .closing {
+      height: 760px;
+      padding: 0;
+    }
+    .closing-veil {
+      background: linear-gradient(90deg, transparent 34%, color-mix(in srgb, var(--color-ground) 95%, transparent) 54%);
+    }
+    .closing-copy {
+      display: flex;
+      justify-content: flex-end;
+      padding-top: 130px;
+    }
+    .closing-panel {
+      width: 640px;
+      max-width: 100%;
+      padding: 0;
+      background: none;
+      border: 0;
+      border-radius: 0;
+    }
+    /* The canvas: 71 px, line height 0.98; the lead 17 px in the ink, 420 px wide, 28 px under the title; the actions 40 px under it. */
+    .closing-title {
+      font-size: 4.4375rem;
+      line-height: 0.98;
+      letter-spacing: -0.02em;
+    }
+    .closing-lead {
+      max-width: 420px;
+      margin-top: 1.75rem;
+      font-size: 1.0625rem;
+      line-height: 1.75;
+      color: var(--color-ink);
+    }
   }
   .closing-note {
     margin-top: 1rem;
@@ -2642,9 +2720,11 @@ html:has(.bd-dialog[open]) {
     list-style: none;
   }
 
-  /* ── Footer (§7.7): the dark slab ── */
+  /* ── Footer (docs/adr/0040 §7.7, in the rows of the canvas of docs/adr/0042): the dark slab, the wordmark and the claim, then the three
+     groups of links on one wrapping row (the pages with the analysis mail and the address, the public languages, the legal pages), then
+     the rights and the way up. The same content as before 02.12.2026, in rows instead of columns: the page ends at the canvas's length. ── */
   .site-footer {
-    padding-block: 4.5rem 2.5rem;
+    padding-block: 2.5rem 1.5rem;
   }
   .footer-head {
     display: flex;
@@ -2663,21 +2743,25 @@ html:has(.bd-dialog[open]) {
     font-style: normal;
   }
   .footer-grid {
-    display: grid;
-    gap: 2.5rem;
-    margin-top: 3.5rem;
-    padding-top: 2.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 3rem;
+    margin-top: 1.75rem;
+    padding-top: 1.25rem;
     border-top: 1px solid var(--line-on);
   }
-  @media (min-width: 48rem) {
-    .footer-grid {
-      grid-template-columns: 1.6fr 1fr 1fr;
-    }
+  .footer-grid > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem 1.25rem;
   }
   .footer-list {
-    display: grid;
-    gap: 0.6rem;
-    margin-top: 1.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem 1.25rem;
+    margin: 0;
     padding: 0;
     list-style: none;
   }
@@ -2691,8 +2775,8 @@ html:has(.bd-dialog[open]) {
     align-items: baseline;
     justify-content: space-between;
     gap: 1rem 2rem;
-    margin-top: 3.5rem;
-    padding-top: 1.5rem;
+    margin-top: 1.5rem;
+    padding-top: 1rem;
     border-top: 1px solid var(--line-on);
     font-size: 0.875rem;
     color: var(--color-slab-muted);
@@ -2776,16 +2860,12 @@ html:has(.bd-dialog[open]) {
     padding-block: 3.5rem 2rem;
   }
   .footer-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2rem 1.5rem;
-    margin-top: 2.5rem;
-    padding-top: 2rem;
-  }
-  .footer-grid > div:first-child {
-    grid-column: 1 / -1;
+    gap: 1.25rem 2rem;
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
   }
   .footer-base {
-    margin-top: 2.5rem;
+    margin-top: 1.5rem;
   }
 }
 

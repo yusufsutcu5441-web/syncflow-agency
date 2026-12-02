@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!isOpenLocale(locale)) return {};
   const [t, meta] = await Promise.all([getTranslations({ locale, namespace: 'Technical' }), getTranslations({ locale, namespace: 'Meta' })]);
   const path = (code: AppLocale) => withLocale(PATH, code);
-  const image = `/og?locale=${locale}&v=6`;
+  const image = `/og?locale=${locale}&v=7`;
   return {
     title: `${t('pageTitle')} | ${meta('siteName')}`,
     description: t('pageLead'),

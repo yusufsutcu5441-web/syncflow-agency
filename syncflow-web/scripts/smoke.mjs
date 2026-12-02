@@ -485,8 +485,8 @@ check('robots.txt disallows /api/ and links the sitemap', /Disallow: \/api\//.te
 check('manifest + icon served', (await get('/manifest.webmanifest')).status === 200 && (await get('/icon.svg')).status === 200);
 const ogUrls = [...html.matchAll(/<meta[^>]+(?:property="og:image"|name="twitter:image")[^>]*content="([^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, '&'));
 // v=5 since 22.11.2026: the card draws the headline (Hero.title1/title2), which changed; the edge caches a card for a year, so the version moves with it (docs/adr/0026).
-// v=6 since 01.12.2026: the D3 card (Bodoni Moda, the stone ground, the hero photograph; docs/adr/0040).
-check('og:image and twitter:image use the explicit, redirect-free /og?locale= URL (card version 6)', ogUrls.length >= 2 && ogUrls.every((u) => /\/og\?locale=en&v=6$/.test(u)), ogUrls.join(' '));
+// v=6 since 01.12.2026: the D3 card (Bodoni Moda, the stone ground, the hero photograph; docs/adr/0040); v=7 since 02.12.2026: the hero's generated scene (docs/adr/0042).
+check('og:image and twitter:image use the explicit, redirect-free /og?locale= URL (card version 7)', ogUrls.length >= 2 && ogUrls.every((u) => /\/og\?locale=en&v=7$/.test(u)), ogUrls.join(' '));
 check('og:image:alt is localized (the 22.11.2026 headline)', /property="og:image:alt"[^>]*content="syncflow\.agency: Luxury websites, engineered for speed\./.test(html));
 {
   // The share preview (LinkedIn, X, Slack, WhatsApp) in every language: its own description line, the title, the card type, and the card's size.
@@ -517,7 +517,7 @@ check('og:image:alt is localized (the 22.11.2026 headline)', /property="og:image
 }
 const cards = new Map();
 for (const loc of OPEN) {
-  const r = await get(`/og?locale=${loc}&v=6`);
+  const r = await get(`/og?locale=${loc}&v=7`);
   const bytes = Buffer.from(await r.arrayBuffer());
   cards.set(loc, bytes);
   check(`/og?locale=${loc}: 200 image/png, 1200x630, > 10 KB`, r.status === 200 && r.headers.get('content-type') === 'image/png' && bytes.length > 10_000 && bytes.readUInt32BE(16) === 1200 && bytes.readUInt32BE(20) === 630, `${r.status} ${r.headers.get('content-type')} ${bytes.length}`);

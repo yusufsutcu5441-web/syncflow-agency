@@ -33,8 +33,8 @@ export async function generateMetadata({ params }: Pick<Props, 'params'>): Promi
 
   const t = await getTranslations({ locale, namespace: 'Meta' });
   const ogLocale = LOCALE_LABELS[locale];
-  // Explicit, redirect-free URL of the share card (app/og/route.tsx). Bump v when the card changes (v=5: the 22.11.2026 headline).
-  const shareImage = `/og?locale=${locale}&v=6`;
+  // Explicit, redirect-free URL of the share card (app/og/route.tsx). Bump v when the card changes (v=6: the D3 card of 01.12.2026; v=7: the generated scene of 02.12.2026).
+  const shareImage = `/og?locale=${locale}&v=7`;
 
   return {
     metadataBase: new URL(SITE_URL),

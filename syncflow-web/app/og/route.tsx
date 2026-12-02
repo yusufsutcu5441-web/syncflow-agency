@@ -13,7 +13,7 @@ import { SITE_URL } from '@/lib/site';
  * Headline and subtitle for og:image / twitter:image (LinkedIn, Slack, X, iMessage, WhatsApp previews). Referenced from
  * generateMetadata with an explicit URL, so there is no redirect. The locale is whitelisted (public languages only); anything else falls back
  * to English. Prototype D3 (docs/adr/0040, owner's decision 01.12.2026): the card is the page's own look, the stone ground (lib/palette.ts),
- * the hero photograph on the right (assets/og-s1.jpg, the right part of S1), the headline in Bodoni Moda with its accent word italic in the
+ * the hero scene on the right (assets/og-s1.jpg, the right part of the generated S1 render, docs/adr/0042), the headline in Bodoni Moda with its accent word italic in the
  * accent colour, the subtitle and the domain in Jost. Three ways to draw it, by script (docs/adr/0026-share-cards-in-arabic-and-chinese.md):
  *  - English, Turkish, German, French, Spanish: satori on request, with the static Bodoni Moda 400 (upright and italic) and Jost 400 that
  *    scripts/build-og-latin-fonts.py cuts from the site's own font files.
@@ -23,7 +23,7 @@ import { SITE_URL } from '@/lib/site';
  *    not reorder a right-to-left line, so a headline would come out mirrored. scripts/check-fonts.py fails if messages/ar.json changed since.
  *  - Japanese and Russian are not public and use the English card.
  * The response is cacheable for a year at the edge (the "v" query value is bumped when a card changes: v=4 since the Arabic and Chinese cards,
- * v=5 since the 22.11.2026 headline, v=6 since the D3 card of 01.12.2026), and /og is rate limited in proxy.ts because rendering an image
+ * v=5 since the 22.11.2026 headline, v=6 since the D3 card of 01.12.2026, v=7 since the generated hero scene of 02.12.2026), and /og is rate limited in proxy.ts because rendering an image
  * costs real CPU. Fonts, the photograph and the Arabic PNG are read with fs; next.config.mjs lists them in outputFileTracingIncludes so
  * deployments ship them.
  */

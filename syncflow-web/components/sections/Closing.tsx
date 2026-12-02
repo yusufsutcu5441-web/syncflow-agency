@@ -7,8 +7,9 @@ import { CONTACT_EMAIL, SECTION_IDS, SOCIAL } from '@/lib/site';
 import { CopyEmail } from './CopyEmail';
 
 /**
- * The closing (prototype D3, docs/adr/0040 §7.6): the manifesto in two parts over the fifth photograph (S5), on a light surface panel
- * so the text never competes with the picture (the contrast over it is measured, scripts/browser-flow.mjs). The one primary action keeps
+ * The closing (the project language, docs/adr/0042 §4, on the structure of docs/adr/0040 §7.6): the manifesto in two parts over the fifth
+ * generated scene (S5), on the right of a paper veil on a desktop and on a light panel below 64rem, so the text never competes with the picture
+ * (the contrast over it is measured, scripts/browser-flow.mjs). The one primary action keeps
  * the rule the page always had: WhatsApp when an address is configured (NEXT_PUBLIC_WHATSAPP_URL), the analysis mail otherwise; whichever
  * is not primary becomes the quiet second action. The address is printed as text with a copy button, and LinkedIn or Instagram appear
  * only when configured (lib/site.ts SOCIAL): nothing is invented. The photograph says what it shows (Closing.photoAlt, owner's decision
@@ -38,10 +39,10 @@ export async function Closing() {
 
       <div className="container-x closing-copy">
         <div className="closing-panel" data-enter="">
-          <h2 id="closing-title" className="text-headline">
+          <h2 id="closing-title" className="closing-title">
             <AccentText text={t('title')} />
           </h2>
-          <p className="lead mt-6 max-w-[34em]">{t('sub')}</p>
+          <p className="lead closing-lead max-w-[34em]">{t('sub')}</p>
 
           {primary ? (
             <div className="closing-actions">
