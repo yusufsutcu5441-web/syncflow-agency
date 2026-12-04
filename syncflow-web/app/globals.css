@@ -381,6 +381,22 @@
     color: var(--color-ground);
   }
 
+  /* Line breaking (docs/adr/0045): no single-word last line. Headings are balanced, running text is "pretty" (the engine
+     refuses a short last line). Both sit in the base layer, so a component rule that sets its own text-wrap still wins. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+  p,
+  li,
+  dd,
+  figcaption,
+  blockquote {
+    text-wrap: pretty;
+  }
+
   *,
   ::before,
   ::after,
@@ -2289,6 +2305,12 @@ html:has(.bd-dialog[open]) {
     padding-bottom: 0.25rem;
   }
   .hero-address {
+    /* Its own line in the row (which already wraps). The address used to sit beside the secondary link, and that link is 4.6 %
+       narrower in the measured fallback than in Jost, so when the real file landed the link grew and carried the address 4-5 px
+       with it: a layout shift of 0.0000581 on the Turkish phone, where the gate asks for a figure that prints as 0.0000 (docs/adr
+       0044, the one check it left red). A full-width line cannot be pushed by anything before it, and its own width change moves
+       no origin. The address is also the one string a fallback matches worst, being all lowercase letters, an @ and a dot. */
+    flex-basis: 100%;
     font-size: 0.9375rem;
     color: color-mix(in srgb, var(--color-ground) 78%, var(--color-ink));
   }
